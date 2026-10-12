@@ -15,19 +15,41 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
+npm run typecheck           # tsc --noEmit
+npm run selftest            # 44 assertions on the scheduling engine
+npm run check               # both of the above
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+There is no eslint config yet (deliberate — see README "已知取舍"). Typecheck + selftest are the gates.
 
 ## Navigation & Routing
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+- This project does **not** use Expo Router. It uses a hand-rolled stack navigator in `src/nav.tsx`
+  (screen ids are the `"00"`–`"19"` keys in `App.tsx`, plus the `S` map in `src/config.ts`).
+  Reason: the dev machine is Windows and needs zero native dependencies to boot; only 20 fixed
+  screens are needed. Cost: no native iOS swipe-back gesture.
+- Do not introduce `expo-router` without an explicit decision. If it is ever introduced,
+  migrating means replacing the `stack` state in `App.tsx` and the `useNav()` calls in the screens.
+- Any new screen must be registered in the `SCREENS` map in `App.tsx` and given a key in `src/config.ts`.
+
+## Project-specific rules (non-negotiable)
+
+- **Dependency direction is one-way**: `model ← library ← schedule ← data ← UI`.
+  Never import upward. `model.ts` and `library.ts` must stay free of React Native imports.
+- **All writes go through `commit()`** in `src/data.ts`. Never mutate `DB` and then hand-roll a
+  re-render with `force` / `setState`. Subscription is broadcast via `src/store.ts`.
+- **No unshipped capability may appear in the UI.** Gate it behind `FEATURES` in `src/config.ts`
+  and hide the entry point entirely when it is false. Apple rejects for buttons that do nothing.
+- **Run `npm run typecheck` and `npm run selftest` before declaring any task done.**
+  `npm run check` does both. The selftest pins the scheduling engine contract — if you change
+  `schedule.ts` / `library.ts` / `model.ts`, the selftest must still pass or be intentionally updated.
+- Icons are SVG vector nodes only. No icon fonts, no emoji.
+- Design language is *presence-first*, not "tool/settings app": use `Breathe` / `MoodAura` /
+  `Glass` / `FloatBtn`, full-bleed live scenes with floating layers. The legacy `Card` / `Stat` /
+  `Meter` / `ListRow` / equal-weight tab bar are marked legacy in `src/ui.tsx` — do not build new
+  screens out of them.
 
 ## Building with EAS
 

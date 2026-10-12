@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      # 类型必须先过：这是本机 Windows 环境下唯一能替代真机运行的闸门
+      - name: Typecheck
+        run: npm run typecheck
+
+      # 排片引擎的契约（确定性 / 到点才出现 / 24h 过期 / 不连续重复镜头）
+      - name: Selftest
+        run: npm run selftest

@@ -36,6 +36,9 @@ yarn-error.*
 # typescript
 *.tsbuildinfo
 
+# 自检产物（scripts/selftest.mjs 编译出来的一次性 JS）
+.selftest-build/
+
 # generated native folders
 /ios
 /android

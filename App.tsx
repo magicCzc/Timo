@@ -1,0 +1,147 @@
+// 苔米 Timo · 应用入口
+import React, { useState, useMemo, useEffect } from 'react';
+import { View, StyleSheet, BackHandler, Platform } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { C, SP, GLASS } from './src/tokens';
+import { NavContext, FloatingDock, isTab, type NavApi } from './src/nav';
+import { DB, initData } from './src/data';
+import { registerForNotifications, scheduleDailyReminder, scheduleNextClipHint } from './src/notifications';
+import { installObservability, ErrorBoundary, recordError } from './src/observability';
+import { useDataVersion } from './src/store';
+import { Txt } from './src/ui';
+import { TimoCharacter } from './src/art';
+import { S00, S01, S02, S03, S04, S05, S06, S07, S08, S09 } from './src/screens-a';
+import { S10, S11, S12, S13, S14, S15, S16, S17, S18, S19 } from './src/screens-b';
+
+const SCREENS: Record<string, React.FC> = {
+  '00': S00, '01': S01, '02': S02, '03': S03, '04': S04,
+  '05': S05, '06': S06, '07': S07, '08': S08, '09': S09,
+  '10': S10, '11': S11, '12': S12, '13': S13, '14': S14,
+  '15': S15, '16': S16, '17': S17, '18': S18, '19': S19,
+};
+
+interface Route { id: string; params?: any }
+
+function BootScreen() {
+  return (
+    <SafeAreaView style={styles.root}>
+      <StatusBar style="light" />
+      <View style={styles.splash}>
+        <TimoCharacter size={140} mood="great" />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+export default function App() {
+  const [ready, setReady] = useState(false);
+  const [stack, setStack] = useState<Route[]>([]);
+  const [bootFailed, setBootFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        await installObservability();
+        await initData(); // 先加载本地持久化状态（首次使用则保持默认种子）
+        if (cancelled) return;
+        setStack([{ id: DB.user.activated ? '01' : '15' }]);
+        setReady(true);
+        await registerForNotifications();
+        await scheduleDailyReminder();
+        await scheduleNextClipHint();
+      } catch (e) {
+        recordError(e, 'runtime', 'bootstrap');
+        if (!cancelled) {
+          setBootFailed(true);
+          setReady(true);
+          setStack([{ id: '15' }]);
+        }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  // Android 物理返回键：子页返回，主页交给系统。
+  // 没有这段的话，Android 上在任何详情页按返回会直接退出应用。
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      let handled = false;
+      setStack(s => {
+        if (s.length > 1) { handled = true; return s.slice(0, -1); }
+        return s;
+      });
+      return handled;
+    });
+    return () => sub.remove();
+  }, []);
+
+  const current = stack[stack.length - 1];
+  const nav = useMemo(() => ({
+    current: current?.id ?? '01',
+    params: current?.params,
+    go: (id: string, params?: any) =>
+      setStack(s => (isTab(id) ? [{ id, params }] : [...s, { id, params }])),
+    back: () => setStack(s => (s.length > 1 ? s.slice(0, -1) : s)),
+  }), [current]);
+
+  return (
+    <SafeAreaProvider>
+      <ErrorBoundary>
+        {!ready ? (
+          <BootScreen />
+        ) : (
+          <NavContext.Provider value={nav}>
+            <Root SCREENS={SCREENS} current={current} bootFailed={bootFailed} nav={nav} />
+          </NavContext.Provider>
+        )}
+      </ErrorBoundary>
+    </SafeAreaProvider>
+  );
+}
+
+/** 拆一层是为了让「数据版本」订阅只影响内容区，不影响导航容器本身 */
+function Root({ SCREENS, current, bootFailed, nav }: {
+  SCREENS: Record<string, React.FC>;
+  current?: Route;
+  bootFailed: boolean;
+  nav: NavApi;
+}) {
+  useDataVersion();
+  const Screen = SCREENS[current?.id ?? '01'] || S01;
+  const isHome = !!current && isTab(current.id);
+  return (
+    <SafeAreaView style={styles.root}>
+      <StatusBar style="light" />
+      {bootFailed ? <BootWarning /> : null}
+      <View style={styles.body}>
+        <ErrorBoundary>
+          <Screen />
+        </ErrorBoundary>
+      </View>
+      {isHome ? <FloatingDock current={current.id} onGo={nav.go} /> : null}
+    </SafeAreaView>
+  );
+}
+
+/** 启动没能读到本地状态时的诚实体面：不假装没事，也不吓唬人 */
+function BootWarning() {
+  return (
+    <View style={styles.warn}>
+      <Txt style={styles.warnTxt}>本地数据没能读出来，苔米暂时从今天重新开始</Txt>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bgApp },
+  body: { flex: 1 },
+  splash: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  warn: {
+    paddingVertical: SP.s, paddingHorizontal: SP.padX,
+    backgroundColor: 'rgba(224,139,79,0.16)', borderBottomWidth: 1, borderBottomColor: GLASS.border,
+  },
+  warnTxt: { fontSize: 12, color: C.accentOrange, textAlign: 'center' },
+});

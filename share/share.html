@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>苔米 · 共创分享</title>
+<style>
+  :root { --ink:#F2F4EC; }
+  * { margin:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; background:#0b0f08; font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; color:var(--ink); overflow:hidden; }
+  .scene { position:fixed; inset:0; overflow:hidden; background:#0b0f08; }
+  .scene svg, .scene .media { width:100%; height:100%; display:block; object-fit:cover; }
+  .shade { position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,.22),rgba(0,0,0,.04) 38%,rgba(0,0,0,.58)); pointer-events:none; }
+  .badge { position:absolute; top:calc(env(safe-area-inset-top,0px) + 18px); left:18px; display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; letter-spacing:1.5px; opacity:.92; }
+  .badge .dot { width:9px; height:9px; border-radius:50%; background:#9CBE79; box-shadow:0 0 12px rgba(156,190,121,.7); }
+  .card { position:absolute; left:18px; right:18px; bottom:calc(env(safe-area-inset-bottom,0px) + 96px); }
+  .memo { font-size:23px; font-weight:700; line-height:1.42; text-shadow:0 1px 14px rgba(0,0,0,.45); }
+  .sub { margin-top:9px; font-size:13px; opacity:.82; letter-spacing:.3px; text-shadow:0 1px 10px rgba(0,0,0,.45); }
+  .by { margin-top:15px; font-size:12px; opacity:.72; letter-spacing:.6px; }
+  .actions { position:absolute; left:18px; right:18px; bottom:calc(env(safe-area-inset-bottom,0px) + 22px); display:flex; gap:12px; }
+  .btn { flex:1; height:50px; border-radius:25px; border:1px solid rgba(242,244,236,.22); background:rgba(26,32,22,.5); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); color:var(--ink); font-size:15px; font-weight:600; display:flex; align-items:center; justify-content:center; gap:8px; cursor:pointer; }
+  .btn.primary { background:#9CBE79; color:#10160c; border:none; }
+  .toast { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(20,25,17,.88); padding:12px 22px; border-radius:14px; font-size:14px; opacity:0; transition:opacity .3s; pointer-events:none; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+  <div class="scene" id="scene"></div>
+  <div class="shade"></div>
+  <div class="badge"><span class="dot"></span>苔米 · Timo</div>
+  <div class="card" id="card" style="display:none">
+    <div class="memo" id="memo"></div>
+    <div class="sub" id="sub"></div>
+    <div class="by" id="by"></div>
+  </div>
+  <div class="actions" id="actions" style="display:none">
+    <div class="btn" id="copyBtn">复制链接</div>
+    <div class="btn primary" id="shareBtn">分享给朋友</div>
+  </div>
+  <div class="toast" id="toast">已复制</div>
+
+<script>
+  // 与 src/share.ts 的 btoa(unescape(encodeURIComponent())) 对称
+  var THEMES = {
+    dawn:  { sky:'#2a3a20', glow:'rgba(246,201,106,.20)', ground:'#26331c', moss:'#3c5230', ball:'#8FB873', leaf:'#BFE09A' },
+    day:   { sky:'#243a18', glow:'rgba(156,190,121,.18)', ground:'#2f4222', moss:'#4a6638', ball:'#9CBE79', leaf:'#CDEBA8' },
+    dusk:  { sky:'#3a2a1c', glow:'rgba(224,139,79,.20)', ground:'#33281c', moss:'#5a4730', ball:'#C9A36B', leaf:'#E4C98F' },
+    night: { sky:'#101a14', glow:'rgba(127,166,194,.18)', ground:'#16201a', moss:'#27382c', ball:'#6f9a7e', leaf:'#9fc4a8' }
+  };
+
+  function sceneSVG(t) {
+    return '<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">'
+      + '<rect width="390" height="844" fill="'+t.sky+'"/>'
+      + '<circle cx="195" cy="250" r="190" fill="'+t.glow+'"/>'
+      + '<path d="M0 624 Q195 558 390 624 L390 844 L0 844 Z" fill="'+t.ground+'"/>'
+      + '<ellipse cx="195" cy="600" rx="96" ry="80" fill="'+t.moss+'"/>'
+      + '<circle cx="195" cy="558" r="72" fill="'+t.ball+'"/>'
+      + '<path d="M176 498 q18 -36 36 0 q-18 13 -36 0 Z" fill="'+t.leaf+'"/>'
+      + '<path d="M210 492 q21 -32 40 2 q-23 11 -40 -2 Z" fill="'+t.leaf+'" opacity=".92"/>'
+      + '<ellipse cx="126" cy="642" rx="16" ry="27" fill="'+t.ball+'"/>'
+      + '<ellipse cx="264" cy="642" rx="16" ry="27" fill="'+t.ball+'"/>'
+      + '<ellipse cx="160" cy="682" rx="23" ry="14" fill="'+t.moss+'"/>'
+      + '<ellipse cx="230" cy="682" rx="23" ry="14" fill="'+t.moss+'"/>'
+      + '</svg>';
+  }
+
+  function decode() {
+    var h = location.hash || '';
+    if (h.indexOf('#c=') === 0) {
+      try {
+        var s = decodeURIComponent(escape(window.atob(h.slice(3))));
+        return JSON.parse(s);
+      } catch (e) { return null; }
+    }
+    return null;
+  }
+
+  function toast() {
+    var t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 1400);
+  }
+
+  function init() {
+    var st = decode() || { t:'苔米', m:'它住在自己的一片苔原里，有自己的天气、季节和邻居。', c:'观察型陪伴 · 数字生命', s:'day' };
+    var th = THEMES[st.s] || THEMES.day;
+    var scene = document.getElementById('scene');
+    scene.innerHTML = sceneSVG(th);
+
+    if (st.v && (st.v.indexOf('data:image') === 0 || st.v.indexOf('http') === 0)) {
+      var isVideo = st.v.indexOf('.mp4') >= 0 || st.v.indexOf('video') >= 0;
+      var m = document.createElement(isVideo ? 'video' : 'img');
+      m.className = 'media';
+      m.src = st.v;
+      if (isVideo) { m.autoplay = true; m.loop = true; m.muted = true; m.playsInline = true; }
+      scene.appendChild(m);
+    }
+
+    document.getElementById('memo').textContent = st.m || '';
+    document.getElementById('sub').textContent = st.c || '';
+    document.getElementById('by').textContent = '由 ' + (st.t || '苔米') + ' 共创 · 苔米 Timo';
+    document.getElementById('card').style.display = 'block';
+    document.getElementById('actions').style.display = 'flex';
+    document.title = (st.t || '苔米') + ' 的共创 · 苔米 Timo';
+
+    var link = location.href;
+    document.getElementById('copyBtn').onclick = function () {
+      if (navigator.clipboard) { navigator.clipboard.writeText(link).then(toast, toast); }
+      else { toast(); }
+    };
+    document.getElementById('shareBtn').onclick = function () {
+      if (navigator.share) {
+        navigator.share({ title:'苔米共创', text:st.m || '', url:link }).catch(function(){});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(link).then(toast, toast);
+      } else { toast(); }
+    };
+  }
+
+  init();
+</script>
+</body>
+</html>
