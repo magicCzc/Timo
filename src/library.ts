@@ -24,7 +24,7 @@ export const ASSETS: ClipAsset[] = [
     id: 'wake',
     shot: '清晨在窗台伸懒腰',
     periods: ['dawn'],
-    places: ['窗台', '苔原小屋', '东边石墙', '屋檐边'],
+    places: ['窗台', '苔原小屋', '东边石墙', '屋檐边', '苔阶上', '门前石缝'],
     baseMood: 'good',
     moods: ['good', 'great'],
     captions: [
@@ -40,7 +40,7 @@ export const ASSETS: ClipAsset[] = [
     id: 'drink',
     shot: '溪边低头喝水',
     periods: ['dawn', 'day', 'dusk'],
-    places: ['溪边', '苔石咖啡', '雨后水洼', '苔原水渠'],
+    places: ['溪边', '苔石咖啡', '雨后水洼', '苔原水渠', '蕨叶下', '石槽边'],
     baseMood: 'great',
     moods: ['great', 'good'],
     captions: [
@@ -56,7 +56,7 @@ export const ASSETS: ClipAsset[] = [
     id: 'sun',
     shot: '晒太阳摊成一张饼',
     periods: ['dawn', 'day'],
-    places: ['晒苔石', '南坡草地', '老树桩顶', '东边石墙'],
+    places: ['晒苔石', '南坡草地', '老树桩顶', '东边石墙', '半坡石头', '枯木顶端'],
     baseMood: 'good',
     moods: ['great', 'good', 'flat'],
     captions: [
@@ -72,7 +72,7 @@ export const ASSETS: ClipAsset[] = [
     id: 'leaf',
     shot: '暮色里捡到一片大枫叶',
     periods: ['day', 'dusk'],
-    places: ['橡树根广场', '南坡草地', '落叶堆', '溪边小路'],
+    places: ['橡树根广场', '南坡草地', '落叶堆', '溪边小路', '旧苔墙', '风口石缝'],
     baseMood: 'great',
     moods: ['great', 'good'],
     captions: [
@@ -88,7 +88,7 @@ export const ASSETS: ClipAsset[] = [
     id: 'sleep',
     shot: '月下沉沉睡去',
     periods: ['night', 'dusk'],
-    places: ['苔原小屋', '苔石堆', '蘑菇伞下', '树根洞口'],
+    places: ['苔原小屋', '苔石堆', '蘑菇伞下', '树根洞口', '蕨丛深处', '屋角暗处'],
     baseMood: 'flat',
     moods: ['flat', 'good'],
     captions: [

@@ -73,6 +73,8 @@ export function planDay(iso: string, characterId: string, opts?: { minSlots?: nu
 
   const base = startOfDay(iso);
   let prevId = '';
+  const usedCaptions = new Set<string>();
+  const usedPlaces = new Set<string>();
   const out: ScheduledClip[] = [];
 
   for (const minute of candidates) {
@@ -85,6 +87,15 @@ export function planDay(iso: string, characterId: string, opts?: { minSlots?: nu
     const asset = pickFrom(rnd, pool, assetOf('drink'));
     prevId = asset.id;
 
+    // 同一天里文案和地点尽量不重复：素材就这几条，
+    // 一天之内撞两次同样的旁白，"它在过自己的一天"这件事立刻露馅
+    const freshCaptions = asset.captions.filter(c => !usedCaptions.has(c));
+    const freshPlaces = asset.places.filter(p => !usedPlaces.has(p));
+    const caption = pickFrom(rnd, freshCaptions, asset.captions[0] ?? asset.shot);
+    const place = pickFrom(rnd, freshPlaces, asset.places[0] ?? '苔原');
+    usedCaptions.add(caption);
+    usedPlaces.add(place);
+
     const mood = asset.moods ? pickFrom(rnd, asset.moods, asset.baseMood) : asset.baseMood;
     const time = base + minute * 60 * 1000;
     out.push({
@@ -94,8 +105,8 @@ export function planDay(iso: string, characterId: string, opts?: { minSlots?: nu
       time,
       expiresAt: time + CLIP_TTL,
       clip: asset.id,
-      caption: pickFrom(rnd, asset.captions, asset.shot),
-      place: pickFrom(rnd, asset.places, '苔原'),
+      caption,
+      place,
       mood,
       duration: asset.durationSec,
       slot: out.length,

@@ -98,6 +98,10 @@ check('相邻两条间隔不小于 40 分钟', planA.every((c, i) => {
   return (c.time - planA[i - 1].time) / 60000 >= 39;
 }), () => '');
 check('没有连续两条使用同一段视频', planA.every((c, i) => i === 0 || planA[i - 1].clip !== c.clip));
+check('同一天不出现重复文案', new Set(planA.map(c => c.caption)).size === planA.length,
+  `去重后 ${new Set(planA.map(c => c.caption)).size} / 共 ${planA.length}`);
+check('同一天不出现重复地点', new Set(planA.map(c => c.place)).size === planA.length,
+  `去重后 ${new Set(planA.map(c => c.place)).size} / 共 ${planA.length}`);
 
 group('画面与天色一致（防穿帮）');
 check('每条都落在素材允许的时段内', planA.every(c => {
@@ -194,6 +198,7 @@ for (let i = 0; i < 14; i++) {
   const ok = plan.length >= 8 && plan.length <= 12
     && plan.every((c, k) => k === 0 || plan[k - 1].time < c.time)
     && plan.every((c, k) => k === 0 || plan[k - 1].clip !== c.clip)
+    && new Set(plan.map(c => c.caption)).size === plan.length
     && plan.every((c, k) => (k === 0 ? true : (c.time - plan[k - 1].time) / 60000 >= 39));
   if (!ok) bad += 1;
 }
