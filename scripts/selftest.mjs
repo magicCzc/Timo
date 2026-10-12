@@ -51,7 +51,7 @@ if (!existsSync(tscBin)) {
 // 而 tsc 本来就是覆盖写，残留文件不影响只 require 三个模块。
 execFileSync(process.execPath, [
   tscBin,
-  'src/model.ts', 'src/library.ts', 'src/schedule.ts', 'src/respond.ts',
+  'src/model.ts', 'src/library.ts', 'src/schedule.ts', 'src/respond.ts', 'src/story.ts',
   '--outDir', '.selftest-build',
   '--module', 'commonjs',
   '--target', 'es2020',
@@ -69,6 +69,7 @@ const { dayISO, relTime, clockTime, countdown, periodOfMinutes, MOOD_TEXT } = mo
 const { ASSETS, VARIANT_SPACE, assetsForPeriod } = library;
 const { planDay, todayAt, startOfDay, shiftDay, derivedMood, CLIP_TTL } = S;
 const { replyFor, inviteCta, stageLine } = require(path.join(OUT, 'respond.js'));
+const ST = require(path.join(OUT, 'story.js'));
 
 /* ---------- 2. 排片的基本契约 ---------- */
 const ISO = '2026-10-12';
@@ -160,6 +161,25 @@ check('回应非空且长度合理', r1.length > 8 && r1.length < 60, `${r1.leng
 check('邀请 CTA 带上角色名与场景动宾', inviteCta('苔米', 'drink').includes('苔米') && inviteCta('苔米', 'drink').length > 5, inviteCta('苔米', 'drink'));
 check('五种素材都有邀请文案', ['wake', 'drink', 'sun', 'leaf', 'sleep'].every(k => inviteCta('苔米', k).length > 5));
 check('出镜旁白确定且非空', stageLine('x', 'sun') === stageLine('x', 'sun') && stageLine('x', 'sun').length > 4);
+
+group('故事卡片（跨天钩子）');
+const startedAt = new Date('2026-10-12T20:10:00').getTime();
+const ra = ST.returnAtOf(startedAt, 1, 'tp_a');
+check('归来时刻可复现', ra === ST.returnAtOf(startedAt, 1, 'tp_a'));
+check('归来在次日（1 天故事）', new Date(ra).getDate() === 13 || new Date(ra).getDate() === 14, new Date(ra).toString());
+check('归来落在清晨 6:30–9:00', (() => {
+  const m = new Date(ra).getHours() * 60 + new Date(ra).getMinutes();
+  return m >= 6 * 60 + 30 && m <= 9 * 60;
+})(), new Date(ra).toTimeString().slice(0, 5));
+check('2 天故事比 1 天晚一天回来',
+  ST.returnAtOf(startedAt, 2, 'tp_a') - ST.returnAtOf(startedAt, 1, 'tp_a') > 20 * 3600 * 1000);
+check('不同旅程归来时刻不同', ST.returnAtOf(startedAt, 1, 'tp_a') !== ST.returnAtOf(startedAt, 1, 'tp_b'));
+check('出发/归来台词可复现', ST.departLine('tp_a') === ST.departLine('tp_a') && ST.returnLine('tp_a') === ST.returnLine('tp_a'));
+check('纪念品可复现且非空', ST.souvenirOf('tp_a', 'st_1') === ST.souvenirOf('tp_a', 'st_1') && ST.souvenirOf('tp_a', 'st_1').length > 3, ST.souvenirOf('tp_a', 'st_1'));
+check('不同故事带回不同东西', ST.souvenirOf('tp_a', 'st_1') !== ST.souvenirOf('tp_a', 'st_2'));
+check('故事库至少 3 张且都有封面种子', ST.STORIES.length >= 3 && ST.STORIES.every(s => !!s.coverSeed && s.days >= 1));
+check('倒计时文案', ST.countdownTo(startedAt + 3 * 3600 * 1000, startedAt) === '3 小时后', ST.countdownTo(startedAt + 3 * 3600 * 1000, startedAt));
+check('已到点显示「该回来了」', ST.countdownTo(startedAt - 1, startedAt) === '它该回来了');
 
 /* ---------- 4. 派生与工具函数 ---------- */
 group('派生状态');

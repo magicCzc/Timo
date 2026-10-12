@@ -58,4 +58,5 @@ export const S = {
   randomVisit: '19',
   records: '20',
   summon: '21',
+  story: '22',
 } as const;

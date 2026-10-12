@@ -11,6 +11,7 @@
 // commit 内部 = bump（通知所有屏重渲染）+ persist（落设备）。
 // 任何地方都不要再手写 force/setState 刷新。
 import { loadState, persist as persistStorage } from './storage';
+import { storyOf, returnAtOf, departLine, returnLine, souvenirOf } from './story';
 import { bump } from './store';
 import {
   CLIP_TTL, derivedMood, planDay, startOfDay, todayAt, type ScheduledClip, type Today,
@@ -76,6 +77,19 @@ export interface PendingNote {
   at: number;
 }
 
+/** 一趟旅程：开启故事卡 → 出门 → 第二天回来 → 带纪念品 */
+export interface StoryTrip {
+  id: string;
+  storyId: string;
+  characterId: string;
+  startedAt: number;
+  returnAt: number;
+  state: 'out' | 'back';
+  /** 回来的纪念品，领取前为 null */
+  souvenir: string | null;
+  claimed: boolean;
+}
+
 export interface Moment { caption: string; thumbUrl: string | null; time: number; }
 export interface Visit {
   id: string; characterId: string; visitorId: string;
@@ -114,6 +128,7 @@ export interface DBShape {
   mementos: Memento[];
   interactions: Interaction[];
   pendingNotes: PendingNote[];
+  trips: StoryTrip[];
   visits: Visit[];
   friends: Friend[];
   friendProfiles: Record<string, { name: string; owner: string; series: string }>;
@@ -141,6 +156,7 @@ export const DB: DBShape = {
   mementos: [],
   interactions: [],
   pendingNotes: [],
+  trips: [],
   visits: [
     {
       id: 'v_1', characterId: 'c_1', visitorId: 'c_2', visitorName: '团团', ownerName: '小满', at: NOW - 3 * H,
@@ -244,6 +260,77 @@ export function addInteraction(input: Omit<Interaction, 'id' | 'at' | 'character
   DB.interactions.unshift(full);
   commit();
   return full;
+}
+
+/* ---------------- 故事旅程 ---------------- */
+
+export function trips(): StoryTrip[] {
+  return DB.trips
+    .filter(t => t.characterId === DB.activeCharacterId)
+    .sort((a, b) => b.startedAt - a.startedAt);
+}
+
+export const activeTrip = (): StoryTrip | undefined =>
+  trips().find(t => t.state === 'out');
+
+export function startTrip(storyId: string): StoryTrip {
+  const id = 'tp_' + Date.now();
+  const days = storyOf(storyId).days;
+  const trip: StoryTrip = {
+    id,
+    storyId,
+    characterId: DB.activeCharacterId,
+    startedAt: Date.now(),
+    returnAt: returnAtOf(Date.now(), days, id),
+    state: 'out',
+    souvenir: null,
+    claimed: false,
+  };
+  DB.trips.unshift(trip);
+  // 出发也算一次往来：它说要走，然后走了
+  addInteraction({ kind: 'note', mineText: '开启了故事：' + storyOf(storyId).name, replyText: departLine(id) });
+  return trip;
+}
+
+/**
+ * 结算旅程：到点了就回来，并带回一件纪念品。
+ * 这是"明天再打开"的真正兑现——不是推送提醒，是世界里真的发生了一件事。
+ */
+export function settleTrips(): StoryTrip[] {
+  const now = Date.now();
+  const back: StoryTrip[] = [];
+  DB.trips.forEach(t => {
+    if (t.state === 'out' && now >= t.returnAt) {
+      t.state = 'back';
+      t.souvenir = souvenirOf(t.id, t.storyId);
+      addInteraction({
+        kind: 'note',
+        mineText: '等它回来',
+        replyText: returnLine(t.id) + '，带回「' + t.souvenir + '」',
+        at: t.returnAt,
+      });
+      back.push(t);
+    }
+  });
+  if (back.length) commit();
+  return back;
+}
+
+/** 领取纪念品：写进收藏，旅程归档 */
+export function claimSouvenir(tripId: string): string | null {
+  const t = DB.trips.find(x => x.id === tripId);
+  if (!t || t.claimed || !t.souvenir) return null;
+  t.claimed = true;
+  commit();
+  return t.souvenir;
+}
+
+/** 已经攒到的纪念品（按领取倒序） */
+export function souvenirs(): { name: string; at: number; storyId: string }[] {
+  return DB.trips
+    .filter(t => t.claimed && t.souvenir)
+    .sort((a, b) => b.returnAt - a.returnAt)
+    .map(t => ({ name: t.souvenir as string, at: t.returnAt, storyId: t.storyId }));
 }
 
 /* ---------------- 纸条 ---------------- */

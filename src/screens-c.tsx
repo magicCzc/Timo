@@ -1,8 +1,9 @@
-// 苔米 Timo · 屏 20–21（台账风格 · 对标 sowii 的手账相册）
+// 苔米 Timo · 屏 20–22（台账风格 · 对标 sowii 的手账相册）
 //
-// 这两屏是「它对你世界的反应」这条链路的全部：
+// 这三屏是「它对你世界的反应」这条链路的全部：
 //   20 互动记录 —— 你做了什么 / 它怎么回应，按日期成对排布
 //   21 召唤出镜 —— 相机取景器里把苔米放到你的画面里，按下快门，它回你一句话
+//   22 故事卡片 —— 开启故事后它第二天出门，回来带一件纪念品（跨天钩子）
 //
 // 出镜不做像素合成：只记录构图参数（位置 + 缩放），展示时实时叠加渲染。
 // 好处是零额外依赖、照片保持原图清晰度；代价是分享到外部时才需要真合成（后续再补）。
@@ -15,11 +16,17 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { PAPER, PAPER_TYPE } from './tokens';
 import { useNav } from './nav';
 import { Icon } from './ui';
-import { activeCharacter, interactions, addInteraction, stickNote, pendingNotes, currentMood } from './data';
+import {
+  activeCharacter, interactions, addInteraction, stickNote, pendingNotes, currentMood,
+  trips, activeTrip, startTrip, claimSouvenir, souvenirs,
+} from './data';
+import { STORIES, storyOf, countdownTo, departLine, returnLine } from './story';
 import { TimoCharacter } from './art';
 import { stageLine, inviteCta } from './respond';
 import { dayISO, type ClipKey } from './model';
-import { PaperScreen, NoteCard, DayDivider, ReplyRow, MineRow, PaperEmpty, PaperButton } from './ledger';
+import {
+  PaperScreen, PaperTopBar, Polaroid, NoteCard, DayDivider, ReplyRow, MineRow, PaperEmpty, PaperButton, Stamp,
+} from './ledger';
 import { notifyNow } from './notifications';
 import { S } from './config';
 
@@ -257,6 +264,64 @@ export function S21() {
   );
 }
 
+/* ============ 22 故事卡片（跨天钩子） ============ */
+export function S22() {
+  const nav = useNav();
+  const trip = activeTrip();
+  const waiting = trips().filter(t => t.state === 'back' && !t.claimed);
+  const got = souvenirs();
+
+  return (
+    <PaperScreen>
+      <PaperTopBar title="故事" onBack={nav.back} />
+      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 14 }} showsVerticalScrollIndicator={false}>
+        {trip ? (
+          <View style={s22.block}>
+            <Polaroid seed={storyOf(trip.storyId).coverSeed} mood="flat" h={204} caption="它出门了" />
+            <Text style={s22.line}>{storyOf(trip.storyId).name} · {countdownTo(trip.returnAt)}回来</Text>
+            <Text style={PAPER_TYPE.hand}>{departLine(trip.id)}</Text>
+            <NoteCard text="它不在的这段时间，生活流会安静下来。回来那天会带回一件东西。" />
+          </View>
+        ) : null}
+
+        {waiting.map(t => (
+          <View key={t.id} style={s22.block}>
+            <Polaroid seed={storyOf(t.storyId).coverSeed} mood="great" h={216} caption="它回来了" />
+            <Text style={s22.line}>{returnLine(t.id)}</Text>
+            <PaperButton title={`收下「${t.souvenir}」`} icon="gift" onPress={() => claimSouvenir(t.id)} />
+          </View>
+        ))}
+
+        <DayDivider label="开启一段故事" />
+        {STORIES.map(st => (
+          <View key={st.id} style={s22.block}>
+            <Polaroid seed={st.coverSeed} mood="good" h={160} caption={st.name} />
+            <Text style={PAPER_TYPE.hand}>{st.subtitle}</Text>
+            <PaperButton
+              title={trip ? '它还在路上' : `开启 · ${st.days} 天后回来`}
+              icon="map"
+              disabled={!!trip}
+              onPress={() => startTrip(st.id)}
+            />
+          </View>
+        ))}
+
+        {got.length ? (
+          <View>
+            <DayDivider label={`纪念品 ${got.length}`} />
+            <View style={s22.stamps}>
+              {got.map((g, i) => <Stamp key={i} title={g.name} got />)}
+              {Array.from({ length: Math.max(0, 6 - got.length) }).map((_, i) => (
+                <Stamp key={'empty-' + i} title="还没拿到" />
+              ))}
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
+    </PaperScreen>
+  );
+}
+
 const s20 = StyleSheet.create({
   bar: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
@@ -276,6 +341,12 @@ const s20 = StyleSheet.create({
     borderWidth: 1, borderColor: PAPER.dashline, borderStyle: 'dashed', textAlignVertical: 'top',
   },
   composerRow: { flexDirection: 'row', gap: 10 },
+});
+
+const s22 = StyleSheet.create({
+  block: { gap: 8 },
+  line: { ...PAPER_TYPE.body, fontWeight: '600', color: PAPER.ink },
+  stamps: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 });
 
 const s21 = StyleSheet.create({

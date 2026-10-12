@@ -7,6 +7,7 @@ import { C, R, SP, ATMOS, type Period } from './tokens';
 import { useNav } from './nav';
 import { Icon, Txt, Btn, FloatBtn, Glass, SceneTopBar } from './ui';
 import {
+  activeTrip,
   DB,
   activeCharacter,
   liveFeed,
@@ -28,6 +29,7 @@ import {
 } from './data';
 import { countdown, moodWhisper, periodOf } from './model';
 import { inviteCta } from './respond';
+import { countdownTo } from './story';
 import { TimoScene } from './art';
 import { LiveClip, LiveDot, MediaChip } from './live';
 import { notifyNow } from './notifications';
@@ -101,6 +103,7 @@ export function S01() {
   const c = activeCharacter();
   const st = DB.runtime.feedState;
   const list = liveFeed();      // 到点才出现的今日生活流，随时间自然增长
+  const trip = activeTrip();    // 出门期间，这屏要如实说它不在
   const today = todayView();
   const mood = currentMood();   // 由已发生的片段推导，不是写死的值
   const period = periodOf();
@@ -136,7 +139,11 @@ export function S01() {
                   叙事是连续的，不是一屏一句。 */}
               <View style={s1.cap} pointerEvents="none">
                 {index === 0 ? <LiveDot /> : null}
-                {index === 0 ? <Txt style={s1.whisper}>{moodWhisper(mood)}</Txt> : null}
+                {index === 0 ? (
+                  <Txt style={s1.whisper}>
+                    {trip ? `苔米出门了 · ${countdownTo(trip.returnAt)}回来` : moodWhisper(mood)}
+                  </Txt>
+                ) : null}
                 <Txt style={s1.capTitle}>{item.caption}</Txt>
                 <Txt style={s1.capSub}>{clockTime(item.time)} · {item.place} · {moodLabel(item.mood)}</Txt>
                 {list.slice(index + 1, index + 3).map((older, k) => (
@@ -469,6 +476,7 @@ export function S06() {
 
   const entries: [string, string, string][] = [
     ['clock', '记录', S.records],
+    ['map', '故事', S.story],
     ['palette', '装扮', S.dress],
     ['users', '生命', S.characters],
     ['scan', '好友', S.addFriend],

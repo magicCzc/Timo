@@ -5,24 +5,24 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { C, SP, GLASS } from './src/tokens';
 import { NavContext, FloatingDock, isTab, type NavApi } from './src/nav';
-import { DB, initData, settleNotes, currentMood } from './src/data';
+import { DB, initData, settleNotes, settleTrips, currentMood } from './src/data';
 import { replyFor } from './src/respond';
 import { periodOf } from './src/model';
-import { registerForNotifications, scheduleDailyReminder, scheduleNextClipHint } from './src/notifications';
+import { registerForNotifications, scheduleDailyReminder, scheduleNextClipHint, notifyNow } from './src/notifications';
 import { installObservability, ErrorBoundary, recordError } from './src/observability';
 import { useDataVersion } from './src/store';
 import { Txt } from './src/ui';
 import { TimoCharacter } from './src/art';
 import { S00, S01, S02, S03, S04, S05, S06, S07, S08, S09 } from './src/screens-a';
 import { S10, S11, S12, S13, S14, S15, S16, S17, S18, S19 } from './src/screens-b';
-import { S20, S21 } from './src/screens-c';
+import { S20, S21, S22 } from './src/screens-c';
 
 const SCREENS: Record<string, React.FC> = {
   '00': S00, '01': S01, '02': S02, '03': S03, '04': S04,
   '05': S05, '06': S06, '07': S07, '08': S08, '09': S09,
   '10': S10, '11': S11, '12': S12, '13': S13, '14': S14,
   '15': S15, '16': S16, '17': S17, '18': S18, '19': S19,
-  '20': S20, '21': S21,
+  '20': S20, '21': S21, '22': S22,
 };
 
 interface Route { id: string; params?: any }
@@ -59,6 +59,11 @@ export default function App() {
         settleNotes((seedKey, clip, at) =>
           replyFor(seedKey, { period: periodOf(at), mood: currentMood(at), kind: 'note' }),
         );
+        // 故事旅程：到点了它就回来，还带东西。这是"明天再打开"的兑现
+        const cameBack = settleTrips();
+        if (cameBack.length) {
+          notifyNow('苔米回来了', '它带回了一件东西，去看看');
+        }
       } catch (e) {
         recordError(e, 'runtime', 'bootstrap');
         if (!cancelled) {
