@@ -16,6 +16,8 @@ export interface ClipAsset {
   /** 允许的心情抖动。为空则恒为 baseMood */
   moods?: Mood[];
   captions: string[];
+  /** 情境化 CTA 用的动宾短语：sowii 的邀请按钮会跟着当前场景变（泡澡→「来泡个泡泡浴」） */
+  invite: string;
   durationSec: number;
 }
 
@@ -34,6 +36,7 @@ export const ASSETS: ClipAsset[] = [
       '踩了踩窗台上的露，然后决定今天要远行',
       '打了个小小的哈欠，叶子跟着晃了三下',
     ],
+    invite: '一起伸个懒腰',
     durationSec: 6,
   },
   {
@@ -50,6 +53,7 @@ export const ASSETS: ClipAsset[] = [
       '小口小口地喝，喝完还对着水面照了照',
       '和自己的倒影对视了很久',
     ],
+    invite: '来喝口水',
     durationSec: 6,
   },
   {
@@ -66,6 +70,7 @@ export const ASSETS: ClipAsset[] = [
       '把自己摊得更开了一点，像一块绿色的云',
       '阳光挪到哪里，它就跟着挪到哪里',
     ],
+    invite: '一起晒会儿太阳',
     durationSec: 5,
   },
   {
@@ -82,6 +87,7 @@ export const ASSETS: ClipAsset[] = [
       '拖着叶子走了很远，最后还是放手了',
       '在落叶堆里翻出了一个去年的橡果',
     ],
+    invite: '去捡一片大叶子',
     durationSec: 8,
   },
   {
@@ -98,6 +104,7 @@ export const ASSETS: ClipAsset[] = [
       '夜里偷偷去看萤火虫，回来就困了',
       '呼吸慢下来，两片叶子盖在脸上',
     ],
+    invite: '陪它眯一会儿',
     durationSec: 5,
   },
 ];

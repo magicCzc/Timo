@@ -56,4 +56,6 @@ export const S = {
   characters: '17',
   addFriend: '18',
   randomVisit: '19',
+  records: '20',
+  summon: '21',
 } as const;

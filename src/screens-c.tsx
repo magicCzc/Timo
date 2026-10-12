@@ -1,0 +1,312 @@
+// 苔米 Timo · 屏 20–21（台账风格 · 对标 sowii 的手账相册）
+//
+// 这两屏是「它对你世界的反应」这条链路的全部：
+//   20 互动记录 —— 你做了什么 / 它怎么回应，按日期成对排布
+//   21 召唤出镜 —— 相机取景器里把苔米放到你的画面里，按下快门，它回你一句话
+//
+// 出镜不做像素合成：只记录构图参数（位置 + 缩放），展示时实时叠加渲染。
+// 好处是零额外依赖、照片保持原图清晰度；代价是分享到外部时才需要真合成（后续再补）。
+import React, { useState, useRef } from 'react';
+import {
+  View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput,
+  Animated, PanResponder, Dimensions, Image,
+} from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { PAPER, PAPER_R, PAPER_SHADOW, PAPER_TYPE } from './tokens';
+import { useNav } from './nav';
+import { Icon, Txt, Btn } from './ui';
+import {
+  DB, activeCharacter, interactions, addInteraction, stickNote, pendingNotes,
+  currentMood, commit,
+} from './data';
+import { TimoCharacter } from './art';
+import { replyFor, stageLine, inviteCta } from './respond';
+import { clockTime, periodOf, dayISO, type ClipKey } from './model';
+import {
+  PaperScreen, Polaroid, NoteCard, DayDivider, ReplyRow, MineRow, PaperEmpty, PaperButton, Tape,
+} from './ledger';
+import { notifyNow } from './notifications';
+import { FEATURES, S } from './config';
+
+const { width: W } = Dimensions.get('window');
+
+/* ============ 20 互动记录 ============ */
+export function S20() {
+  const nav = useNav();
+  const [note, setNote] = useState('');
+  const [writing, setWriting] = useState(false);
+  const list = interactions();
+  const pending = pendingNotes();
+
+  // 按自然日分组
+  const days: { key: string; label: string; items: typeof list }[] = [];
+  list.forEach(i => {
+    const key = dayISO(i.at);
+    const last = days[days.length - 1];
+    const d = new Date(i.at);
+    const label = `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+    if (last && last.key === key) last.items.push(i);
+    else days.push({ key, label, items: [i] });
+  });
+
+  const send = () => {
+    const t = note.trim();
+    if (!t) return;
+    stickNote(t);
+    setNote('');
+    setWriting(false);
+  };
+
+  return (
+    <PaperScreen>
+      <View style={s20.bar}>
+        <TouchableOpacity onPress={nav.back} style={s20.back}>
+          <Icon name="back" size={20} color={PAPER.ink} />
+        </TouchableOpacity>
+        <Text style={s20.barTitle}>全部记录</Text>
+        <TouchableOpacity onPress={() => nav.go(S.summon)} style={s20.barBtn}>
+          <Icon name="camera" size={19} color={PAPER.mossDeep} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40, gap: 4 }} showsVerticalScrollIndicator={false}>
+        {list.length === 0 ? (
+          <PaperEmpty
+            title="还没有和苔米的往来"
+            sub="用相机召唤它出镜，或者给它贴张小纸条。它看到就会回你。"
+            icon="camera"
+          />
+        ) : (
+          days.map(day => (
+            <View key={day.key}>
+              <DayDivider label={day.label} />
+              {day.items.map(i => (
+                <View key={i.id} style={s20.pair}>
+                  <MineRow text={i.mineText} at={i.at} uri={i.mineUri} />
+                  <ReplyRow caption={i.replyText} at={i.at + 60000} mood={currentMood(i.at)} seed={i.id} />
+                  <View style={s20.pairLine} />
+                </View>
+              ))}
+            </View>
+          ))
+        )}
+
+        {pending.length ? (
+          <View style={{ marginTop: 18 }}>
+            <DayDivider label={`等着回的 ${pending.length} 张纸条`} />
+            <Text style={s20.hint}>它还在忙自己的事，等下一段生活发生时会回你</Text>
+            {pending.map(n => <NoteCard key={n.id} text={n.text} at={n.at} pinned />)}
+          </View>
+        ) : null}
+      </ScrollView>
+
+      {/* 贴纸条 */}
+      <View style={s20.composer}>
+        {writing ? (
+          <View style={s20.composerBox}>
+            <TextInput
+              value={note}
+              onChangeText={setNote}
+              placeholder="想跟它说点什么…"
+              placeholderTextColor={PAPER.ink3}
+              multiline
+              style={s20.input}
+            />
+            <View style={s20.composerRow}>
+              <PaperButton title="取消" tone="paper" onPress={() => { setWriting(false); setNote(''); }} />
+              <PaperButton title="贴上去" icon="check" onPress={send} />
+            </View>
+          </View>
+        ) : (
+          <PaperButton title="给苔米贴张纸条" icon="leaf" onPress={() => setWriting(true)} />
+        )}
+      </View>
+    </PaperScreen>
+  );
+}
+
+/* ============ 21 召唤出镜 ============ */
+export function S21() {
+  const nav = useNav();
+  const [permission, requestPermission] = useCameraPermissions();
+  const cam = useRef<CameraView>(null);
+  const clip = (nav.params?.clip ?? 'drink') as ClipKey;
+  const c = activeCharacter();
+  const mood = currentMood();
+
+  const pan = useRef(new Animated.ValueXY()).current;
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderMove: Animated.event([null, { dx: pan.x, dy: pan.y }], { useNativeDriver: false }),
+      onPanResponderRelease: () => pan.extractOffset(),
+    }),
+  ).current;
+
+  const [scale, setScale] = useState(1);
+  const [shot, setShot] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const shoot = async () => {
+    if (!cam.current) return;
+    setSaving(true);
+    try {
+      const photo = await cam.current.takePictureAsync({ quality: 0.85 });
+      if (photo?.uri) setShot(photo.uri);
+    } catch {
+      setShot(null);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const keep = () => {
+    if (!shot) return;
+    const x = (pan.x as any)._value ?? 0;
+    const y = (pan.y as any)._value ?? 0;
+    addInteraction({
+      kind: 'photo',
+      mineText: '召唤苔米出镜',
+      mineUri: shot,
+      replyText: stageLine(shot, clip),
+      replyClip: clip,
+      stage: { x, y, scale },
+    });
+    notifyNow('苔米出镜了', stageLine(shot, clip));
+    nav.go(S.records);
+  };
+
+  if (!permission) return <PaperScreen />;
+  if (!permission.granted) {
+    return (
+      <PaperScreen style={{ alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
+        <Text style={PAPER_TYPE.title}>需要相机权限</Text>
+        <Text style={[PAPER_TYPE.caption, { textAlign: 'center', marginTop: 8 }]}>
+          召唤苔米出镜要用相机。给它权限，它才能站进你的画面里。
+        </Text>
+        <View style={{ marginTop: 20 }}>
+          <PaperButton title="允许使用相机" icon="camera" onPress={requestPermission} />
+        </View>
+      </PaperScreen>
+    );
+  }
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#000' }}>
+      {shot ? (
+        <View style={StyleSheet.absoluteFill}>
+          <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <Animated.View
+            style={[s21.stage, { transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale }] }]}
+            {...panResponder.panHandlers}
+          >
+            <TimoCharacter size={130} mood={mood} />
+          </Animated.View>
+        </View>
+      ) : (
+        <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="back" />
+      )}
+
+      {!shot ? (
+        <Animated.View
+          style={[s21.stage, { transform: [{ translateX: pan.x }, { translateY: pan.y }, { scale }] }]}
+          {...panResponder.panHandlers}
+        >
+          <TimoCharacter size={130} mood={mood} />
+        </Animated.View>
+      ) : null}
+
+      <View style={s21.top}>
+        <TouchableOpacity onPress={nav.back} style={s21.roundBtn}>
+          <Icon name="back" size={20} color="#FFF" />
+        </TouchableOpacity>
+        <Text style={s21.topTitle}>{shot ? '它已经站进去了' : inviteCta(c.name, clip)}</Text>
+        <View style={{ width: 40 }} />
+      </View>
+
+      <View style={s21.bottom}>
+        {shot ? (
+          <>
+            <Text style={s21.say}>{stageLine(shot, clip)}</Text>
+            <View style={s21.btnRow}>
+              <TouchableOpacity onPress={() => setShot(null)} style={s21.textBtn}>
+                <Text style={s21.textBtnTxt}>重拍</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={keep} style={s21.shutter}>
+                <Icon name="check" size={26} color="#FFF" />
+              </TouchableOpacity>
+              <TouchableOpacity style={s21.textBtn}>
+                <Text style={s21.textBtnTxt}>分享</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : (
+          <>
+            <Text style={s21.tip}>拖一拖，把它放到你想让它站的地方</Text>
+            <View style={s21.btnRow}>
+              <TouchableOpacity onPress={() => setScale(v => Math.max(0.6, v - 0.15))} style={s21.roundBtn}>
+                <Text style={s21.roundTxt}>−</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={shoot} style={s21.shutter} disabled={saving}>
+                <Text style={s21.shutterTxt}>{saving ? '…' : ''}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setScale(v => Math.min(1.8, v + 0.15))} style={s21.roundBtn}>
+                <Text style={s21.roundTxt}>+</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const s20 = StyleSheet.create({
+  bar: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    paddingHorizontal: 18, paddingTop: 14, paddingBottom: 10,
+    borderBottomWidth: 1, borderBottomColor: PAPER.hairline,
+  },
+  back: { width: 34, height: 34, borderRadius: 17, backgroundColor: PAPER.sunken, alignItems: 'center', justifyContent: 'center' },
+  barTitle: { flex: 1, ...PAPER_TYPE.title, fontSize: 17 },
+  barBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: PAPER.mossWash, alignItems: 'center', justifyContent: 'center' },
+  pair: { paddingVertical: 4 },
+  pairLine: { height: 1, backgroundColor: PAPER.hairline, marginTop: 8 },
+  hint: { ...PAPER_TYPE.micro, marginBottom: 8 },
+  composer: { paddingHorizontal: 18, paddingBottom: 18, paddingTop: 10, borderTopWidth: 1, borderTopColor: PAPER.hairline },
+  composerBox: { gap: 10 },
+  input: {
+    ...PAPER_TYPE.body, minHeight: 62, backgroundColor: '#F9F1DC', borderRadius: 10, padding: 12,
+    borderWidth: 1, borderColor: PAPER.dashline, borderStyle: 'dashed', textAlignVertical: 'top',
+  },
+  composerRow: { flexDirection: 'row', gap: 10 },
+});
+
+const s21 = StyleSheet.create({
+  top: {
+    position: 'absolute', top: 0, left: 0, right: 0, paddingTop: 18, paddingHorizontal: 18,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+  },
+  topTitle: { flex: 1, textAlign: 'center', fontSize: 15, fontWeight: '700', color: '#FFF' },
+  roundBtn: {
+    width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.42)',
+    alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)',
+  },
+  roundTxt: { fontSize: 20, fontWeight: '700', color: '#FFF' },
+  stage: { position: 'absolute', left: W / 2 - 65, top: '38%' },
+  bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 14, paddingBottom: 34 },
+  tip: { fontSize: 13, color: 'rgba(255,255,255,0.86)' },
+  say: {
+    fontSize: 15, color: '#FFF', textAlign: 'center', paddingHorizontal: 32, lineHeight: 22,
+    textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 },
+  },
+  btnRow: { flexDirection: 'row', alignItems: 'center', gap: 26 },
+  shutter: {
+    width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(255,255,255,0.92)',
+    alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: 'rgba(0,0,0,0.25)',
+  },
+  shutterTxt: { color: '#26231C', fontWeight: '700' },
+  textBtn: { paddingHorizontal: 12, paddingVertical: 8 },
+  textBtnTxt: { color: '#FFF', fontSize: 14, fontWeight: '600' },
+});

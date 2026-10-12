@@ -55,6 +55,27 @@ export interface Memento {
   clip?: ClipKey; thumbUrl?: string | null;
 }
 
+/** 一次互动 = 你做了什么 + 苔米怎么回应。sowii 的「全部记录」就是这个成对结构 */
+export interface Interaction {
+  id: string;
+  characterId: string;
+  at: number;
+  kind: 'photo' | 'note' | 'visit';
+  mineText: string;
+  mineUri?: string | null;
+  replyText: string;
+  replyClip?: ClipKey;
+  /** 相机召唤的出镜构图：角色在照片里的相对位置与大小。展示时实时叠加，不做像素合成 */
+  stage?: { x: number; y: number; scale: number };
+}
+
+/** 贴给苔米的纸条。它在"下一段生活"发生时才回——不是话术，是排片引擎里真实的时间点 */
+export interface PendingNote {
+  id: string;
+  text: string;
+  at: number;
+}
+
 export interface Moment { caption: string; thumbUrl: string | null; time: number; }
 export interface Visit {
   id: string; characterId: string; visitorId: string;
@@ -91,6 +112,8 @@ export interface DBShape {
   activeCharacterId: string;
   fragments: Fragment[];
   mementos: Memento[];
+  interactions: Interaction[];
+  pendingNotes: PendingNote[];
   visits: Visit[];
   friends: Friend[];
   friendProfiles: Record<string, { name: string; owner: string; series: string }>;
@@ -116,6 +139,8 @@ export const DB: DBShape = {
   activeCharacterId: 'c_1',
   fragments: [],
   mementos: [],
+  interactions: [],
+  pendingNotes: [],
   visits: [
     {
       id: 'v_1', characterId: 'c_1', visitorId: 'c_2', visitorName: '团团', ownerName: '小满', at: NOW - 3 * H,
@@ -198,6 +223,65 @@ export function coFragments(): Fragment[] {
   return DB.fragments
     .filter(f => f.characterId === DB.activeCharacterId && f.coCreated && f.expiresAt > Date.now())
     .sort((a, b) => b.time - a.time);
+}
+
+/* ---------------- 互动记录 ---------------- */
+
+export function interactions(): Interaction[] {
+  return DB.interactions
+    .filter(i => i.characterId === DB.activeCharacterId)
+    .sort((a, b) => b.at - a.at);
+}
+
+/** 记一次互动：你的动作 + 它的回应，成对落库 */
+export function addInteraction(input: Omit<Interaction, 'id' | 'at' | 'characterId'> & { at?: number }): Interaction {
+  const full: Interaction = {
+    ...input,
+    id: 'it_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    at: input.at ?? Date.now(),
+    characterId: DB.activeCharacterId,
+  };
+  DB.interactions.unshift(full);
+  commit();
+  return full;
+}
+
+/* ---------------- 纸条 ---------------- */
+
+export function stickNote(text: string): PendingNote {
+  const n: PendingNote = { id: 'pn_' + Date.now(), text, at: Date.now() };
+  DB.pendingNotes.push(n);
+  commit();
+  return n;
+}
+
+export const pendingNotes = (): PendingNote[] => DB.pendingNotes.slice();
+
+/**
+ * 结算纸条：苔米"有空"的时候才回——也就是它产生了新的那一刻。
+ * 找每条纸条之后最近的一条已发生生活片段，用那一帧的场景写出回应。
+ * 没有新片段就继续等，不假装在打字。
+ */
+export function settleNotes(reply: (seedKey: string, clip: ClipKey, at: number) => string): number {
+  if (!DB.pendingNotes.length) return 0;
+  const now = Date.now();
+  const feed = liveFeed(now);
+  let settled = 0;
+  const rest: PendingNote[] = [];
+  for (const n of DB.pendingNotes) {
+    const after = feed.filter(f => f.time > n.at).sort((a, b) => a.time - b.time)[0];
+    if (!after) { rest.push(n); continue; }
+    addInteraction({
+      kind: 'note',
+      mineText: n.text,
+      replyText: reply(n.id, after.clip, after.time),
+      replyClip: after.clip,
+    });
+    settled += 1;
+  }
+  DB.pendingNotes = rest;
+  if (settled) commit();
+  return settled;
 }
 
 /** 记忆盒里的东西。快照存储，不受 24h 过期影响 */

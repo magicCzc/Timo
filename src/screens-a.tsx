@@ -1,6 +1,7 @@
 // 苔米 Timo · 屏 00–09
 import React, { useState, useEffect, useRef } from 'react';
 import { View, ScrollView, FlatList, TouchableOpacity, StyleSheet, Text, Image, Platform, TextInput } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import * as ImagePicker from 'expo-image-picker';
 import { C, R, SP, TYPE, ATMOS, type Period } from './tokens';
 import { Header, useNav } from './nav';
@@ -11,11 +12,15 @@ import {
   type Series, type ScheduledClip, type MemoCell,
 } from './data';
 import { countdown, moodWhisper, periodOf } from './model';
+import { inviteCta } from './respond';
 import { TimoCharacter, TimoScene, MomentArt, skinTint } from './art';
 import { LiveClip, LiveDot, MediaChip } from './live';
 import { notifyNow } from './notifications';
 import { shareNow } from './share';
 import { FEATURES, PRODUCT, S } from './config';
+
+/** 铺满视频的画面层底色是暗的，状态栏文字必须转白；内容页默认是深墨色 */
+const StatusBarBarLight = () => { StatusBar.setStyle('light'); return null; };
 
 const Page = ({ children }: { children: React.ReactNode }) => (
   <ScrollView contentContainerStyle={{ paddingHorizontal: SP.padX, paddingBottom: SP.block, gap: SP.l }} showsVerticalScrollIndicator={false}>
@@ -26,6 +31,7 @@ const Page = ({ children }: { children: React.ReactNode }) => (
 /* ============ 00 产品总览 · 沉浸式封面 ============ */
 export function S00() {
   const nav = useNav();
+  StatusBarBarLight();
   const period = periodOf();
   const at = ATMOS[period];
   return (
@@ -71,6 +77,7 @@ const periodGreet = (p: Period) => (p === 'dawn' ? '早安' : p === 'day' ? '日
 
 export function S01() {
   const nav = useNav();
+  StatusBarBarLight();
   const c = activeCharacter();
   const st = DB.runtime.feedState;
   const list = liveFeed();      // 到点才出现的今日生活流，随时间自然增长
@@ -104,12 +111,28 @@ export function S01() {
               <View style={[StyleSheet.absoluteFill, { backgroundColor: at.glow }]} pointerEvents="none" />
               <View style={[StyleSheet.absoluteFill, { backgroundColor: at.vignette }]} pointerEvents="none" />
 
-              {/* 字幕：左下角，跟着片段走（抖音式） */}
+              {/* 独白层：最新一条大字，更早的按时间往下排、逐条渐隐。
+                  sowii 的 live 首页就是这个形态——画面上叠着它这半天说过的话，
+                  叙事是连续的，不是一屏一句。 */}
               <View style={s1.cap} pointerEvents="none">
-              {index === 0 ? <LiveDot /> : null}
-              {index === 0 ? <Txt style={s1.whisper}>{moodWhisper(mood)}</Txt> : null}
+                {index === 0 ? <LiveDot /> : null}
+                {index === 0 ? <Txt style={s1.whisper}>{moodWhisper(mood)}</Txt> : null}
                 <Txt style={s1.capTitle}>{item.caption}</Txt>
                 <Txt style={s1.capSub}>{clockTime(item.time)} · {item.place} · {moodLabel(item.mood)}</Txt>
+                {list.slice(index + 1, index + 3).map((older, k) => (
+                  <View key={older.id} style={[s1.monoRow, { opacity: 0.6 - k * 0.18 }]}>
+                    <Txt style={s1.monoTime}>{clockTime(older.time)}</Txt>
+                    <Txt style={s1.monoTxt} numberOfLines={1}>{older.caption}</Txt>
+                  </View>
+                ))}
+              </View>
+
+              {/* 情境化 CTA：按钮文案跟着这一帧的场景变（它在喝水 → 邀请它来喝口水） */}
+              <View style={s1.ctaWrap}>
+                <TouchableOpacity activeOpacity={0.88} onPress={() => nav.go('21', { clip: item.clip })} style={s1.cta}>
+                  <Icon name="camera" size={17} color="#FFF" />
+                  <Txt style={s1.ctaTxt}>{inviteCta(c.name, item.clip)}</Txt>
+                </TouchableOpacity>
               </View>
 
               {/* 右侧动作栏：收藏进记忆盒 / 看它的一天 */}
@@ -162,7 +185,16 @@ const s1 = StyleSheet.create({
   dim: { fontSize: 12, fontWeight: '600', color: 'rgba(242,244,236,0.74)', letterSpacing: 0.5 },
   big: { fontSize: 30, fontWeight: '700', color: '#F2F4EC', marginTop: 2 },
   whisper: { fontSize: 14, color: 'rgba(242,244,236,0.92)', lineHeight: 21, marginBottom: SP.s },
-  cap: { position: 'absolute', left: SP.padX, right: 96, bottom: 118, gap: 4 },
+  cap: { position: 'absolute', left: SP.padX, right: 96, bottom: 208, gap: 4 },
+  monoRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 6 },
+  monoTime: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.72)' },
+  monoTxt: { flex: 1, fontSize: 13, color: 'rgba(255,255,255,0.86)' },
+  ctaWrap: { position: 'absolute', left: SP.padX, right: 96, bottom: 148, alignItems: 'center' },
+  cta: {
+    flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 20,
+    borderRadius: 26, backgroundColor: 'rgba(20,25,17,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)',
+  },
+  ctaTxt: { fontSize: 14.5, fontWeight: '700', color: '#FFF' },
   capTitle: { fontSize: 18, fontWeight: '700', color: '#FFF', lineHeight: 25 },
   capSub: { fontSize: 12, color: 'rgba(255,255,255,0.82)' },
   rail: { position: 'absolute', right: SP.padX, bottom: 126, alignItems: 'center', gap: 14 },
@@ -180,6 +212,7 @@ const s1 = StyleSheet.create({
    地点筛选是轻药丸，不再是大字步数卡 + 页签。 */
 export function S02() {
   const nav = useNav();
+  StatusBarBarLight();
   const list = liveFeed();
   const [place, setPlace] = useState<string | null>(null);
   const places: string[] = [];
@@ -584,6 +617,7 @@ export function S06() {
   const pick = (id: string) => { DB.activeCharacterId = id; commit(); };
 
   const entries: [string, string, string][] = [
+    ['clock', '记录', S.records],
     ['palette', '装扮', S.dress],
     ['users', '生命', S.characters],
     ['scan', '好友', S.addFriend],

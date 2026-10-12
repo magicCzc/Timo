@@ -5,7 +5,9 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { C, SP, GLASS } from './src/tokens';
 import { NavContext, FloatingDock, isTab, type NavApi } from './src/nav';
-import { DB, initData } from './src/data';
+import { DB, initData, settleNotes, currentMood } from './src/data';
+import { replyFor } from './src/respond';
+import { periodOf } from './src/model';
 import { registerForNotifications, scheduleDailyReminder, scheduleNextClipHint } from './src/notifications';
 import { installObservability, ErrorBoundary, recordError } from './src/observability';
 import { useDataVersion } from './src/store';
@@ -13,12 +15,14 @@ import { Txt } from './src/ui';
 import { TimoCharacter } from './src/art';
 import { S00, S01, S02, S03, S04, S05, S06, S07, S08, S09 } from './src/screens-a';
 import { S10, S11, S12, S13, S14, S15, S16, S17, S18, S19 } from './src/screens-b';
+import { S20, S21 } from './src/screens-c';
 
 const SCREENS: Record<string, React.FC> = {
   '00': S00, '01': S01, '02': S02, '03': S03, '04': S04,
   '05': S05, '06': S06, '07': S07, '08': S08, '09': S09,
   '10': S10, '11': S11, '12': S12, '13': S13, '14': S14,
   '15': S15, '16': S16, '17': S17, '18': S18, '19': S19,
+  '20': S20, '21': S21,
 };
 
 interface Route { id: string; params?: any }
@@ -51,6 +55,10 @@ export default function App() {
         await registerForNotifications();
         await scheduleDailyReminder();
         await scheduleNextClipHint();
+        // 苔米"有空"时回纸条：它产生了新的一帧，才轮到回你
+        settleNotes((seedKey, clip, at) =>
+          replyFor(seedKey, { period: periodOf(at), mood: currentMood(at), kind: 'note' }),
+        );
       } catch (e) {
         recordError(e, 'runtime', 'bootstrap');
         if (!cancelled) {
@@ -114,7 +122,7 @@ function Root({ SCREENS, current, bootFailed, nav }: {
   const isHome = !!current && isTab(current.id);
   return (
     <SafeAreaView style={styles.root}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       {bootFailed ? <BootWarning /> : null}
       <View style={styles.body}>
         <ErrorBoundary>

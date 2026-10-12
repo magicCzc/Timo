@@ -51,7 +51,7 @@ if (!existsSync(tscBin)) {
 // 而 tsc 本来就是覆盖写，残留文件不影响只 require 三个模块。
 execFileSync(process.execPath, [
   tscBin,
-  'src/model.ts', 'src/library.ts', 'src/schedule.ts',
+  'src/model.ts', 'src/library.ts', 'src/schedule.ts', 'src/respond.ts',
   '--outDir', '.selftest-build',
   '--module', 'commonjs',
   '--target', 'es2020',
@@ -68,6 +68,7 @@ const S = require(path.join(OUT, 'schedule.js'));
 const { dayISO, relTime, clockTime, countdown, periodOfMinutes, MOOD_TEXT } = model;
 const { ASSETS, VARIANT_SPACE, assetsForPeriod } = library;
 const { planDay, todayAt, startOfDay, shiftDay, derivedMood, CLIP_TTL } = S;
+const { replyFor, inviteCta, stageLine } = require(path.join(OUT, 'respond.js'));
 
 /* ---------- 2. 排片的基本契约 ---------- */
 const ISO = '2026-10-12';
@@ -145,6 +146,20 @@ check('已过期的片段不会出现在流里', d3am.visible.every(c => c.expir
 group('过期');
 const fresh = planDay(ISO, CID)[0];
 check('片段在出现 24 小时后过期', todayAt(fresh.expiresAt + 1, CID).visible.every(c => c.id !== fresh.id));
+
+group('回应引擎（它对你世界的反应）');
+const ctx = { period: 'day', mood: 'good', place: '溪边', kind: 'photo' };
+const r1 = replyFor('photo_a', ctx);
+const r2 = replyFor('photo_a', ctx);
+check('同一张照片永远同一句回应', r1 === r2);
+check('换一张照片换一句回应', replyFor('photo_b', ctx) !== r1);
+check('回应带上了地点', r1.includes('溪边'), r1);
+check('不同时段语气不同', replyFor('p1', { ...ctx, period: 'night' }) !== replyFor('p1', { ...ctx, period: 'dawn' }));
+check('心情缀句随心情变化', replyFor('p2', { ...ctx, mood: 'great' }) !== replyFor('p2', { ...ctx, mood: 'low' }));
+check('回应非空且长度合理', r1.length > 8 && r1.length < 60, `${r1.length} 字`);
+check('邀请 CTA 带上角色名与场景动宾', inviteCta('苔米', 'drink').includes('苔米') && inviteCta('苔米', 'drink').length > 5, inviteCta('苔米', 'drink'));
+check('五种素材都有邀请文案', ['wake', 'drink', 'sun', 'leaf', 'sleep'].every(k => inviteCta('苔米', k).length > 5));
+check('出镜旁白确定且非空', stageLine('x', 'sun') === stageLine('x', 'sun') && stageLine('x', 'sun').length > 4);
 
 /* ---------- 4. 派生与工具函数 ---------- */
 group('派生状态');
