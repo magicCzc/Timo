@@ -110,6 +110,10 @@ export default function App() {
   );
 }
 
+/** 铺满视频的画面层用深色玻璃 dock；台账页用纸面 dock */
+const DARK_SCREENS = new Set(['00', '01', '02']);
+const isDarkScreen = (id: string) => DARK_SCREENS.has(id);
+
 /** 拆一层是为了让「数据版本」订阅只影响内容区，不影响导航容器本身 */
 function Root({ SCREENS, current, bootFailed, nav }: {
   SCREENS: Record<string, React.FC>;
@@ -129,7 +133,7 @@ function Root({ SCREENS, current, bootFailed, nav }: {
           <Screen />
         </ErrorBoundary>
       </View>
-      {isHome ? <FloatingDock current={current.id} onGo={nav.go} /> : null}
+      {isHome ? <FloatingDock current={current.id} onGo={nav.go} tone={isDarkScreen(current.id) ? 'dark' : 'paper'} /> : null}
     </SafeAreaView>
   );
 }

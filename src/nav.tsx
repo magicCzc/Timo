@@ -3,7 +3,7 @@
 // 后续可替换为 @react-navigation/native-stack 以获得 iOS 原生手势返回。
 import React, { createContext, useContext } from 'react';
 import { View, TouchableOpacity, StyleSheet, Text } from 'react-native';
-import { C, R, SP, LAYOUT, TYPE } from './tokens';
+import { C, R, SP, LAYOUT, TYPE, PAPER, PAPER_SHADOW } from './tokens';
 import { Icon } from './ui';
 
 export const TABS = [
@@ -59,17 +59,20 @@ export function Header({ title, back, right }: { title: string; back?: boolean; 
   );
 }
 
-/* ---------- 悬浮玻璃 Dock（替代等权 Tab Bar） ---------- */
-export function FloatingDock({ current, onGo }: { current: string; onGo: (id: string) => void }) {
+/* ---------- 悬浮 Dock（替代等权 Tab Bar） ----------
+   tone 必须跟当前屏的色板一致：01 是铺满视频的深色画面层，用玻璃 dock；
+   03/04/06 已经是奶油纸的台账页，玻璃 dock 会变成一条黑杠浮在纸上。 */
+export function FloatingDock({ current, onGo, tone = 'dark' }: { current: string; onGo: (id: string) => void; tone?: 'dark' | 'paper' }) {
+  const paper = tone === 'paper';
   return (
     <View style={styles.dockHost}>
-      <View style={styles.dock}>
+      <View style={[styles.dock, paper && styles.dockPaper]}>
         {TABS.map(t => {
           const on = t.id === current;
           return (
             <TouchableOpacity key={t.id} activeOpacity={0.8} onPress={() => onGo(t.id)} style={styles.dockItem}>
-              <Icon name={t.icon} size={on ? 23 : 20} color={on ? C.brand : C.textTertiary} />
-              {on ? <View style={styles.dockDot} /> : null}
+              <Icon name={t.icon} size={on ? 23 : 20} color={on ? (paper ? PAPER.moss : C.brand) : (paper ? PAPER.ink3 : C.textTertiary)} />
+              {on ? <View style={[styles.dockDot, paper && styles.dockDotPaper]} /> : null}
             </TouchableOpacity>
           );
         })}
@@ -99,4 +102,8 @@ const styles = StyleSheet.create({
   },
   dockItem: { width: 30, alignItems: 'center', gap: 5 },
   dockDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: C.brand },
+  dockPaper: {
+    backgroundColor: PAPER.card, borderWidth: 1, borderColor: PAPER.edge, ...PAPER_SHADOW.lift,
+  },
+  dockDotPaper: { backgroundColor: PAPER.moss },
 });

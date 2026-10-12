@@ -87,8 +87,11 @@ scripts/selftest.mjs  零依赖自检
 | `PAPER`（台账） | **所有内容页**：记录、纸条、装扮、功能面板 | 奶油纸底 + 深墨字 + 拟物（拍立得 / 胶带 / 苔笺） |
 
 两套**不要混在同一屏**：深色底配深墨字会不可读。
-迁移尚在进行：01 / 00 / 02 是画面层（深色），20 / 21 是台账页（浅色），其余屏逐步从 C 换到 PAPER。
+
+迁移已完成：**只有 00 / 01 / 02 三屏是画面层（深色）**，03–21 全部是台账页（浅色）。
 铺满视频的屏要自己调 `StatusBar.setStyle('light')`，内容页默认是深墨色状态栏。
+底部悬浮 Dock 也要跟着换：`FloatingDock` 的 `tone` 由 `App.tsx` 的 `DARK_SCREENS` 决定——
+玻璃 dock 浮在奶油纸上会变成一条黑杠。
 
 拟物组件在 `src/ledger.tsx`：`Polaroid`（压花相纸）、`Tape`（胶带）、`NoteCard`（苔笺纸条）、
 `DayDivider`（日期分隔）、`ReplyRow` / `MineRow`（对话体记录）、`PaperButton`、`Stamp`（纪念品徽章）。

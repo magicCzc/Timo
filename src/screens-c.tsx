@@ -12,21 +12,16 @@ import {
   Animated, PanResponder, Dimensions, Image,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { PAPER, PAPER_R, PAPER_SHADOW, PAPER_TYPE } from './tokens';
+import { PAPER, PAPER_TYPE } from './tokens';
 import { useNav } from './nav';
-import { Icon, Txt, Btn } from './ui';
-import {
-  DB, activeCharacter, interactions, addInteraction, stickNote, pendingNotes,
-  currentMood, commit,
-} from './data';
+import { Icon } from './ui';
+import { activeCharacter, interactions, addInteraction, stickNote, pendingNotes, currentMood } from './data';
 import { TimoCharacter } from './art';
-import { replyFor, stageLine, inviteCta } from './respond';
-import { clockTime, periodOf, dayISO, type ClipKey } from './model';
-import {
-  PaperScreen, Polaroid, NoteCard, DayDivider, ReplyRow, MineRow, PaperEmpty, PaperButton, Tape,
-} from './ledger';
+import { stageLine, inviteCta } from './respond';
+import { dayISO, type ClipKey } from './model';
+import { PaperScreen, NoteCard, DayDivider, ReplyRow, MineRow, PaperEmpty, PaperButton } from './ledger';
 import { notifyNow } from './notifications';
-import { FEATURES, S } from './config';
+import { S } from './config';
 
 const { width: W } = Dimensions.get('window');
 

@@ -1,197 +1,123 @@
-// 苔米 Timo · 屏 10–19
+// 苔米 Timo · 屏 10–19（全部已迁到台账色板）
 import React, { useState } from 'react';
-import { View, ScrollView, TouchableOpacity, StyleSheet, TextInput } from 'react-native';
-import { C, SP, R, TYPE, ATMOS, type Period } from './tokens';
-import { Header, useNav } from './nav';
-import { Icon, Txt, Card, Btn, Chip, Badge, Capsule, Notice, EmptyState, ListRow, Row, Spread, Skeleton, Glass, GlassRow, SceneTopBar, SectionLabel, Breathe, FloatBtn } from './ui';
-import { DB, activeCharacter, moodLabel, clockTime, relTime, commit, keeps, todayView } from './data';
-import { TimoCharacter, TimoScene, skinTint } from './art';
+import { View, ScrollView, TouchableOpacity, StyleSheet, Text, TextInput } from 'react-native';
+import { PAPER, PAPER_TYPE, PAPER_R } from './tokens';
+import { useNav } from './nav';
+import {  } from './ui';
+import { DB, activeCharacter, moodLabel, clockTime, commit, keeps, currentMood, todayView } from './data';
+import { TimoCharacter, skinTint } from './art';
 import * as Clipboard from 'expo-clipboard';
 import { notifyNow } from './notifications';
-import { FEATURES } from './config';
+import { FEATURES, PRODUCT, S } from './config';
+import {
+  PaperScreen,
+  PaperTopBar,
+  PaperRow,
+  PaperButton,
+  Polaroid,
+  PhotoTile,
+  NoteCard,
+  DayDivider,
+} from './ledger';
 
 const Page = ({ children }: { children: React.ReactNode }) => (
-  <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: SP.padX, paddingBottom: SP.block, gap: SP.l }} showsVerticalScrollIndicator={false}>
+  <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 12 }} showsVerticalScrollIndicator={false}>
     {children}
   </ScrollView>
 );
+
+/* 小组件本体是深色的，嵌在纸上时用一个深色卡把它框出来 */
 const Dark = ({ children, style }: { children: React.ReactNode; style?: any }) => (
-  <Glass style={[{ padding: SP.xl, gap: SP.m }, style]}>{children}</Glass>
+  <View style={[styles.dark, style]}>{children}</View>
 );
-const DarkTxt = ({ children, style }: { children: React.ReactNode; style?: any }) => (
-  <Txt style={[{ color: C.onDark }, style]}>{children}</Txt>
-);
-const periodOf = (): Period => {
-  const h = new Date().getHours();
-  return h < 6 ? 'night' : h < 11 ? 'dawn' : h < 17 ? 'day' : h < 19 ? 'dusk' : 'night';
-};
-/* 铺底场景：整屏苔原 + 时段光晕 + 暗角（子页共用） */
-function SceneBG({ period }: { period: Period }) {
-  const at = ATMOS[period];
-  return (
-    <>
-      <View style={StyleSheet.absoluteFill}><TimoScene w="100%" h="100%" variant={period} /></View>
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: at.glow }]} pointerEvents="none" />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: at.vignette }]} pointerEvents="none" />
-    </>
-  );
-}
 
 /* ============ 10 灵动岛与锁屏 ============ */
 export function S10() {
   const nav = useNav();
-  const period = periodOf();
   const events: [string, string, string][] = [
-    ['AI 共创生成中', '进度条 + 预计剩余秒数', '生成完成'],
+    ['共创生成中', '进度条 + 预计剩余秒数', '生成完成'],
     ['出门远行', 'ETA 倒计时', '到家'],
-    ['睡眠 / 冬眠', '唤醒倒计时', '醒来'],
+    ['睡眠', '唤醒倒计时', '醒来'],
     ['等待互动', '限时倒计时', '互动或超时'],
   ];
   return (
-    <View style={{ flex: 1, backgroundColor: ATMOS[period].base }}>
-      <SceneBG period={period} />
-      <SceneTopBar title="灵动岛与锁屏" onBack={nav.back} right={<Badge title="iOS 16.1+" />} />
+    <PaperScreen>
+      <PaperTopBar title="灵动岛与锁屏" onBack={nav.back} />
       <Page>
-        <Dark style={{ backgroundColor: C.dark1, alignItems: 'center', gap: SP.block, padding: SP.xxxl }}>
-          <View style={styles.island}>
-            <Icon name="leaf" size={14} color="#fff" />
-            <Txt style={[TYPE.caption, { color: '#fff', fontWeight: '700' }]}>00:42</Txt>
-          </View>
-          <View style={[styles.darkCard, { backgroundColor: C.dark3 }]}>
-            <Spread>
-              <Row gap={SP.m}>
-                <View style={styles.miniThumb}><Icon name="leaf" size={20} color={C.onDark} /></View>
-                <View>
-                  <DarkTxt style={[TYPE.caption, { fontWeight: '600' }]}>出门远行</DarkTxt>
-                  <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.6)' }]}>苔米正在往溪边走</Txt>
-                </View>
-              </Row>
-              <DarkTxt style={[TYPE.titleSm, { fontSize: 16 }]}>12:30</DarkTxt>
-            </Spread>
-            <View style={styles.bar}><View style={[styles.barFill, { width: '62%' }]} /></View>
-          </View>
-          <View style={[styles.islandWide]}>
-            <Row gap={SP.s}>
-              <Icon name="sparkle" size={14} color="#fff" />
-              <Txt style={[TYPE.caption, { color: '#fff', fontWeight: '600' }]}>共创生成中</Txt>
-            </Row>
-            <Txt style={[TYPE.caption, { color: '#fff', fontWeight: '700' }]}>剩余 18s</Txt>
-          </View>
-        </Dark>
-        <Txt style={TYPE.title}>只有这四类事件能上岛</Txt>
+        <NoteCard text="只有这四类事件能上岛。都需要 ActivityKit，属于待接的原生能力。" />
         {events.map(e => (
-          <GlassRow key={e[0]} icon="bolt" title={e[0]} sub={e[1] + ' → ' + e[2]} right={null} />
+          <PaperRow key={e[0]} icon="bolt" title={e[0]} sub={e[1] + ' → ' + e[2]} right={null} />
         ))}
-        <Txt style={styles.quietNote}>仅 iPhone 14 Pro 及后续 Pro 系列；其他机型回落为横幅通知</Txt>
+        <Text style={PAPER_TYPE.micro}>仅 iPhone 14 Pro 及后续 Pro 系列；其他机型回落为横幅通知</Text>
       </Page>
-    </View>
+    </PaperScreen>
   );
 }
 
 /* ============ 11 待机显示 ============ */
 export function S11() {
   const nav = useNav();
-  const period = periodOf();
+  const c = activeCharacter();
+  const today = todayView();
   return (
-    <View style={{ flex: 1, backgroundColor: ATMOS[period].base }}>
-      <SceneBG period={period} />
-      <SceneTopBar title="待机显示" onBack={nav.back} right={<Badge title="iOS 17+" />} />
+    <PaperScreen>
+      <PaperTopBar title="待机显示" onBack={nav.back} />
       <Page>
-        <Dark>
-          <Row gap={SP.xl}>
-            <View style={[styles.miniThumb, { width: 96, height: 96, borderRadius: 20 }]}>
-              <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.45)' }]}>IMG</Txt>
-            </View>
-            <View style={{ flex: 1 }}>
-              <DarkTxt style={[TYPE.title, { fontSize: 17 }]}>正在溪边喝水</DarkTxt>
-              <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.6)', marginTop: 4 }]}>16:00 更新 · 轮播中</Txt>
-            </View>
-          </Row>
-        </Dark>
-        <Glass>
-          <Txt style={TYPE.title}>落地口径</Txt>
-          <Txt style={[TYPE.body, { color: C.textSecondary }]}>UI 文案用「轮播」，不要用「实时」；刷新走系统刷新预算，不做轮询。</Txt>
-        </Glass>
-        <Txt style={styles.quietNote}>iOS 不支持实时轮播，实际为充电期间的低频切换（约 15–60 分钟级）</Txt>
+        <Polaroid seed={'standby-' + c.id} mood={currentMood()} h={188}
+          caption={today.visible[0]?.caption ?? '它现在安安静静的'} />
+        <NoteCard text="UI 文案用「轮播」，不要用「实时」；刷新走系统刷新预算，不做轮询。" />
+        <Text style={PAPER_TYPE.micro}>iOS 不支持实时轮播，实际为充电期间的低频切换（约 15–60 分钟级）</Text>
       </Page>
-    </View>
+    </PaperScreen>
   );
 }
 
 /* ============ 12 桌面小组件 ============ */
 export function S12() {
   const nav = useNav();
-  const period = periodOf();
   const c = activeCharacter();
   return (
-    <View style={{ flex: 1, backgroundColor: ATMOS[period].base }}>
-      <SceneBG period={period} />
-      <SceneTopBar title="桌面小组件" onBack={nav.back} />
+    <PaperScreen>
+      <PaperTopBar title="桌面小组件" onBack={nav.back} />
       <Page>
-        <Txt style={TYPE.title}>systemSmall · 158×158</Txt>
-        <Dark style={{ width: 158, backgroundColor: C.dark3, alignItems: 'center' }}>
-          <View style={[styles.miniThumb, { width: 96, height: 96, borderRadius: 18 }]}>
-            <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.45)' }]}>IMG</Txt>
+        <Text style={PAPER_TYPE.title}>systemSmall · 158×158</Text>
+        <Dark style={{ width: 158 }}>
+          <Text style={styles.darkTxt}>正在溪边喝水</Text>
+          <Text style={styles.darkSub}>{clockTime(DB.runtime.lastUpdatedAt)}</Text>
+        </Dark>
+
+        <Text style={PAPER_TYPE.title}>systemMedium · 350×170</Text>
+        <Dark>
+          <Text style={styles.darkTxt}>正在溪边喝水</Text>
+          <Text style={styles.darkSub}>今天滚了 {c.stepCount} 步 · {moodLabel(c.mood)}</Text>
+        </Dark>
+
+        <Text style={PAPER_TYPE.title}>systemLarge · 350×300</Text>
+        <Dark>
+          <Text style={styles.darkTxt}>正在溪边喝水</Text>
+          <View style={styles.darkRow}>
+            <Text style={styles.darkSub}>记忆 {keeps().length}</Text>
+            <Text style={styles.darkSub}>来访 {DB.visits.length}</Text>
+            <Text style={styles.darkSub}>{c.stepCount} 步</Text>
           </View>
-          <DarkTxt style={[TYPE.caption, { fontWeight: '600' }]}>正在溪边喝水</DarkTxt>
-          <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.55)' }]}>{clockTime(DB.runtime.lastUpdatedAt)}</Txt>
         </Dark>
 
-        <Txt style={TYPE.title}>systemMedium · 350×170</Txt>
-        <Dark style={{ backgroundColor: C.dark3 }}>
-          <Row gap={SP.l}>
-            <View style={[styles.miniThumb, { width: 110, height: 110, borderRadius: 18 }]}>
-              <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.45)' }]}>IMG</Txt>
-            </View>
-            <View style={{ flex: 1, gap: 6 }}>
-              <DarkTxt style={[TYPE.bodyBold, { fontSize: 15 }]}>正在溪边喝水</DarkTxt>
-              <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.6)' }]}>今天滚了 {c.stepCount} 步 · {moodLabel(c.mood)}</Txt>
-              <View style={styles.bar}><View style={[styles.barFill, { width: `${c.energy}%` }]} /></View>
-            </View>
-          </Row>
-        </Dark>
-
-        <Txt style={TYPE.title}>systemLarge · 350×300</Txt>
-        <Dark style={{ backgroundColor: C.dark3 }}>
-          <View style={[styles.miniThumb, { width: '100%', height: 150, borderRadius: 18 }]}>
-            <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.45)' }]}>IMG</Txt>
-          </View>
-          <Spread>
-            <DarkTxt style={[TYPE.caption, { fontWeight: '600' }]}>正在溪边喝水</DarkTxt>
-            <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.6)' }]}>{clockTime(DB.runtime.lastUpdatedAt)}</Txt>
-          </Spread>
-          <Spread>
-            <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.6)' }]}>记忆 {keeps().length}</Txt>
-            <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.6)' }]}>来访 {DB.visits.length}</Txt>
-            <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.6)' }]}>{c.stepCount} 步</Txt>
-          </Spread>
-        </Dark>
-
-        <Txt style={TYPE.title}>锁屏 accessory</Txt>
-        <Row gap={SP.l}>
-          <Dark style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: C.dark3, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="leaf" size={22} color={C.onDark} />
-          </Dark>
-          <Dark style={{ flex: 1, height: 76, backgroundColor: C.dark3, flexDirection: 'row', alignItems: 'center', gap: SP.m }}>
-            <Icon name="leaf" size={20} color={C.onDark} />
-            <View>
-              <DarkTxt style={[TYPE.micro, { fontWeight: '600' }]}>溪边喝水</DarkTxt>
-              <Txt style={[TYPE.micro, { color: 'rgba(242,244,236,0.6)' }]}>{clockTime(DB.runtime.lastUpdatedAt)}</Txt>
-            </View>
-          </Dark>
-        </Row>
+        {FEATURES.homeWidget ? (
+          <PaperButton title="添加到手机桌面" icon="phone" onPress={() => nav.go(S.widget)} />
+        ) : (
+          <NoteCard text="小组件还没接进 Xcode target，所以这里不放一个点了没反应的按钮。" />
+        )}
       </Page>
-    </View>
+    </PaperScreen>
   );
 }
 
 /* ============ 13 设计规范与刷新机制 ============ */
 export function S13() {
   const nav = useNav();
-  const period = periodOf();
   const tokens: [string, string][] = [
-    ['bg-app', C.bgApp], ['surface-card', C.surfaceCard], ['brand', C.brand], ['brand-deep', C.brandDeep],
-    ['accent-orange', C.accentOrange], ['accent-yellow', C.accentYellow], ['text-primary', C.textPrimary], ['hairline', C.hairline],
+    ['paper-bg', PAPER.bg], ['paper-card', PAPER.card], ['moss', PAPER.moss],
+    ['clay', PAPER.clay], ['ink', PAPER.ink], ['tape', PAPER.tape],
   ];
   const refresh: [string, string, string][] = [
     ['桌面组件', '系统时间线，每小时 1 次', '整点抖动 0–5 min'],
@@ -201,76 +127,67 @@ export function S13() {
     ['降级', '生成失败 / 无网络', '复用上一帧'],
   ];
   return (
-    <View style={{ flex: 1, backgroundColor: ATMOS[period].base }}>
-      <SceneBG period={period} />
-      <SceneTopBar title="设计规范" onBack={nav.back} />
+    <PaperScreen>
+      <PaperTopBar title="设计规范" onBack={nav.back} />
       <Page>
-        <Txt style={TYPE.title}>颜色令牌</Txt>
-        <Glass style={{ gap: 6 }}>
+        <Text style={PAPER_TYPE.title}>颜色令牌</Text>
+        <View style={styles.tokenBox}>
           {tokens.map(t => (
-            <Spread key={t[0]}>
-              <Row gap={SP.m}>
-                <View style={{ width: 22, height: 22, borderRadius: 7, backgroundColor: t[1], borderWidth: 1, borderColor: C.hairline }} />
-                <Txt style={[TYPE.caption, { fontSize: 13 }]}>{t[0]}</Txt>
-              </Row>
-              <Txt style={[TYPE.micro, { color: C.textTertiary }]}>{t[1]}</Txt>
-            </Spread>
+            <View key={t[0]} style={styles.tokenRow}>
+              <View style={[styles.swatch, { backgroundColor: t[1] }]} />
+              <Text style={styles.tokenName}>{t[0]}</Text>
+              <Text style={styles.tokenVal}>{t[1]}</Text>
+            </View>
           ))}
-        </Glass>
+        </View>
 
-        <Txt style={TYPE.title}>刷新机制</Txt>
-        {refresh.map(r => <GlassRow key={r[0]} icon="refresh" title={r[0]} sub={r[1] + ' · ' + r[2]} right={null} />)}
+        <Text style={PAPER_TYPE.title}>刷新机制</Text>
+        {refresh.map(r => <PaperRow key={r[0]} icon="refresh" title={r[0]} sub={r[1] + ' · ' + r[2]} right={null} />)}
 
-        <Txt style={TYPE.title}>四态（v1.0 要求，v1.1 遗漏，本版保留）</Txt>
-        <Row gap={SP.s} style={{ flexWrap: 'wrap' }}>
-          {(['ready', 'loading', 'offline', 'error'] as const).map(s => (
-            <Chip key={s} title={{ ready: '正常', loading: '加载', offline: '离线', error: '生成失败' }[s]}
-              active={DB.runtime.feedState === s}
-              onPress={() => { DB.runtime.feedState = s; commit(); }} />
+        <Text style={PAPER_TYPE.title}>四态</Text>
+        <View style={styles.states}>
+          {(['ready', 'loading', 'offline', 'error'] as const).map(st => (
+            <TouchableOpacity key={st}
+              onPress={() => { DB.runtime.feedState = st; commit(); }}
+              style={[styles.state, DB.runtime.feedState === st && styles.stateOn]}>
+              <Text style={[styles.stateTxt, DB.runtime.feedState === st && styles.stateTxtOn]}>
+                {{ ready: '正常', loading: '加载', offline: '离线', error: '生成失败' }[st]}
+              </Text>
+            </TouchableOpacity>
           ))}
-        </Row>
-        <Txt style={TYPE.micro}>切换后回到「今天」看效果</Txt>
+        </View>
+        <Text style={PAPER_TYPE.micro}>切换后回到「今天」看效果</Text>
       </Page>
-    </View>
+    </PaperScreen>
   );
 }
 
 /* ============ 14 IP 角色手册 ============ */
 export function S14() {
   const nav = useNav();
-  const period = periodOf();
-  const no = ['不拟人：不做人脸、不做手指、不穿衣服（皮肤除外）', '不说话：没有台词气泡、没有字幕', '只有环境音：水声、风声、虫鸣', '不做惊悚、不做拟人化表情包'];
+  const no = [
+    '不拟人：不做人脸、不做手指、不穿衣服（皮肤除外）',
+    '不说话：没有台词气泡、没有字幕',
+    '只有环境音：水声、风声、虫鸣',
+    '不做惊悚、不做拟人化表情包',
+  ];
   return (
-    <View style={{ flex: 1, backgroundColor: ATMOS[period].base }}>
-      <SceneBG period={period} />
-      <SceneTopBar title="IP 角色手册" onBack={nav.back} />
+    <PaperScreen>
+      <PaperTopBar title="IP 角色手册" onBack={nav.back} />
       <Page>
-        <Glass style={{ gap: SP.l }}>
-          <Row gap={SP.m} style={{ flexWrap: 'wrap' }}>
-            {(['great', 'good', 'flat', 'low'] as const).map(m => (
-              <View key={m} style={{ width: '48%', alignItems: 'center', backgroundColor: C.tileGreen, borderRadius: 16, paddingVertical: SP.l }}>
-                <TimoCharacter mood={m} size={120} />
-                <Txt style={[TYPE.micro, { marginTop: 4 }]}>{({ great: '心情很好', good: '心情不错', flat: '有点发呆', low: '心情不佳' })[m]}</Txt>
-              </View>
-            ))}
-          </Row>
-          <Txt style={TYPE.micro}>以上为内置矢量角色；正式 IP 资产可替换皮肤色与叶形</Txt>
-        </Glass>
-        <Glass>
-          <Txt style={TYPE.title}>画什么</Txt>
-          <Txt style={[TYPE.body, { color: C.textSecondary }]}>日系吉卜力水彩治愈风；矮胖苔藓球，短手短脚，头顶两片嫩叶；环境是湿润的苔原，光是散射光。</Txt>
-        </Glass>
-        <Glass>
-          <Txt style={TYPE.title}>不画什么</Txt>
-          {no.map(x => (
-            <Row key={x} gap={SP.m} style={{ alignItems: 'flex-start' }}>
-              <Badge title="" icon="check" />
-              <Txt style={[TYPE.body, { flex: 1, fontSize: 14 }]}>{x}</Txt>
-            </Row>
+        <View style={styles.moodGrid}>
+          {(['great', 'good', 'flat', 'low'] as const).map(m => (
+            <View key={m} style={styles.moodCell}>
+              <PhotoTile seed={'ip-' + m} mood={m} h={128} caption={moodLabel(m)} />
+            </View>
           ))}
-        </Glass>
+        </View>
+        <Text style={PAPER_TYPE.micro}>以上为 AI 生成立绘；带皮肤 tint 的角色回退矢量渲染</Text>
+        <NoteCard text="日系吉卜力水彩治愈风；矮胖苔藓球，短手短脚，头顶两片嫩叶；环境是湿润的苔原，光是散射光。" />
+        <Text style={PAPER_TYPE.title}>不画什么</Text>
+        {no.map(x => <PaperRow key={x} icon="check" title={x} right={null} />)}
       </Page>
-    </View>
+    </PaperScreen>
   );
 }
 
@@ -278,114 +195,81 @@ export function S14() {
 export function S15() {
   const nav = useNav();
   return (
-    <View style={s15.scene}>
-      <Breathe><TimoCharacter size={230} mood="great" /></Breathe>
-      <View style={s15.mid}>
-        <Txt style={s15.title}>还没有苔米</Txt>
-        <Txt style={s15.desc}>它在一片苔原里等着被认领。靠近一次，就归你了。</Txt>
-      </View>
-      <View style={s15.bottom}>
-        <Btn title="激活我的苔米" icon="nfc" onPress={() => nav.go('07')} />
-        <Txt style={s15.note}>激活前不会向你要任何权限</Txt>
-      </View>
-    </View>
+    <PaperScreen>
+      <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 40, gap: 14, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
+        <Polaroid seed="before" mood="great" h={252} caption="还没有苔米" />
+        <Text style={[PAPER_TYPE.body, { textAlign: 'center' }]}>
+          它在一片苔原里等着被认领。靠近一次，就归你了。
+        </Text>
+        <PaperButton title="认领我的苔米" icon="leaf" onPress={() => nav.go(S.claim)} />
+        <Text style={PAPER_TYPE.micro}>认领前不会向你要任何权限</Text>
+      </ScrollView>
+    </PaperScreen>
   );
 }
-
-const s15 = StyleSheet.create({
-  scene: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: SP.padX, backgroundColor: C.bgApp },
-  mid: { alignItems: 'center', gap: SP.m, marginTop: SP.block },
-  title: { fontSize: 28, fontWeight: '800', color: C.textPrimary },
-  desc: { fontSize: 15, color: C.textSecondary, textAlign: 'center', lineHeight: 22, maxWidth: 280 },
-  bottom: { position: 'absolute', left: 0, right: 0, bottom: SP.block, paddingHorizontal: SP.padX, gap: SP.l, alignItems: 'center' },
-  note: { fontSize: 11, color: C.textTertiary },
-});
 
 /* ============ 16 装扮与皮肤 ============ */
 export function S16() {
   const nav = useNav();
-  const period = periodOf();
   const eq = DB.skins.find(s => s.equipped) || DB.skins[0];
   const pick = (id: string) => {
     DB.skins.forEach(s => { s.equipped = s.id === id; });
     commit();
   };
   return (
-    <View style={{ flex: 1, backgroundColor: ATMOS[period].base }}>
-      <SceneBG period={period} />
-      <SceneTopBar title="装扮与皮肤" onBack={nav.back} />
+    <PaperScreen>
+      <PaperTopBar title="装扮与皮肤" onBack={nav.back} />
       <Page>
-        <Glass style={s16.hero}>
-          <Breathe><TimoCharacter size={180} tint={skinTint(eq.name)} mood="great" /></Breathe>
-          <Txt style={TYPE.title}>{eq.name}</Txt>
-          <Txt style={[TYPE.micro, { textAlign: 'center' }]}>皮肤只影响静态展示与装扮页，不改变 AI 生成片段里的形象</Txt>
-        </Glass>
-        <SectionLabel>皮肤</SectionLabel>
-        <Row gap={SP.l} style={{ flexWrap: 'wrap' }}>
+        <Polaroid seed={'skin-' + eq.id} mood="great" h={224} caption={eq.name} />
+        <Text style={PAPER_TYPE.micro}>皮肤只影响静态展示与装扮页，不改变 AI 生成片段里的形象</Text>
+        <DayDivider label={`皮肤 ${DB.skins.filter(s => s.unlocked).length}/${DB.skins.length}`} />
+        <View style={styles.skinGrid}>
           {DB.skins.map(s => (
-            <TouchableOpacity key={s.id} onPress={() => s.unlocked && pick(s.id)} style={{ width: '48%' }}>
-              <Glass style={[s16.cell, { borderWidth: s.equipped ? 2 : 0, borderColor: C.brand }]}>
-                <TimoCharacter size={100} tint={skinTint(s.name)} mood={s.unlocked ? 'great' : 'flat'} />
-                <Row gap={6}>
-                  <Txt style={[TYPE.caption, { fontWeight: '600' }]}>{s.name}</Txt>
-                  {!s.unlocked ? <Badge title="未解锁" tone="new" /> : s.equipped ? <Badge title="已装备" /> : null}
-                </Row>
-              </Glass>
+            <TouchableOpacity key={s.id} onPress={() => s.unlocked && pick(s.id)} style={styles.skinCell}>
+              <View style={[styles.skinCard, s.equipped && styles.skinCardOn]}>
+                <TimoCharacter size={92} tint={skinTint(s.name)} mood={s.unlocked ? 'great' : 'flat'} />
+                <Text style={styles.skinName}>{s.name}</Text>
+                {!s.unlocked ? <Text style={styles.skinLock}>未解锁</Text> : s.equipped ? <Text style={styles.skinOn}>已装备</Text> : null}
+              </View>
             </TouchableOpacity>
           ))}
-        </Row>
+        </View>
       </Page>
-    </View>
+    </PaperScreen>
   );
 }
-
-const s16 = StyleSheet.create({
-  hero: { alignItems: 'center', gap: SP.l },
-  cell: { alignItems: 'center', gap: SP.m, padding: SP.l },
-});
 
 /* ============ 17 我的数字生命 ============ */
 export function S17() {
   const nav = useNav();
-  const period = periodOf();
   return (
-    <View style={{ flex: 1, backgroundColor: ATMOS[period].base }}>
-      <SceneBG period={period} />
-      <SceneTopBar title="我的数字生命" onBack={nav.back} />
+    <PaperScreen>
+      <PaperTopBar title="我的数字生命" onBack={nav.back} />
       <Page>
         {DB.characters.map(c => {
           const on = c.id === DB.activeCharacterId;
           return (
-            <TouchableOpacity key={c.id} onPress={() => { DB.activeCharacterId = c.id; commit(); }}>
-              <Glass style={[s17.row, on && { borderColor: C.brand, borderWidth: 2 }]}>
-                <TimoCharacter mood={c.mood} size={60} />
-                <View style={{ flex: 1 }}>
-                  <Txt style={TYPE.bodyBold}>{c.name}{on ? ' · 当前' : ''}</Txt>
-                  <Txt style={TYPE.micro}>{c.series} · 第 {c.bondDays} 天 · {moodLabel(c.mood)}</Txt>
-                </View>
-                {!on ? <Icon name="chevron" size={18} color={C.textTertiary} /> : <Badge title="当前" />}
-              </Glass>
-            </TouchableOpacity>
+            <PaperRow key={c.id}
+              title={c.name + (on ? ' · 当前' : '')}
+              sub={`${c.series} · 第 ${c.bondDays} 天 · ${moodLabel(c.mood)}`}
+              onPress={() => { DB.activeCharacterId = c.id; commit(); }}
+              right={on ? <Text style={styles.onTag}>当前</Text> : undefined} />
           );
         })}
-        <Btn title="再激活一只" icon="plus" ghost onPress={() => nav.go('07')} />
-        <Txt style={styles.quietNote}>{'上限 ' + DB.user.maxCharacters + ' 只；可在「我的苔米」顶部或本页快速切换当前数字生命'}</Txt>
+        <PaperButton title="再认领一只" icon="plus" tone="paper" onPress={() => nav.go(S.claim)} />
+        <Text style={PAPER_TYPE.micro}>
+          上限 {PRODUCT.maxCharacters} 只；可在「我的苔米」顶部或本页快速切换
+        </Text>
       </Page>
-    </View>
+    </PaperScreen>
   );
 }
-
-const s17 = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: SP.m, marginBottom: SP.s },
-});
 
 /* ============ 18 添加好友 ============ */
 export function S18() {
   const nav = useNav();
-  const period = periodOf();
   const srcLabel = { scan: '扫一扫', code: '好友码', random: '随机串门' } as const;
   const [copied, setCopied] = useState(false);
-  const [scanned, setScanned] = useState(false);
   const [showCode, setShowCode] = useState(false);
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
@@ -402,64 +286,50 @@ export function S18() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: ATMOS[period].base }}>
-      <SceneBG period={period} />
-      <SceneTopBar title="添加好友" onBack={nav.back} />
+    <PaperScreen>
+      <PaperTopBar title="添加好友" onBack={nav.back} />
       <Page>
-        <Glass style={s18.codeCard}>
-          <Txt style={s18.codeTxt}>{DB.user.friendCode}</Txt>
-          <Txt style={[TYPE.micro, { textAlign: 'center' }]}>把这个码给朋友，两台手机就能互相串门</Txt>
-          <Row gap={SP.m}>
-            <Btn title={copied ? '已复制' : '复制'} icon="share" ghost onPress={async () => { try { await Clipboard.setStringAsync(DB.user.friendCode); } catch { /* 降级忽略 */ } setCopied(true); }} disabled={copied} />
-            <Btn title="扫一扫" icon="scan" ghost onPress={() => setScanned(true)} />
-          </Row>
-          {copied ? <Notice text={'已复制好友码 ' + DB.user.friendCode} icon="check" /> : null}
-          {scanned ? <Notice text="需要相机权限，请在系统弹窗中允许" icon="camera" /> : null}
-        </Glass>
+        <View style={styles.codeCard}>
+          <Text style={styles.codeTxt}>{DB.user.friendCode}</Text>
+          <Text style={PAPER_TYPE.micro}>把这个码给朋友，两台手机就能互相串门</Text>
+          <View style={styles.codeRow}>
+            <PaperButton title={copied ? '已复制' : '复制'} tone="paper"
+              onPress={async () => { try { await Clipboard.setStringAsync(DB.user.friendCode); } catch { /* 忽略 */ } setCopied(true); }} />
+            <PaperButton title="随机串门" icon="dice" onPress={() => nav.go(S.randomVisit)} />
+          </View>
+        </View>
 
-        <SectionLabel>三种加好友方式</SectionLabel>
-        <GlassRow icon="scan" title="扫一扫" sub="两台手机面对面，扫完立即互访" onPress={() => setScanned(true)} />
-        <GlassRow icon="user" title="输入好友码" sub="格式 XXXX-####" onPress={() => setShowCode(s => !s)} />
-        <GlassRow icon="dice" title="随机串门" sub="同系列或同城，每日 3 次" onPress={() => nav.go('19')} />
+        <DayDivider label="加好友的方式" />
+        <PaperRow icon="scan" title="扫一扫" sub="相机扫码尚未接入，点一下会告诉你"
+          onPress={() => setMsg('扫一扫要用到相机扫码，还没接进来')} />
+        <PaperRow icon="user" title="输入好友码" sub="格式 XXXX-####" onPress={() => setShowCode(s => !s)} />
+        <PaperRow icon="dice" title="随机串门" sub="同系列或同城，每日 3 次" onPress={() => nav.go(S.randomVisit)} />
 
         {showCode ? (
-          <Glass style={s18.codeInput}>
-            <TextInput
-              value={code}
-              onChangeText={setCode}
-              placeholder="XXXX-####"
-              placeholderTextColor={C.textTertiary}
-              autoCapitalize="characters"
-              style={[TYPE.bodyBold, { color: C.textPrimary }]}
-            />
-            <Row gap={SP.s} style={{ marginTop: SP.m }}>
-              <Btn title="添加" icon="check" onPress={addByCode} style={{ flex: 1 }} />
-              <Btn title="取消" ghost onPress={() => { setShowCode(false); setCode(''); }} />
-            </Row>
-          </Glass>
+          <View style={styles.codeInput}>
+            <TextInput value={code} onChangeText={setCode} placeholder="XXXX-####"
+              placeholderTextColor={PAPER.ink3} autoCapitalize="characters" style={styles.input} />
+            <View style={styles.codeRow}>
+              <PaperButton title="添加" icon="check" onPress={addByCode} />
+              <PaperButton title="取消" tone="paper" onPress={() => { setShowCode(false); setCode(''); }} />
+            </View>
+          </View>
         ) : null}
-        {msg ? <Notice text={msg} icon={msg.includes('格式') ? 'alert' : 'check'} /> : null}
+        {msg ? <NoteCard text={msg} /> : null}
 
-        <SectionLabel right={<Txt style={TYPE.micro}>{DB.friends.length} 个</Txt>}>朋友</SectionLabel>
+        <DayDivider label={`朋友 ${DB.friends.length}`} />
         {DB.friends.map(f => {
           const p = DB.friendProfiles[f.friendUserId];
-          return <GlassRow key={f.id} icon="leaf" title={p.name} sub={p.owner + ' · ' + srcLabel[f.source]} right={<Txt style={TYPE.micro}>{p.series}</Txt>} />;
+          return <PaperRow key={f.id} icon="leaf" title={p.name} sub={p.owner + ' · ' + srcLabel[f.source]} right={<Text style={PAPER_TYPE.micro}>{p.series}</Text>} />;
         })}
       </Page>
-    </View>
+    </PaperScreen>
   );
 }
-
-const s18 = StyleSheet.create({
-  codeCard: { alignItems: 'center', gap: SP.l },
-  codeTxt: { fontSize: 28, fontWeight: '800', letterSpacing: 2, color: C.textPrimary },
-  codeInput: { gap: SP.s },
-});
 
 /* ============ 19 随机串门 ============ */
 export function S19() {
   const nav = useNav();
-  const period = periodOf();
   const [stage, setStage] = useState<'idle' | 'finding' | 'found'>('idle');
   const [pickId, setPickId] = useState<string | null>(null);
 
@@ -468,8 +338,7 @@ export function S19() {
     setPickId(null);
     setTimeout(() => {
       const keys = Object.keys(DB.friendProfiles);
-      const id = keys[Math.floor(Math.random() * keys.length)];
-      setPickId(id);
+      setPickId(keys[Math.floor(Math.random() * keys.length)]);
       setStage('found');
     }, 900);
   };
@@ -492,57 +361,71 @@ export function S19() {
 
   const pick = pickId ? DB.friendProfiles[pickId] : null;
   return (
-    <View style={{ flex: 1, backgroundColor: ATMOS[period].base }}>
-      <SceneBG period={period} />
-      <SceneTopBar title="随机串门" onBack={nav.back} />
+    <PaperScreen>
+      <PaperTopBar title="随机串门" onBack={nav.back} />
       <Page>
-        <Glass style={s19.hero}>
-          <Breathe><TimoCharacter size={140} mood="good" /></Breathe>
-          <Txt style={TYPE.title}>今天还能串 2 次门</Txt>
-          <Txt style={TYPE.micro}>每日上限 3 次 · 拒绝后 3 天内不再遇到</Txt>
-          <Btn title={stage === 'finding' ? '匹配中…' : '随机遇到一只'} icon="dice" onPress={find} disabled={stage === 'finding'} />
-        </Glass>
+        <Polaroid seed="visit-random" mood="good" h={200} caption="今天还能串 2 次门" />
+        <Text style={PAPER_TYPE.micro}>每日上限 3 次 · 拒绝后 3 天内不再遇到</Text>
+        <PaperButton title={stage === 'finding' ? '匹配中…' : '随机遇到一只'} icon="dice" onPress={find} full />
 
-        {stage === 'finding' ? (
-          <Glass style={s19.mini}>
-            <Skeleton w="100%" h={90} />
-            <Txt style={TYPE.micro}>正在找同系列的苔米…</Txt>
-          </Glass>
-        ) : null}
         {stage === 'found' && pick ? (
-          <Glass style={s19.mini}>
-            <TimoCharacter size={90} mood="good" />
-            <Txt style={[TYPE.caption, { fontWeight: '600' }]}>遇到了 {pick.name}</Txt>
-            <Txt style={TYPE.micro}>{pick.owner} 的苔米 · {pick.series}</Txt>
-            <Row gap={SP.m}>
-              <Btn title="去串门" ghost onPress={goVisit} />
-              <Btn title="换一只" ghost onPress={find} />
-            </Row>
-          </Glass>
+          <View style={styles.found}>
+            <PhotoTile seed={'fr-' + pickId} mood="good" h={140} caption={`遇到了 ${pick.name}`} />
+            <Text style={PAPER_TYPE.caption}>{pick.owner} 的苔米 · {pick.series}</Text>
+            <View style={styles.codeRow}>
+              <PaperButton title="去串门" onPress={goVisit} />
+              <PaperButton title="换一只" tone="paper" onPress={find} />
+            </View>
+          </View>
         ) : null}
 
-        <SectionLabel>匹配规则</SectionLabel>
-        <View style={{ gap: SP.m }}>
-          <Row gap={SP.m} style={{ alignItems: 'flex-start' }}><Badge title="1" /><Txt style={[TYPE.body, { flex: 1, fontSize: 14 }]}>只在同系列或同城（城市级，非精确坐标）里挑</Txt></Row>
-          <Row gap={SP.m} style={{ alignItems: 'flex-start' }}><Badge title="2" /><Txt style={[TYPE.body, { flex: 1, fontSize: 14 }]}>串门后双方各生成一段「共同生活片段」，进各自记忆盒</Txt></Row>
-          <Row gap={SP.m} style={{ alignItems: 'flex-start' }}><Badge title="3" /><Txt style={[TYPE.body, { flex: 1, fontSize: 14 }]}>全程只共享苔米的虚拟世界，不共享你的位置</Txt></Row>
-        </View>
+        <DayDivider label="匹配规则" />
+        <PaperRow icon="map" title="只在同系列或同城里挑" sub="城市级，非精确坐标" right={null} />
+        <PaperRow icon="sparkle" title="串门后各生成一段共同生活" sub="进各自记忆盒" right={null} />
+        <PaperRow icon="lock" title="只共享苔米的虚拟世界" sub="不共享你的位置" right={null} />
       </Page>
-    </View>
+    </PaperScreen>
   );
 }
 
-const s19 = StyleSheet.create({
-  hero: { alignItems: 'center', gap: SP.l },
-  mini: { alignItems: 'center', gap: SP.m },
-});
-
 const styles = StyleSheet.create({
-  island: { width: 126, height: 36, borderRadius: 18, backgroundColor: '#000', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SP.s },
-  islandWide: { width: '100%', height: 56, borderRadius: 28, backgroundColor: '#000', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SP.xl },
-  darkCard: { width: '100%', borderRadius: 18, padding: SP.xl, gap: SP.m },
-  miniThumb: { width: 44, height: 44, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
-  bar: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.15)' },
-  barFill: { height: '100%', borderRadius: 2, backgroundColor: C.brand },
-  quietNote: { ...TYPE.micro, color: 'rgba(242,244,236,0.7)', textAlign: 'center', lineHeight: 18 },
+  dark: {
+    backgroundColor: '#1D2317', borderRadius: 14, padding: 14, gap: 4,
+    borderWidth: 1, borderColor: PAPER.edge,
+  },
+  darkTxt: { color: '#F2F4EC', fontSize: 14, fontWeight: '600' },
+  darkSub: { color: 'rgba(242,244,236,0.72)', fontSize: 12 },
+  darkRow: { flexDirection: 'row', gap: 14, marginTop: 6 },
+  tokenBox: { backgroundColor: PAPER.card, borderRadius: PAPER_R.card, padding: 12, gap: 8, borderWidth: 1, borderColor: PAPER.edge },
+  tokenRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  swatch: { width: 22, height: 22, borderRadius: 7, borderWidth: 1, borderColor: PAPER.edge },
+  tokenName: { flex: 1, ...PAPER_TYPE.caption, color: PAPER.ink },
+  tokenVal: { ...PAPER_TYPE.micro },
+  states: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  state: { paddingVertical: 7, paddingHorizontal: 15, borderRadius: PAPER_R.pill, backgroundColor: PAPER.sunken, borderWidth: 1, borderColor: PAPER.edge },
+  stateOn: { backgroundColor: PAPER.moss, borderColor: PAPER.mossDeep },
+  stateTxt: { ...PAPER_TYPE.caption, color: PAPER.ink2 },
+  stateTxtOn: { color: '#FFFDF7', fontWeight: '600' },
+  moodGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  moodCell: { width: '48%' },
+  skinGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  skinCell: { width: '48%' },
+  skinCard: {
+    backgroundColor: PAPER.card, borderRadius: PAPER_R.card, padding: 10, alignItems: 'center', gap: 4,
+    borderWidth: 1, borderColor: PAPER.edge,
+  },
+  skinCardOn: { borderWidth: 2, borderColor: PAPER.moss },
+  skinName: { ...PAPER_TYPE.caption, fontWeight: '600', color: PAPER.ink },
+  skinLock: { ...PAPER_TYPE.micro, color: PAPER.ink3 },
+  skinOn: { ...PAPER_TYPE.micro, color: PAPER.mossDeep, fontWeight: '700' },
+  onTag: { ...PAPER_TYPE.micro, color: PAPER.mossDeep, fontWeight: '700' },
+  codeCard: { alignItems: 'center', gap: 8, backgroundColor: PAPER.card, borderRadius: PAPER_R.card, padding: 16, borderWidth: 1, borderColor: PAPER.edge },
+  codeTxt: { fontSize: 26, fontWeight: '800', letterSpacing: 2, color: PAPER.ink },
+  codeRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  codeInput: { gap: 10 },
+  input: {
+    ...PAPER_TYPE.body, backgroundColor: '#F9F1DC', borderRadius: 10, padding: 12,
+    borderWidth: 1, borderColor: PAPER.dashline, borderStyle: 'dashed',
+  },
+  found: { gap: 8, alignItems: 'center' },
 });

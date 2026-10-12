@@ -142,6 +142,72 @@ export function PaperButton({
   );
 }
 
+/* ---------------- 纸面标题栏 ---------------- */
+export function PaperTopBar({
+  title, onBack, right,
+}: { title?: string; onBack?: () => void; right?: React.ReactNode }) {
+  return (
+    <View style={top.bar}>
+      {onBack ? (
+        <TouchableOpacity onPress={onBack} style={top.back} activeOpacity={0.8}>
+          <Icon name="back" size={20} color={PAPER.ink} />
+        </TouchableOpacity>
+      ) : <View style={{ width: 34 }} />}
+      <Text style={top.title}>{title ?? ''}</Text>
+      {right ?? <View style={{ width: 34 }} />}
+    </View>
+  );
+}
+
+/* ---------------- 纸面行（设置 / 列表项） ---------------- */
+export function PaperRow({
+  icon, title, sub, onPress, right, toggle,
+}: { icon?: string; title: string; sub?: string; onPress?: () => void; right?: React.ReactNode; toggle?: React.ReactNode }) {
+  return (
+    <TouchableOpacity onPress={onPress} disabled={!onPress && !toggle} style={row.wrap} activeOpacity={0.85}>
+      {icon ? (
+        <View style={row.icon}><Icon name={icon} size={18} color={PAPER.mossDeep} /></View>
+      ) : null}
+      <View style={{ flex: 1, marginLeft: icon ? 12 : 0 }}>
+        <Text style={row.title}>{title}</Text>
+        {sub ? <Text style={row.sub}>{sub}</Text> : null}
+      </View>
+      {toggle ?? (right === undefined ? <Icon name="chevron" size={18} color={PAPER.ink3} /> : right)}
+    </TouchableOpacity>
+  );
+}
+
+/* ---------------- 相纸网格单元 ---------------- */
+export function PhotoTile({
+  uri, seed, mood = 'good', h = 120, caption, onPress,
+}: { uri?: string | null; seed?: string; mood?: Mood; h?: number; caption?: string; onPress?: () => void }) {
+  const body = (
+    <View style={tile.wrap}>
+      <View style={[tile.photo, { height: h }]}>
+        {uri ? (
+          <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        ) : (
+          <MomentArt seed={seed ?? 'tile'} mood={mood} w="100%" h={h} />
+        )}
+      </View>
+      {caption ? <Text style={tile.cap} numberOfLines={1}>{caption}</Text> : null}
+    </View>
+  );
+  if (!onPress) return body;
+  return <TouchableOpacity activeOpacity={0.9} onPress={onPress}>{body}</TouchableOpacity>;
+}
+
+/* ---------------- 开关（纸面版） ----------------
+   ui.tsx 那个 Toggle 是给深色玻璃层做的（轨道是半透明白），
+   放到奶油纸底上几乎看不见，所以这里另做一个。 */
+export function PaperToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <TouchableOpacity onPress={onToggle} style={[tg.wrap, on && tg.wrapOn]} activeOpacity={0.9}>
+      <View style={[tg.knob, on && tg.knobOn]} />
+    </TouchableOpacity>
+  );
+}
+
 /* ---------------- 纪念品徽章 ---------------- */
 export function Stamp({ title, got, onPress }: { title: string; got?: boolean; onPress?: () => void }) {
   return (
@@ -164,6 +230,46 @@ export function PaperEmpty({ title, sub, icon = 'leaf' }: { title: string; sub: 
     </View>
   );
 }
+
+const top = StyleSheet.create({
+  bar: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    paddingHorizontal: 18, paddingTop: 14, paddingBottom: 10,
+    borderBottomWidth: 1, borderBottomColor: PAPER.hairline,
+  },
+  back: { width: 34, height: 34, borderRadius: 17, backgroundColor: PAPER.sunken, alignItems: 'center', justifyContent: 'center' },
+  title: { flex: 1, ...PAPER_TYPE.title, fontSize: 17, textAlign: 'center' },
+});
+
+const row = StyleSheet.create({
+  wrap: {
+    flexDirection: 'row', alignItems: 'center', backgroundColor: PAPER.card,
+    borderRadius: PAPER_R.card, padding: 12, marginBottom: 8,
+    borderWidth: 1, borderColor: PAPER.edge,
+  },
+  icon: { width: 38, height: 38, borderRadius: 12, backgroundColor: PAPER.mossWash, alignItems: 'center', justifyContent: 'center' },
+  title: { ...PAPER_TYPE.body, fontWeight: '600', color: PAPER.ink },
+  sub: { ...PAPER_TYPE.micro, marginTop: 2 },
+});
+
+const tg = StyleSheet.create({
+  wrap: {
+    width: 46, height: 27, borderRadius: 14, backgroundColor: PAPER.sunken,
+    borderWidth: 1, borderColor: PAPER.edge, padding: 3, justifyContent: 'center',
+  },
+  wrapOn: { backgroundColor: PAPER.moss, borderColor: PAPER.mossDeep },
+  knob: { width: 21, height: 21, borderRadius: 11, backgroundColor: PAPER.card },
+  knobOn: { transform: [{ translateX: 19 }] },
+});
+
+const tile = StyleSheet.create({
+  wrap: {
+    backgroundColor: PAPER.card, borderRadius: PAPER_R.card, padding: 6,
+    borderWidth: 1, borderColor: PAPER.edge, ...PAPER_SHADOW.flat,
+  },
+  photo: { borderRadius: PAPER_R.photo, overflow: 'hidden', backgroundColor: PAPER.sunken },
+  cap: { ...PAPER_TYPE.micro, marginTop: 6, textAlign: 'center', marginBottom: 2 },
+});
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: PAPER.bg },

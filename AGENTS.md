@@ -46,10 +46,18 @@ There is no eslint config yet (deliberate — see README "已知取舍"). Typech
   `npm run check` does both. The selftest pins the scheduling engine contract — if you change
   `schedule.ts` / `library.ts` / `model.ts`, the selftest must still pass or be intentionally updated.
 - Icons are SVG vector nodes only. No icon fonts, no emoji.
-- Design language is *presence-first*, not "tool/settings app": use `Breathe` / `MoodAura` /
-  `Glass` / `FloatBtn`, full-bleed live scenes with floating layers. The legacy `Card` / `Stat` /
-  `Meter` / `ListRow` / equal-weight tab bar are marked legacy in `src/ui.tsx` — do not build new
-  screens out of them.
+- **Design language = 台账 (ledger), two palettes with strict territories:**
+  - `C` (dark) — ONLY for full-bleed video screens: `00` / `01` / `02`. White text on dark moss.
+  - `PAPER` (cream ledger) — every content screen (`03`–`21`). Dark ink on cream paper.
+  - Never mix them in one screen. Dark background + dark ink is unreadable.
+  - New content screens use `src/ledger.tsx` components (`PaperScreen`, `PaperTopBar`, `PaperRow`,
+    `PaperButton`, `Polaroid`, `PhotoTile`, `NoteCard`, `DayDivider`, `ReplyRow`/`MineRow`, `Stamp`).
+    The old `src/ui.tsx` pieces (`Card`/`Stat`/`Meter`/`ListRow`/`Glass`/`ConverseBar`) are legacy —
+    `Glass`-family is only for the dark video layer.
+  - `FloatingDock` takes a `tone` prop; it must match the current screen's palette.
+  - Screens in the dark layer must call `StatusBar.setStyle('light')` themselves.
+- Large character art on cream paper: always wrap it in a `Polaroid` / `PhotoTile`. The AI portraits
+  have dark backgrounds and look like a smudge when placed directly on cream.
 
 ## Building with EAS
 
