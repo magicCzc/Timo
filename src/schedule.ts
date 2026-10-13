@@ -167,6 +167,16 @@ export function todayAt(now: number, characterId: string, lookbackDays = 1): Tod
   };
 }
 
+/**
+ * 出门期间的世界：生活流安静下来。
+ * 苔米去经历自己的故事了——没有新片段、没有「下一段」、不发提醒。
+ * 这是产品承诺（S22「它不在的这段时间，生活流会安静下来」）在数据层的唯一实现点：
+ * UI 各屏只负责把「不在家」说出来，说不说谎由这里决定。
+ */
+export function quietened(t: Today): Today {
+  return { ...t, visible: [], next: undefined, remaining: 0, total: 0 };
+}
+
 /** 苔米现在的心情：取最近三条里出现最多的那个，没有则用切片基因 */
 export function derivedMood(clips: ScheduledClip[], fallback: Mood): Mood {
   if (!clips.length) return fallback;

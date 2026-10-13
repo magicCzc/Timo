@@ -148,6 +148,15 @@ group('过期');
 const fresh = planDay(ISO, CID)[0];
 check('片段在出现 24 小时后过期', todayAt(fresh.expiresAt + 1, CID).visible.every(c => c.id !== fresh.id));
 
+group('出门期间（生活流安静下来）');
+const home = todayAt(at(ISO, 13, 0), CID);
+const away = S.quietened(home);
+check('quietened 清空可见片段', away.visible.length === 0);
+check('quietened 没有「下一段」', away.next === undefined);
+check('quietened 剩余为 0', away.remaining === 0 && away.total === 0);
+check('quietened 不改原对象（世界照旧，只是不展示）', home.visible.length > 0 && home.next !== undefined);
+check('quietened 可复现', JSON.stringify(away) === JSON.stringify(S.quietened(home)));
+
 group('回应引擎（它对你世界的反应）');
 const ctx = { period: 'day', mood: 'good', place: '溪边', kind: 'photo' };
 const r1 = replyFor('photo_a', ctx);

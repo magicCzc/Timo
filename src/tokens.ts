@@ -36,6 +36,7 @@ export const C = {
 
   danger: '#C4664A',
   white: '#F6F8F0', // on-brand 前景白
+  black: '#000000', // 相机取景器等需要纯黑的画面
 };
 
 export const R = {
@@ -138,10 +139,25 @@ export const PAPER = {
 
   // 拟物
   tape: 'rgba(226,209,175,0.88)',   // 胶带
+  note: '#F9F1DC',                  // 苔笺纸底（比卡纸更暖一档，对标 sowii 的便利贴）
+  btnInk: '#FFFDF7',                // 实心苔绿按钮上的字
+  inkDeep: '#26231C',               // 最深墨：相机快门等需要压重的地方
   hairline: 'rgba(59,53,43,0.12)',
   dashline: 'rgba(59,53,43,0.22)',  // 虚线裁切线
   onPaper: '#3B352B',
   white: '#FFFFFF',
+};
+
+/* 材质（对标 sowii 内容页的纸纹 / 布纹底）
+   现在只有色值：苔米内容页是纯奶油纸。要真正"像手账"，下一步补一张无缝纸纹贴图，
+   用 <PaperTexture> 铺在 PaperScreen 底下（opacity 很低，只提供颗粒，不改变色相）。 */
+export const TEXTURE = {
+  /** 纸纹贴图相对路径（放 assets/ 后在此登记）。为空时表示尚未接入，用纯色底 */
+  paperGrain: '',
+  /** 布纹底（故事卡页那种牛皮纸/亚麻布） */
+  canvas: '',
+  /** 贴图叠加的不透明度上限：只提供质感，不允许盖过内容 */
+  maxOpacity: 0.06,
 };
 
 /* 台账的阴影要极轻：纸的层次靠色差与边缘，不靠投影 */
@@ -164,12 +180,22 @@ export const PAPER_SHADOW = {
 
 /* 台账排版：比深色剧场更"手写"、更轻 */
 export const PAPER_TYPE = {
+  display: { fontSize: 25, fontWeight: '800' as const, lineHeight: 33, letterSpacing: 0.4, color: PAPER.ink },
   title: { fontSize: 20, fontWeight: '700' as const, lineHeight: 27, color: PAPER.ink },
   body: { fontSize: 14, fontWeight: '400' as const, lineHeight: 22, color: PAPER.ink },
   hand: { fontSize: 14, fontWeight: '400' as const, lineHeight: 22, color: PAPER.ink2 },
   caption: { fontSize: 12.5, fontWeight: '400' as const, lineHeight: 18, color: PAPER.ink2 },
   micro: { fontSize: 11, fontWeight: '400' as const, lineHeight: 16, color: PAPER.ink3 },
   stamp: { fontSize: 10, fontWeight: '700' as const, letterSpacing: 1.2, color: PAPER.mossDeep },
+};
+
+/* 字体
+   现在全部走系统字。sowii 的标题是圆润手写 / display 体（"小蘑菇秀秀""菇的故事"），
+   要真正逐像素对齐，需要在 app.json 引入字体资源并在此登记 fontFamily。
+   留空 = 用系统字，不破坏现有渲染。 */
+export const FONT = {
+  display: '', // 圆体 / 手写风标题字（如站酷快乐体），未接入时留空
+  hand: '',    // 纸条手写字
 };
 
 export const PAPER_R = {

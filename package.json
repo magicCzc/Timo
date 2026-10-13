@@ -26,8 +26,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "selftest": "node scripts/selftest.mts",
-    "check": "npm run typecheck && npm run selftest"
+    "selftest": "node scripts/selftest.mjs",
+    "design-guard": "node scripts/design-guard.mjs",
+    "check": "npm run typecheck && npm run selftest && npm run design-guard"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",

@@ -7,11 +7,16 @@
 // 使用范围：所有内容页（记录 / 纸条 / 装扮 / 功能面板）。
 // 铺满视频的画面层（首页 live）继续用 src/ui.tsx 的深色玻璃原语，不要混用。
 import React from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet, ViewStyle, StyleProp } from 'react-native';
+import { View, Text, Image, TouchableOpacity, StyleSheet, ViewStyle, StyleProp, Dimensions } from 'react-native';
 import { PAPER, PAPER_R, PAPER_SHADOW, PAPER_TYPE } from './tokens';
 import { Icon } from './ui';
 import { TimoCharacter, MomentArt } from './art';
 import type { Mood } from './model';
+
+/* 召唤出镜的记录位图尺寸：照片 + 苔米实时叠加就在这个格子里重放 */
+const { width: SW, height: SH } = Dimensions.get('window');
+const SHOT_W = 200;
+const SHOT_H = 150;
 
 /* ---------------- 纸底容器 ---------------- */
 export function PaperScreen({ children, style }: { children?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -110,14 +115,37 @@ export function ReplyRow({ caption, at, uri, seed, mood = 'good' }: {
   );
 }
 
-/** 用户那一半：我做了什么 */
-export function MineRow({ text, at, uri }: { text: string; at: number; uri?: string | null }) {
+/** 用户那一半：我做了什么。
+ *  带 stage 时渲染「照片 + 苔米实时叠加」——召唤出镜的记录要真的看得到它。
+ *  stage 里存的是相机全屏上的位移，这里按屏幕比例映射进小格子。 */
+export function MineRow({
+  text, at, uri, stage, mood = 'good',
+}: {
+  text: string; at: number; uri?: string | null;
+  stage?: { x: number; y: number; scale: number }; mood?: Mood;
+}) {
   const d = new Date(at);
   const t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   return (
     <View style={styles.mine}>
       <Text style={styles.mineTxt}>{text}</Text>
-      {uri ? <Image source={{ uri }} style={styles.mineThumb} resizeMode="cover" /> : null}
+      {uri ? (
+        stage ? (
+          <View style={[styles.mineThumb, { width: SHOT_W, height: SHOT_H, overflow: 'hidden' }]}>
+            <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+            <View style={{
+              position: 'absolute',
+              left: SHOT_W / 2 - 65 + stage.x * (SHOT_W / SW),
+              top: SHOT_H * 0.38 - 65 + stage.y * (SHOT_H / SH),
+              transform: [{ scale: stage.scale }],
+            }}>
+              <TimoCharacter size={130} mood={mood} />
+            </View>
+          </View>
+        ) : (
+          <Image source={{ uri }} style={styles.mineThumb} resizeMode="cover" />
+        )
+      ) : null}
       <Text style={styles.mineTime}>{t}</Text>
     </View>
   );
@@ -128,7 +156,7 @@ export function PaperButton({
   title, onPress, tone = 'moss', icon, disabled, full,
 }: { title: string; onPress?: () => void; tone?: 'moss' | 'clay' | 'paper'; icon?: string; disabled?: boolean; full?: boolean }) {
   const bg = tone === 'clay' ? PAPER.clay : tone === 'paper' ? PAPER.card : PAPER.moss;
-  const fg = tone === 'paper' ? PAPER.ink : '#FFFDF7';
+  const fg = tone === 'paper' ? PAPER.ink : PAPER.btnInk;
   return (
     <TouchableOpacity
       activeOpacity={0.85}
@@ -209,15 +237,18 @@ export function PaperToggle({ on, onToggle }: { on: boolean; onToggle: () => voi
 }
 
 /* ---------------- 纪念品徽章 ---------------- */
+/** 没有 onPress 时就是纯装饰：不套按压反馈，不做"看起来能点"的假交互 */
 export function Stamp({ title, got, onPress }: { title: string; got?: boolean; onPress?: () => void }) {
-  return (
-    <TouchableOpacity activeOpacity={0.9} onPress={onPress} style={[styles.stamp, !got && styles.stampLocked]}>
+  const body = (
+    <View style={[styles.stamp, !got && styles.stampLocked]}>
       <View style={[styles.stampRing, !got && { borderColor: PAPER.edge }]}>
         <Icon name={got ? 'sparkle' : 'lock'} size={20} color={got ? PAPER.mossDeep : PAPER.ink3} />
       </View>
       <Text style={[styles.stampTxt, !got && { color: PAPER.ink3 }]} numberOfLines={1}>{title}</Text>
-    </TouchableOpacity>
+    </View>
   );
+  if (!onPress) return body;
+  return <TouchableOpacity activeOpacity={0.9} onPress={onPress}>{body}</TouchableOpacity>;
 }
 
 /* ---------------- 空态 ---------------- */
@@ -284,7 +315,7 @@ const styles = StyleSheet.create({
   photo: { borderRadius: PAPER_R.photo, overflow: 'hidden', backgroundColor: PAPER.sunken },
   polaroidCap: { ...PAPER_TYPE.hand, textAlign: 'center', marginTop: 7, marginBottom: 2 },
   note: {
-    backgroundColor: '#F9F1DC', borderRadius: 10, padding: 14,
+    backgroundColor: PAPER.note, borderRadius: 10, padding: 14,
     borderWidth: 1, borderColor: PAPER.dashline, borderStyle: 'dashed',
   },
   notePinned: { borderColor: PAPER.moss, borderStyle: 'solid' },

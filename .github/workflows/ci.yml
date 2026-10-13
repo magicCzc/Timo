@@ -25,3 +25,8 @@ jobs:
       # 排片引擎的契约（确定性 / 到点才出现 / 24h 过期 / 不连续重复镜头）
       - name: Selftest
         run: npm run selftest
+
+      # 设计一致性护栏：内容层不许裸色值 / emoji / 命令式状态栏 / legacy 容器
+      # 让"与 sowii 美术一致"这件事由 CI 守住，而不是靠记性
+      - name: Design guard
+        run: npm run design-guard

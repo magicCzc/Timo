@@ -98,7 +98,10 @@ export async function notifyNow(title: string, body: string): Promise<void> {
   if (!Device.isDevice) return;
   if (inQuietHours()) return;
   const today = new Date().toDateString();
-  if ((DB.runtime.pushSentOn ?? '') !== today) DB.runtime.pushSentOn = today;
+  if ((DB.runtime.pushSentOn ?? '') !== today) {
+    DB.runtime.pushSentOn = today;
+    DB.runtime.pushCountToday = 0; // 跨天必须归零：否则发满 3 条后永久静默
+  }
   if ((DB.runtime.pushCountToday ?? 0) >= PRODUCT.maxDailyPushes) return;
   try {
     await Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: null });

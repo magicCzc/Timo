@@ -13,7 +13,7 @@ import {
   Animated, PanResponder, Dimensions, Image,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { PAPER, PAPER_TYPE } from './tokens';
+import { C, PAPER, PAPER_TYPE } from './tokens';
 import { useNav } from './nav';
 import { Icon } from './ui';
 import {
@@ -23,12 +23,13 @@ import {
 import { STORIES, storyOf, countdownTo, departLine, returnLine } from './story';
 import { TimoCharacter } from './art';
 import { stageLine, inviteCta } from './respond';
-import { dayISO, type ClipKey } from './model';
+import { dayISO, periodOf, type ClipKey } from './model';
 import {
   PaperScreen, PaperTopBar, Polaroid, NoteCard, DayDivider, ReplyRow, MineRow, PaperEmpty, PaperButton, Stamp,
 } from './ledger';
 import { notifyNow } from './notifications';
-import { S } from './config';
+import { shareNow } from './share';
+import { FEATURES, S } from './config';
 
 const { width: W } = Dimensions.get('window');
 
@@ -82,13 +83,16 @@ export function S20() {
           days.map(day => (
             <View key={day.key}>
               <DayDivider label={day.label} />
-              {day.items.map(i => (
-                <View key={i.id} style={s20.pair}>
-                  <MineRow text={i.mineText} at={i.at} uri={i.mineUri} />
-                  <ReplyRow caption={i.replyText} at={i.at + 60000} mood={currentMood(i.at)} seed={i.id} />
-                  <View style={s20.pairLine} />
-                </View>
-              ))}
+              {day.items.map(i => {
+                const m = currentMood(i.at);
+                return (
+                  <View key={i.id} style={s20.pair}>
+                    <MineRow text={i.mineText} at={i.at} uri={i.mineUri} stage={i.stage} mood={m} />
+                    <ReplyRow caption={i.replyText} at={i.at + 60000} mood={m} seed={i.id} />
+                    <View style={s20.pairLine} />
+                  </View>
+                );
+              })}
             </View>
           ))
         )}
@@ -136,19 +140,29 @@ export function S21() {
   const c = activeCharacter();
   const mood = currentMood();
 
+  // 拖拽：用「基准点 + 手势增量」直接 setValue。
+  // 老写法在 release 时 extractOffset() 会把位移搬进 _offset 并把 _value 清零，
+  // 之后 keep() 读 _value 存进 stage 永远是 (0,0)——照片里苔米的位置就丢了。
   const pan = useRef(new Animated.ValueXY()).current;
+  const base = useRef({ x: 0, y: 0 });
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
-      onPanResponderMove: Animated.event([null, { dx: pan.x, dy: pan.y }], { useNativeDriver: false }),
-      onPanResponderRelease: () => pan.extractOffset(),
+      onPanResponderGrant: () => {
+        base.current = { x: (pan.x as any)._value ?? 0, y: (pan.y as any)._value ?? 0 };
+      },
+      onPanResponderMove: (_e, g) => {
+        pan.setValue({ x: base.current.x + g.dx, y: base.current.y + g.dy });
+      },
     }),
   ).current;
 
   const [scale, setScale] = useState(1);
   const [shot, setShot] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [shared, setShared] = useState(false);
+  const savedRef = useRef(false);
 
   const shoot = async () => {
     if (!cam.current) return;
@@ -163,8 +177,10 @@ export function S21() {
     }
   };
 
-  const keep = () => {
-    if (!shot) return;
+  /** 存进「全部记录」。stage 记下它在画面里的位置，记录页据此实时叠加渲染 */
+  const saveRecord = () => {
+    if (!shot || savedRef.current) return;
+    savedRef.current = true;
     const x = (pan.x as any)._value ?? 0;
     const y = (pan.y as any)._value ?? 0;
     addInteraction({
@@ -176,7 +192,19 @@ export function S21() {
       stage: { x, y, scale },
     });
     notifyNow('苔米出镜了', stageLine(shot, clip));
+  };
+
+  const keep = () => {
+    saveRecord();
     nav.go(S.records);
+  };
+
+  const share = async () => {
+    if (!shot) return;
+    saveRecord(); // 分享即留下：这一刻进了记录，也进了分享
+    if (!FEATURES.shareLink) return;
+    setShared(true);
+    await shareNow({ t: c.name, m: stageLine(shot, clip), c: '召唤出镜', s: periodOf(), k: 'memory' });
   };
 
   if (!permission) return <PaperScreen />;
@@ -195,7 +223,7 @@ export function S21() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#000' }}>
+    <View style={{ flex: 1, backgroundColor: C.black }}>
       {shot ? (
         <View style={StyleSheet.absoluteFill}>
           <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} resizeMode="cover" />
@@ -221,7 +249,7 @@ export function S21() {
 
       <View style={s21.top}>
         <TouchableOpacity onPress={nav.back} style={s21.roundBtn}>
-          <Icon name="back" size={20} color="#FFF" />
+          <Icon name="back" size={20} color={C.white} />
         </TouchableOpacity>
         <Text style={s21.topTitle}>{shot ? '它已经站进去了' : inviteCta(c.name, clip)}</Text>
         <View style={{ width: 40 }} />
@@ -232,14 +260,14 @@ export function S21() {
           <>
             <Text style={s21.say}>{stageLine(shot, clip)}</Text>
             <View style={s21.btnRow}>
-              <TouchableOpacity onPress={() => setShot(null)} style={s21.textBtn}>
+              <TouchableOpacity onPress={() => { setShot(null); setShared(false); savedRef.current = false; }} style={s21.textBtn}>
                 <Text style={s21.textBtnTxt}>重拍</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={keep} style={s21.shutter}>
-                <Icon name="check" size={26} color="#FFF" />
+                <Icon name="check" size={26} color={C.white} />
               </TouchableOpacity>
-              <TouchableOpacity style={s21.textBtn}>
-                <Text style={s21.textBtnTxt}>分享</Text>
+              <TouchableOpacity onPress={share} style={s21.textBtn}>
+                <Text style={s21.textBtnTxt}>{shared ? '已分享' : '分享'}</Text>
               </TouchableOpacity>
             </View>
           </>
@@ -306,17 +334,15 @@ export function S22() {
           </View>
         ))}
 
-        {got.length ? (
-          <View>
-            <DayDivider label={`纪念品 ${got.length}`} />
-            <View style={s22.stamps}>
-              {got.map((g, i) => <Stamp key={i} title={g.name} got />)}
-              {Array.from({ length: Math.max(0, 6 - got.length) }).map((_, i) => (
-                <Stamp key={'empty-' + i} title="还没拿到" />
-              ))}
-            </View>
+        <View>
+          <DayDivider label={`纪念品 ${got.length}`} />
+          <View style={s22.stamps}>
+            {got.map((g, i) => <Stamp key={i} title={g.name} got />)}
+            {Array.from({ length: Math.max(0, 6 - got.length) }).map((_, i) => (
+              <Stamp key={'empty-' + i} title="还没拿到" />
+            ))}
           </View>
-        ) : null}
+        </View>
       </ScrollView>
     </PaperScreen>
   );
@@ -337,7 +363,7 @@ const s20 = StyleSheet.create({
   composer: { paddingHorizontal: 18, paddingBottom: 18, paddingTop: 10, borderTopWidth: 1, borderTopColor: PAPER.hairline },
   composerBox: { gap: 10 },
   input: {
-    ...PAPER_TYPE.body, minHeight: 62, backgroundColor: '#F9F1DC', borderRadius: 10, padding: 12,
+    ...PAPER_TYPE.body, minHeight: 62, backgroundColor: PAPER.note, borderRadius: 10, padding: 12,
     borderWidth: 1, borderColor: PAPER.dashline, borderStyle: 'dashed', textAlignVertical: 'top',
   },
   composerRow: { flexDirection: 'row', gap: 10 },
@@ -354,17 +380,17 @@ const s21 = StyleSheet.create({
     position: 'absolute', top: 0, left: 0, right: 0, paddingTop: 18, paddingHorizontal: 18,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
   },
-  topTitle: { flex: 1, textAlign: 'center', fontSize: 15, fontWeight: '700', color: '#FFF' },
+  topTitle: { flex: 1, textAlign: 'center', fontSize: 15, fontWeight: '700', color: C.white },
   roundBtn: {
     width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.42)',
     alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)',
   },
-  roundTxt: { fontSize: 20, fontWeight: '700', color: '#FFF' },
+  roundTxt: { fontSize: 20, fontWeight: '700', color: C.white },
   stage: { position: 'absolute', left: W / 2 - 65, top: '38%' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center', gap: 14, paddingBottom: 34 },
   tip: { fontSize: 13, color: 'rgba(255,255,255,0.86)' },
   say: {
-    fontSize: 15, color: '#FFF', textAlign: 'center', paddingHorizontal: 32, lineHeight: 22,
+    fontSize: 15, color: C.white, textAlign: 'center', paddingHorizontal: 32, lineHeight: 22,
     textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 },
   },
   btnRow: { flexDirection: 'row', alignItems: 'center', gap: 26 },
@@ -372,7 +398,7 @@ const s21 = StyleSheet.create({
     width: 72, height: 72, borderRadius: 36, backgroundColor: 'rgba(255,255,255,0.92)',
     alignItems: 'center', justifyContent: 'center', borderWidth: 4, borderColor: 'rgba(0,0,0,0.25)',
   },
-  shutterTxt: { color: '#26231C', fontWeight: '700' },
+  shutterTxt: { color: PAPER.inkDeep, fontWeight: '700' },
   textBtn: { paddingHorizontal: 12, paddingVertical: 8 },
-  textBtnTxt: { color: '#FFF', fontSize: 14, fontWeight: '600' },
+  textBtnTxt: { color: C.white, fontSize: 14, fontWeight: '600' },
 });

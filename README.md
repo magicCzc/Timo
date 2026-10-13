@@ -14,7 +14,7 @@
 
 ```bash
 npm install
-npm run check      # 类型检查 + 44 项自检，一条命令
+npm run check      # 类型检查 + 71 项自检 + 设计护栏，一条命令
 npm run web        # 浏览器预览（Windows 上最快的验证方式）
 npm run ios        # 需要 macOS + Xcode
 ```
@@ -24,15 +24,19 @@ npm run ios        # 需要 macOS + Xcode
 | 命令 | 作用 |
 |---|---|
 | `npm run typecheck` | `tsc --noEmit`，全量类型检查 |
-| `npm run selftest` | 44 项断言，钉死排片引擎与工具函数契约 |
-| `npm run check` | 上面两条串起来 |
+| `npm run selftest` | 71 项断言，钉死排片引擎与工具函数契约 |
+| `npm run design-guard` | 设计一致性护栏：裸色值 / emoji / 图标字体 / 命令式状态栏 / legacy 容器 |
+| `npm run check` | 上面三条串起来 |
 
 自检不依赖 jest：用工程自带的 tsc 把三个纯逻辑模块（`model` / `library` / `schedule`）
 编译到 `.selftest-build/` 再用 Node 直接跑。零额外依赖，Windows 上也能跑。
 被测的是真正决定产品成立的那部分逻辑——同一天能否稳定重放、是否真的到点才出现、
 24 小时过期是否准确、会不会连着放两段一样的视频。
 
-CI 在 `.github/workflows/ci.yml`，push 时跑同样两条。
+设计护栏把"与 sowii 美工一致"从散文变成 CI 会拦的规则，判定依据见
+[`docs/DESIGN-SOWII.md`](docs/DESIGN-SOWII.md)。
+
+CI 在 `.github/workflows/ci.yml`，push 时跑同样三条。
 
 ## 目录
 
@@ -58,7 +62,9 @@ src/screens-a.tsx     屏 00–09
 src/screens-b.tsx     屏 10–19
 src/story.ts          故事卡片：旅程跨天状态机 + 确定性纪念品
 src/screens-c.tsx     屏 20–22（台账风格）：全部记录 / 召唤出镜 / 故事
-scripts/selftest.mjs  零依赖自检
+scripts/selftest.mjs  零依赖自检（排片引擎契约）
+scripts/design-guard.mjs 设计一致性护栏（CI 拦截裸色值 / emoji / 混用）
+docs/DESIGN-SOWII.md  与 sowii 的美术一致性规约（含实测色值对账）
 ```
 
 依赖方向是单向的：`model ← library ← schedule ← data ← UI`。任何反向 import 都会在 review 里被拦下。

@@ -16,13 +16,17 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
 npm run typecheck           # tsc --noEmit
-npm run selftest            # 44 assertions on the scheduling engine
-npm run check               # both of the above
+npm run selftest            # 71 assertions on the scheduling engine
+npm run design-guard        # design-consistency guard (see docs/DESIGN-SOWII.md)
+npm run check               # all three of the above
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-There is no eslint config yet (deliberate — see README "已知取舍"). Typecheck + selftest are the gates.
+There is no eslint config yet (deliberate — see README "已知取舍").
+The gates are **typecheck + selftest + design-guard**. `design-guard` enforces the
+sowii-aligned design rules (no raw hex in the content layer, no emoji/icon-fonts, no
+imperative StatusBar, no legacy Card/Stat/Meter/ListRow) — see `docs/DESIGN-SOWII.md`.
 
 ## Navigation & Routing
 

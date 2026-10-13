@@ -32,6 +32,8 @@ export const PRODUCT = {
   maxDailyPushes: 3,
   quietFromHour: 23,
   quietToHour: 8,
+  /** 随机串门每日次数上限 */
+  maxDailyVisits: 3,
 } as const;
 
 /** 屏幕 id 集中管理，避免散落的魔法字符串写错 */

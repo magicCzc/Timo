@@ -131,7 +131,9 @@ function Root({ SCREENS, current, bootFailed, nav }: {
   const isHome = !!current && isTab(current.id);
   return (
     <SafeAreaView style={styles.root}>
-      <StatusBar style="dark" />
+      {/* 状态栏颜色跟着当前屏的色板走：深色画面层用白字，台账纸页用深字。
+          声明式 props 变化时会重新应用，深色屏切回纸页不会再留下看不见的白字 */}
+      <StatusBar style={isDarkScreen(current?.id ?? '01') ? 'light' : 'dark'} />
       {bootFailed ? <BootWarning /> : null}
       <View style={styles.body}>
         <ErrorBoundary>

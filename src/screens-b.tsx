@@ -1,14 +1,14 @@
 // 苔米 Timo · 屏 10–19（全部已迁到台账色板）
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, ScrollView, TouchableOpacity, StyleSheet, Text, TextInput } from 'react-native';
-import { PAPER, PAPER_TYPE, PAPER_R } from './tokens';
+import { C, PAPER, PAPER_TYPE, PAPER_R } from './tokens';
 import { useNav } from './nav';
-import {  } from './ui';
 import { DB, activeCharacter, moodLabel, clockTime, commit, keeps, currentMood, todayView } from './data';
+import { hashSeed, mulberry32, pickFrom } from './model';
 import { TimoCharacter, skinTint } from './art';
 import * as Clipboard from 'expo-clipboard';
 import { notifyNow } from './notifications';
-import { FEATURES, PRODUCT, S } from './config';
+import { PRODUCT, S } from './config';
 import {
   PaperScreen,
   PaperTopBar,
@@ -76,25 +76,26 @@ export function S11() {
 export function S12() {
   const nav = useNav();
   const c = activeCharacter();
+  const cap = todayView().visible[0]?.caption ?? '它现在安安静静的';
   return (
     <PaperScreen>
       <PaperTopBar title="桌面小组件" onBack={nav.back} />
       <Page>
         <Text style={PAPER_TYPE.title}>systemSmall · 158×158</Text>
         <Dark style={{ width: 158 }}>
-          <Text style={styles.darkTxt}>正在溪边喝水</Text>
+          <Text style={styles.darkTxt}>{cap}</Text>
           <Text style={styles.darkSub}>{clockTime(DB.runtime.lastUpdatedAt)}</Text>
         </Dark>
 
         <Text style={PAPER_TYPE.title}>systemMedium · 350×170</Text>
         <Dark>
-          <Text style={styles.darkTxt}>正在溪边喝水</Text>
-          <Text style={styles.darkSub}>今天滚了 {c.stepCount} 步 · {moodLabel(c.mood)}</Text>
+          <Text style={styles.darkTxt}>{cap}</Text>
+          <Text style={styles.darkSub}>今天滚了 {c.stepCount} 步 · {moodLabel(currentMood())}</Text>
         </Dark>
 
         <Text style={PAPER_TYPE.title}>systemLarge · 350×300</Text>
         <Dark>
-          <Text style={styles.darkTxt}>正在溪边喝水</Text>
+          <Text style={styles.darkTxt}>{cap}</Text>
           <View style={styles.darkRow}>
             <Text style={styles.darkSub}>记忆 {keeps().length}</Text>
             <Text style={styles.darkSub}>来访 {DB.visits.length}</Text>
@@ -102,11 +103,7 @@ export function S12() {
           </View>
         </Dark>
 
-        {FEATURES.homeWidget ? (
-          <PaperButton title="添加到手机桌面" icon="phone" onPress={() => nav.go(S.widget)} />
-        ) : (
-          <NoteCard text="小组件还没接进 Xcode target，所以这里不放一个点了没反应的按钮。" />
-        )}
+        <NoteCard text="小组件还没接进 Xcode target，这里只做规格说明。iOS 的桌面小组件由系统添加，不做应用内按钮。" />
       </Page>
     </PaperScreen>
   );
@@ -225,11 +222,11 @@ export function S16() {
         <DayDivider label={`皮肤 ${DB.skins.filter(s => s.unlocked).length}/${DB.skins.length}`} />
         <View style={styles.skinGrid}>
           {DB.skins.map(s => (
-            <TouchableOpacity key={s.id} onPress={() => s.unlocked && pick(s.id)} style={styles.skinCell}>
+            <TouchableOpacity key={s.id} onPress={() => (s.unlocked ? pick(s.id) : nav.go(S.series))} style={styles.skinCell}>
               <View style={[styles.skinCard, s.equipped && styles.skinCardOn]}>
                 <TimoCharacter size={92} tint={skinTint(s.name)} mood={s.unlocked ? 'great' : 'flat'} />
                 <Text style={styles.skinName}>{s.name}</Text>
-                {!s.unlocked ? <Text style={styles.skinLock}>未解锁</Text> : s.equipped ? <Text style={styles.skinOn}>已装备</Text> : null}
+                {!s.unlocked ? <Text style={styles.skinLock}>未解锁 · 去看怎么解锁</Text> : s.equipped ? <Text style={styles.skinOn}>已装备</Text> : null}
               </View>
             </TouchableOpacity>
           ))}
@@ -273,6 +270,8 @@ export function S18() {
   const [showCode, setShowCode] = useState(false);
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
 
   const addByCode = () => {
     const ok = /^([A-Za-z0-9]{4})-(\d{4})$/.test(code.trim());
@@ -294,7 +293,12 @@ export function S18() {
           <Text style={PAPER_TYPE.micro}>把这个码给朋友，两台手机就能互相串门</Text>
           <View style={styles.codeRow}>
             <PaperButton title={copied ? '已复制' : '复制'} tone="paper"
-              onPress={async () => { try { await Clipboard.setStringAsync(DB.user.friendCode); } catch { /* 忽略 */ } setCopied(true); }} />
+              onPress={async () => {
+                try { await Clipboard.setStringAsync(DB.user.friendCode); } catch { /* 忽略 */ }
+                setCopied(true);
+                if (copyTimer.current) clearTimeout(copyTimer.current);
+                copyTimer.current = setTimeout(() => setCopied(false), 1600);
+              }} />
             <PaperButton title="随机串门" icon="dice" onPress={() => nav.go(S.randomVisit)} />
           </View>
         </View>
@@ -303,7 +307,7 @@ export function S18() {
         <PaperRow icon="scan" title="扫一扫" sub="相机扫码尚未接入，点一下会告诉你"
           onPress={() => setMsg('扫一扫要用到相机扫码，还没接进来')} />
         <PaperRow icon="user" title="输入好友码" sub="格式 XXXX-####" onPress={() => setShowCode(s => !s)} />
-        <PaperRow icon="dice" title="随机串门" sub="同系列或同城，每日 3 次" onPress={() => nav.go(S.randomVisit)} />
+        <PaperRow icon="dice" title="随机串门" sub={`同系列或同城，每日 ${PRODUCT.maxDailyVisits} 次`} onPress={() => nav.go(S.randomVisit)} />
 
         {showCode ? (
           <View style={styles.codeInput}>
@@ -332,13 +336,24 @@ export function S19() {
   const nav = useNav();
   const [stage, setStage] = useState<'idle' | 'finding' | 'found'>('idle');
   const [pickId, setPickId] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  // 每日配额：跨天归零（与通知配额同一套纪律，换天必须重置）
+  const todayStr = new Date().toDateString();
+  const used = DB.runtime.visitSentOn === todayStr ? (DB.runtime.visitCountToday ?? 0) : 0;
+  const left = Math.max(0, PRODUCT.maxDailyVisits - used);
 
   const find = () => {
+    if (left <= 0) { setMsg('今天的串门次数用完了，明天再来'); return; }
+    const keys = Object.keys(DB.friendProfiles);
+    if (!keys.length) { setMsg('附近暂时没有别的苔米，先去添加好友吧'); return; }
+    setMsg(null);
     setStage('finding');
     setPickId(null);
     setTimeout(() => {
-      const keys = Object.keys(DB.friendProfiles);
-      setPickId(keys[Math.floor(Math.random() * keys.length)]);
+      // 与排片引擎同源：种子确定性挑选，不碰 Math.random
+      const rnd = mulberry32(hashSeed('visit|' + Date.now()));
+      setPickId(pickFrom(rnd, keys, keys[0]));
       setStage('found');
     }, 900);
   };
@@ -354,6 +369,8 @@ export function S19() {
         { caption: '互相蹭了蹭', thumbUrl: null, time: Date.now() },
       ],
     });
+    DB.runtime.visitSentOn = todayStr;
+    DB.runtime.visitCountToday = used + 1;
     commit();
     notifyNow('串门结束', `你和 ${p.name} 一起度过了一段时光`);
     nav.go('09', { visitId: id });
@@ -364,9 +381,11 @@ export function S19() {
     <PaperScreen>
       <PaperTopBar title="随机串门" onBack={nav.back} />
       <Page>
-        <Polaroid seed="visit-random" mood="good" h={200} caption="今天还能串 2 次门" />
-        <Text style={PAPER_TYPE.micro}>每日上限 3 次 · 拒绝后 3 天内不再遇到</Text>
-        <PaperButton title={stage === 'finding' ? '匹配中…' : '随机遇到一只'} icon="dice" onPress={find} full />
+        <Polaroid seed="visit-random" mood="good" h={200} caption={`今天还能串 ${left} 次门`} />
+        <Text style={PAPER_TYPE.micro}>每日上限 {PRODUCT.maxDailyVisits} 次 · 拒绝后 3 天内不再遇到</Text>
+        <PaperButton
+          title={stage === 'finding' ? '匹配中…' : left > 0 ? '随机遇到一只' : '明天再来'}
+          icon="dice" onPress={find} full disabled={left <= 0} />
 
         {stage === 'found' && pick ? (
           <View style={styles.found}>
@@ -378,6 +397,7 @@ export function S19() {
             </View>
           </View>
         ) : null}
+        {msg ? <NoteCard text={msg} /> : null}
 
         <DayDivider label="匹配规则" />
         <PaperRow icon="map" title="只在同系列或同城里挑" sub="城市级，非精确坐标" right={null} />
@@ -390,10 +410,10 @@ export function S19() {
 
 const styles = StyleSheet.create({
   dark: {
-    backgroundColor: '#1D2317', borderRadius: 14, padding: 14, gap: 4,
+    backgroundColor: C.surfaceCard, borderRadius: 14, padding: 14, gap: 4,
     borderWidth: 1, borderColor: PAPER.edge,
   },
-  darkTxt: { color: '#F2F4EC', fontSize: 14, fontWeight: '600' },
+  darkTxt: { color: C.textPrimary, fontSize: 14, fontWeight: '600' },
   darkSub: { color: 'rgba(242,244,236,0.72)', fontSize: 12 },
   darkRow: { flexDirection: 'row', gap: 14, marginTop: 6 },
   tokenBox: { backgroundColor: PAPER.card, borderRadius: PAPER_R.card, padding: 12, gap: 8, borderWidth: 1, borderColor: PAPER.edge },
@@ -405,7 +425,7 @@ const styles = StyleSheet.create({
   state: { paddingVertical: 7, paddingHorizontal: 15, borderRadius: PAPER_R.pill, backgroundColor: PAPER.sunken, borderWidth: 1, borderColor: PAPER.edge },
   stateOn: { backgroundColor: PAPER.moss, borderColor: PAPER.mossDeep },
   stateTxt: { ...PAPER_TYPE.caption, color: PAPER.ink2 },
-  stateTxtOn: { color: '#FFFDF7', fontWeight: '600' },
+  stateTxtOn: { color: PAPER.btnInk, fontWeight: '600' },
   moodGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   moodCell: { width: '48%' },
   skinGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
@@ -424,7 +444,7 @@ const styles = StyleSheet.create({
   codeRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
   codeInput: { gap: 10 },
   input: {
-    ...PAPER_TYPE.body, backgroundColor: '#F9F1DC', borderRadius: 10, padding: 12,
+    ...PAPER_TYPE.body, backgroundColor: PAPER.note, borderRadius: 10, padding: 12,
     borderWidth: 1, borderColor: PAPER.dashline, borderStyle: 'dashed',
   },
   found: { gap: 8, alignItems: 'center' },

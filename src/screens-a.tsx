@@ -1,7 +1,6 @@
 // 苔米 Timo · 屏 00–09
 import React, { useState, useEffect, useRef } from 'react';
 import { View, ScrollView, FlatList, TouchableOpacity, StyleSheet, Text, TextInput } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 import * as ImagePicker from 'expo-image-picker';
 import { C, R, SP, ATMOS, type Period } from './tokens';
 import { useNav } from './nav';
@@ -41,19 +40,9 @@ import {
   NoteCard, DayDivider, PaperEmpty,
 } from './ledger';
 
-/** 铺满视频的画面层底色是暗的，状态栏文字必须转白；内容页默认是深墨色 */
-const StatusBarBarLight = () => { StatusBar.setStyle('light'); return null; };
-
-const Page = ({ children }: { children: React.ReactNode }) => (
-  <ScrollView contentContainerStyle={{ paddingHorizontal: SP.padX, paddingBottom: SP.block, gap: SP.l }} showsVerticalScrollIndicator={false}>
-    {children}
-  </ScrollView>
-);
-
 /* ============ 00 产品总览 · 沉浸式封面 ============ */
 export function S00() {
   const nav = useNav();
-  StatusBarBarLight();
   const period = periodOf();
   const at = ATMOS[period];
   return (
@@ -84,7 +73,7 @@ const s0 = StyleSheet.create({
   scene: { flex: 1, overflow: 'hidden' },
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingTop: SP.block, paddingHorizontal: SP.padX, gap: SP.s },
   kicker: { fontSize: 12, fontWeight: '700', color: 'rgba(242,244,236,0.72)', letterSpacing: 2 },
-  title: { fontSize: 40, fontWeight: '800', color: '#F2F4EC' },
+  title: { fontSize: 40, fontWeight: '800', color: C.textPrimary },
   desc: { fontSize: 15, color: 'rgba(242,244,236,0.9)', lineHeight: 23, maxWidth: 300 },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: SP.padX, paddingBottom: SP.block, gap: SP.m },
   fact: { paddingVertical: 12 },
@@ -99,7 +88,6 @@ const periodGreet = (p: Period) => (p === 'dawn' ? '早安' : p === 'day' ? '日
 
 export function S01() {
   const nav = useNav();
-  StatusBarBarLight();
   const c = activeCharacter();
   const st = DB.runtime.feedState;
   const list = liveFeed();      // 到点才出现的今日生活流，随时间自然增长
@@ -157,7 +145,7 @@ export function S01() {
               {/* 情境化 CTA：按钮文案跟着这一帧的场景变（它在喝水 → 邀请它来喝口水） */}
               <View style={s1.ctaWrap}>
                 <TouchableOpacity activeOpacity={0.88} onPress={() => nav.go('21', { clip: item.clip })} style={s1.cta}>
-                  <Icon name="camera" size={17} color="#FFF" />
+                  <Icon name="camera" size={17} color={C.white} />
                   <Txt style={s1.ctaTxt}>{inviteCta(c.name, item.clip)}</Txt>
                 </TouchableOpacity>
               </View>
@@ -191,12 +179,16 @@ export function S01() {
       {/* 底部：今天还剩多少没发生。观察型产品的核心张力：它不等你，也不为你表演 */}
       <View style={s1.bottom} pointerEvents="box-none">
         {idx === 0 && st === 'offline' ? <Txt style={s1.dim}>· 片段都在本机，不需要联网</Txt> : null}
+        {idx === 0 && st === 'loading' ? <Txt style={s1.dim}>· 苔米正在安排今天…</Txt> : null}
+        {idx === 0 && st === 'error' ? <Txt style={s1.dim}>· 这一帧没能生成，先沿用之前的</Txt> : null}
         <TouchableOpacity activeOpacity={0.9} onPress={() => nav.go('02')} style={s1.todayBar}>
-          <Icon name="clock" size={15} color={C.textSecondary} />
+          <Icon name={trip ? 'map' : 'clock'} size={15} color={C.textSecondary} />
           <Txt style={s1.todayTxt}>
-            {today.next
-              ? `今天还会来 ${today.remaining} 帧 · 下一段 ${countdown(Math.round((today.next.time - Date.now()) / 60000))}`
-              : `今天 ${today.total} 帧都来过了，明天再看`}
+            {trip
+              ? `苔米出门了 · ${countdownTo(trip.returnAt)}回来`
+              : today.next
+                ? `今天还会来 ${today.remaining} 帧 · 下一段 ${countdown(Math.round((today.next.time - Date.now()) / 60000))}`
+                : `今天 ${today.total} 帧都来过了，明天再看`}
           </Txt>
           <Icon name="chevron" size={14} color={C.textTertiary} />
         </TouchableOpacity>
@@ -210,7 +202,7 @@ const s1 = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0, paddingTop: SP.l, paddingHorizontal: SP.padX, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: SP.padX, paddingBottom: SP.block, gap: SP.m },
   dim: { fontSize: 12, fontWeight: '600', color: 'rgba(242,244,236,0.74)', letterSpacing: 0.5 },
-  big: { fontSize: 30, fontWeight: '700', color: '#F2F4EC', marginTop: 2 },
+  big: { fontSize: 30, fontWeight: '700', color: C.textPrimary, marginTop: 2 },
   whisper: { fontSize: 14, color: 'rgba(242,244,236,0.92)', lineHeight: 21, marginBottom: SP.s },
   cap: { position: 'absolute', left: SP.padX, right: 96, bottom: 208, gap: 4 },
   monoRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 6 },
@@ -221,8 +213,8 @@ const s1 = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, paddingHorizontal: 20,
     borderRadius: 26, backgroundColor: 'rgba(20,25,17,0.62)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)',
   },
-  ctaTxt: { fontSize: 14.5, fontWeight: '700', color: '#FFF' },
-  capTitle: { fontSize: 18, fontWeight: '700', color: '#FFF', lineHeight: 25 },
+  ctaTxt: { fontSize: 14.5, fontWeight: '700', color: C.white },
+  capTitle: { fontSize: 18, fontWeight: '700', color: C.white, lineHeight: 25 },
   capSub: { fontSize: 12, color: 'rgba(255,255,255,0.82)' },
   rail: { position: 'absolute', right: SP.padX, bottom: 126, alignItems: 'center', gap: 14 },
   railBtn: { width: 46, height: 46, borderRadius: 23, backgroundColor: 'rgba(26,32,22,0.5)', borderWidth: 1, borderColor: 'rgba(242,244,236,0.16)', alignItems: 'center', justifyContent: 'center' },
@@ -239,14 +231,17 @@ const s1 = StyleSheet.create({
    地点筛选是轻药丸，不再是大字步数卡 + 页签。 */
 export function S02() {
   const nav = useNav();
-  StatusBarBarLight();
   const list = liveFeed();
   const [place, setPlace] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
   const places: string[] = [];
   list.forEach(f => { if (!places.includes(f.place)) places.push(f.place); });
-  const shown = place ? list.filter(f => f.place === place) : list;
+  const filtered = place ? list.filter(f => f.place === place) : list;
+  const items = expanded ? filtered : filtered.slice(0, 8);
+  const hidden = filtered.length - items.length;
   const period = periodOf();
   const at = ATMOS[period];
+  const trip = activeTrip();
   const Pill = ({ title, on, onPress }: { title: string; on: boolean; onPress: () => void }) => (
     <TouchableOpacity onPress={onPress} style={[s2.pill, on && s2.pillOn]}>
       <Txt style={[s2.pillTxt, on && s2.pillTxtOn]}>{title}</Txt>
@@ -260,21 +255,39 @@ export function S02() {
       <SceneTopBar title="苔米的一天" onBack={nav.back} />
       <ScrollView style={s2.scroll} contentContainerStyle={{ paddingHorizontal: SP.padX, paddingBottom: SP.block, gap: SP.l }} showsVerticalScrollIndicator={false}>
         <View style={{ gap: SP.m, paddingTop: SP.s }}>
-          <Txt style={s2.whisper}>它今天在自己世界里走了很远，与你无关</Txt>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: SP.s }}>
-            <Pill title="全部" on={!place} onPress={() => setPlace(null)} />
-            {places.map(p => <Pill key={p} title={p} on={place === p} onPress={() => setPlace(p)} />)}
-          </ScrollView>
+          <Txt style={s2.whisper}>{trip ? '它出门去经历自己的故事了，与你无关' : '它今天在自己世界里走了很远，与你无关'}</Txt>
+          {!trip && places.length ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: SP.s }}>
+              <Pill title="全部" on={!place} onPress={() => setPlace(null)} />
+              {places.map(p => <Pill key={p} title={p} on={place === p} onPress={() => setPlace(p)} />)}
+            </ScrollView>
+          ) : null}
         </View>
-        {shown.slice(0, 8).map(f => (
-          <View key={f.id} style={s2.item}>
-            <LiveClip clip={f.clip ?? 'drink'} ratio={16 / 9}>
-              <View style={s2.capTop}><MediaChip title={clockTime(f.time)} icon="clock" /></View>
-            </LiveClip>
-            <Txt style={s2.capTitle}>{f.caption}</Txt>
-            <Txt style={s2.capSub}>{f.place} · {moodLabel(f.mood)}</Txt>
-          </View>
-        ))}
+        {trip ? (
+          <Glass style={s2.away}>
+            <Txt style={s2.awayT}>苔米出门了</Txt>
+            <Txt style={s2.awayS}>{countdownTo(trip.returnAt)}回来 · 生活流要等它回家才继续</Txt>
+          </Glass>
+        ) : items.length === 0 ? (
+          <Txt style={s2.whisper}>今天的一段还没发生，到点再来看</Txt>
+        ) : (
+          <>
+            {items.map(f => (
+              <View key={f.id} style={s2.item}>
+                <LiveClip clip={f.clip ?? 'drink'} ratio={16 / 9}>
+                  <View style={s2.capTop}><MediaChip title={clockTime(f.time)} icon="clock" /></View>
+                </LiveClip>
+                <Txt style={s2.capTitle}>{f.caption}</Txt>
+                <Txt style={s2.capSub}>{f.place} · {moodLabel(f.mood)}</Txt>
+              </View>
+            ))}
+            {hidden > 0 ? (
+              <TouchableOpacity activeOpacity={0.85} onPress={() => setExpanded(true)} style={s2.more}>
+                <Txt style={s2.moreTxt}>再看 {hidden} 帧</Txt>
+              </TouchableOpacity>
+            ) : null}
+          </>
+        )}
       </ScrollView>
     </View>
   );
@@ -287,11 +300,16 @@ const s2 = StyleSheet.create({
   pill: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: R.pill, backgroundColor: 'rgba(26,32,22,0.5)', borderWidth: 1, borderColor: 'rgba(242,244,236,0.16)' },
   pillOn: { backgroundColor: 'rgba(156,190,121,0.30)', borderColor: 'rgba(156,190,121,0.55)' },
   pillTxt: { fontSize: 13, fontWeight: '600', color: 'rgba(242,244,236,0.78)' },
-  pillTxtOn: { color: '#F2F4EC' },
+  pillTxtOn: { color: C.textPrimary },
   item: { gap: SP.s },
   capTop: { position: 'absolute', top: SP.l, left: SP.l, right: SP.l, flexDirection: 'row' },
-  capTitle: { fontSize: 16, fontWeight: '700', color: '#F2F4EC' },
+  capTitle: { fontSize: 16, fontWeight: '700', color: C.textPrimary },
   capSub: { fontSize: 12, color: 'rgba(242,244,236,0.72)' },
+  away: { padding: 18, gap: 6, alignItems: 'center' },
+  awayT: { fontSize: 17, fontWeight: '700', color: C.textPrimary },
+  awayS: { fontSize: 13, color: 'rgba(242,244,236,0.82)', textAlign: 'center' },
+  more: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 20, borderRadius: R.pill, backgroundColor: 'rgba(26,32,22,0.5)', borderWidth: 1, borderColor: 'rgba(242,244,236,0.16)' },
+  moreTxt: { fontSize: 13, fontWeight: '600', color: 'rgba(242,244,236,0.78)' },
 });
 
 
@@ -301,6 +319,8 @@ export function S03() {
   const [photo, setPhoto] = useState<string | null>(null);
   const [phase, setPhase] = useState<'idle' | 'gen' | 'done'>('idle');
   const [msg, setMsg] = useState<string | null>(null);
+  const genTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (genTimer.current) clearTimeout(genTimer.current); }, []);
 
   const pickPhoto = async () => {
     setMsg(null);
@@ -320,7 +340,8 @@ export function S03() {
     if (!photo) { pickPhoto(); return; }
     setMsg(null);
     setPhase('gen');
-    setTimeout(() => {
+    if (genTimer.current) clearTimeout(genTimer.current);
+    genTimer.current = setTimeout(() => {
       createCoFragment('和你的照片共创的一帧', '你的相册', photo);
       notifyNow('共创完成', '苔米已经走进你的照片里了');
       setPhase('done');
@@ -388,11 +409,15 @@ export function S04() {
 
       <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 12 }} showsVerticalScrollIndicator={false}>
         {tab === 'visit' ? (
-          DB.visits.map(v => (
-            <PaperRow key={v.id} icon="users" title={v.visitorName + ' 来过'}
-              sub={relTime(v.at) + ' · ' + v.moments.length + ' 个瞬间'}
-              onPress={() => nav.go('09', { visitId: v.id })} />
-          ))
+          DB.visits.length ? (
+            DB.visits.map(v => (
+              <PaperRow key={v.id} icon="users" title={v.visitorName + ' 来过'}
+                sub={relTime(v.at) + ' · ' + v.moments.length + ' 个瞬间'}
+                onPress={() => nav.go('09', { visitId: v.id })} />
+            ))
+          ) : (
+            <PaperEmpty title="还没有好友来访" sub="去「添加好友」或「随机串门」，让别的苔米来找它玩" icon="users" />
+          )
         ) : src.length === 0 ? (
           <PaperEmpty
             title={tab === 'kept' ? '还没有留住任何一帧' : '还没有共创过'}
@@ -482,6 +507,7 @@ export function S06() {
     ['scan', '好友', S.addFriend],
     ['bell', '通知', S.notifications],
     ['gift', '潮玩', S.series],
+    ['sparkle', '关于', S.cover],
   ];
 
   return (
@@ -564,6 +590,7 @@ export function S08() {
   const nav = useNav();
   const t = DB.runtime.settings;
   const today = todayView();
+  const trip = activeTrip();
   const flip = (k: keyof typeof t) => {
     DB.runtime.settings = { ...DB.runtime.settings, [k]: !DB.runtime.settings[k] };
     commit();
@@ -572,9 +599,13 @@ export function S08() {
     <PaperScreen>
       <PaperTopBar title="通知" onBack={nav.back} />
       <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 10 }} showsVerticalScrollIndicator={false}>
-        <NoteCard text={today.next
-          ? `下一段在 ${clockTime(today.next.time)} 左右，还有 ${today.remaining} 帧没到`
-          : `今天 ${today.total} 帧都来过了，明天又是新的一天`} />
+        <NoteCard text={
+          trip
+            ? `苔米出门了 · ${countdownTo(trip.returnAt)}回来。回来的那天，它会带回一件东西。`
+            : today.next
+              ? `下一段在 ${clockTime(today.next.time)} 左右，还有 ${today.remaining} 帧没到`
+              : `今天 ${today.total} 帧都来过了，明天又是新的一天`
+        } />
 
         {FEATURES.homeWidget ? (
           <PaperRow icon="phone" title="桌面小组件" sub="每小时换一帧" onPress={() => nav.go(S.widget)} />
@@ -632,7 +663,7 @@ const s4 = StyleSheet.create({
   tab: { paddingVertical: 7, paddingHorizontal: 15, borderRadius: PAPER_R.pill, backgroundColor: PAPER.sunken, borderWidth: 1, borderColor: PAPER.edge },
   tabOn: { backgroundColor: PAPER.moss, borderColor: PAPER.mossDeep },
   tabTxt: { ...PAPER_TYPE.caption, color: PAPER.ink2 },
-  tabTxtOn: { color: '#FFFDF7', fontWeight: '600' },
+  tabTxtOn: { color: PAPER.btnInk, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   cell: { width: '48%' },
   bigRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
@@ -650,7 +681,7 @@ const s6 = StyleSheet.create({
   chip: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: PAPER_R.pill, backgroundColor: PAPER.sunken, borderWidth: 1, borderColor: PAPER.edge },
   chipOn: { backgroundColor: PAPER.moss, borderColor: PAPER.mossDeep },
   chipTxt: { ...PAPER_TYPE.caption, color: PAPER.ink2 },
-  chipTxtOn: { color: '#FFFDF7', fontWeight: '600' },
+  chipTxtOn: { color: PAPER.btnInk, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   entry: { width: '31%', alignItems: 'center', gap: 6, backgroundColor: PAPER.card, borderRadius: PAPER_R.card, paddingVertical: 12, borderWidth: 1, borderColor: PAPER.edge },
   entryIco: { width: 42, height: 42, borderRadius: 21, backgroundColor: PAPER.mossWash, alignItems: 'center', justifyContent: 'center' },
@@ -659,7 +690,7 @@ const s6 = StyleSheet.create({
 
 const s7 = StyleSheet.create({
   input: {
-    ...PAPER_TYPE.body, backgroundColor: '#F9F1DC', borderRadius: 10, padding: 13,
+    ...PAPER_TYPE.body, backgroundColor: PAPER.note, borderRadius: 10, padding: 13,
     borderWidth: 1, borderColor: PAPER.dashline, borderStyle: 'dashed', textAlign: 'center',
   },
 });

@@ -14,7 +14,7 @@ import { loadState, persist as persistStorage } from './storage';
 import { storyOf, returnAtOf, departLine, returnLine, souvenirOf } from './story';
 import { bump } from './store';
 import {
-  CLIP_TTL, derivedMood, planDay, startOfDay, todayAt, type ScheduledClip, type Today,
+  CLIP_TTL, derivedMood, planDay, quietened, startOfDay, todayAt, type ScheduledClip, type Today,
 } from './schedule';
 import {
   band, clockTime, dayISO, relTime, type ClipKey, type Mood, type Period, MOOD_TEXT,
@@ -117,6 +117,9 @@ export interface Runtime {
   /** 当日即时通知配额：跨天重置 */
   pushSentOn?: string;
   pushCountToday?: number;
+  /** 随机串门当日配额：跨天重置（与通知配额同理，换天必须归零） */
+  visitSentOn?: string;
+  visitCountToday?: number;
 }
 
 export interface DBShape {
@@ -218,14 +221,17 @@ export const moodLabel = (m: Mood) => MOOD_TEXT[m];
 export const activeCharacter = (): Character =>
   DB.characters.find(c => c.id === DB.activeCharacterId) || DB.characters[0];
 
-/** 此刻的生活流：已经发生、还没过期，最新的在前 */
+/** 此刻的生活流：已经发生、还没过期，最新的在前。
+ *  出门期间返回空——它不在家，生活流就安静下来（S22 的承诺在此兑现） */
 export function liveFeed(now: number = Date.now()): ScheduledClip[] {
+  if (activeTrip()) return [];
   return todayAt(now, DB.activeCharacterId).visible;
 }
 
-/** 今天的全景（含还没出现的下一段） */
+/** 今天的全景（含还没出现的下一段）。出门期间同样安静：没有下一段，也就不该有提醒 */
 export function todayView(now: number = Date.now()): Today {
-  return todayAt(now, DB.activeCharacterId);
+  const t = todayAt(now, DB.activeCharacterId);
+  return activeTrip() ? quietened(t) : t;
 }
 
 /** 苔米现在的心情：由今天已发生的片段推导 */
