@@ -29,20 +29,19 @@ sowii 是"蘑菇的手账"，苔米是"苔原的台账"——同一套材质、�
 
 ## 2. 角色美术（最难一致的部分）
 
-- **风格**：照片级 3D 渲染、绒毛质感、矮胖苔藓球、短手短脚、头顶两片嫩叶、散射光。
-- **资产位置**：`assets/art/`（心情立绘 4 张 + 时空场景 5 帧）、`assets/char/`（透明底抠图 4 张）。
+- **风格**：照片级 3D 渲染、绒毛质感、矮胖苔藓球（**无外露四肢，球体即全身**）、头顶两片嫩叶、散射光。
+- **资产位置**：`assets/art/`（心情立绘 4 张 + 时空场景 5 帧 + `CHARACTER-REF.png`）、`assets/char/`（透明底抠图 4 张）。
+- **锁定契约**：`assets/art/CHARACTER-CONTRACT.md` —— 正向 prompt / 负面词 / 情绪后缀 / 抠图流程全部钉死；改角色必须先改它。
 - **一致性契约（硬要求）**：所有立绘必须由**同一张角色参考图 + 同一段锁定 prompt + 同一段负面词**生成。
   禁止"凭记忆"重画——角色一旦跨屏长得不一样，产品就穿帮了。
 - **落地用法**：角色站到纸面上时用**抠图**（透明底 + 柔和投影），不要用带底的方照片（会像一块污渍）。
 - **不做**：人脸 / 手指 / 衣服（皮肤除外）/ 台词气泡 / 字幕 / 惊悚或拟人化表情。
 
-> **⚠️ 现状与坑（2026-10-13 实测）**：`assets/char/timo-cut-*.png` 文件名带 `cut`，
-> 但**不是真抠图**——alpha 通道全为 255（完全不透明），背景是纯白 `#FFFFFF`，
-> 且四角带一圈灰色暗角（实测右下角 `#DBDAD8`）。
-> 后果：直接铺到奶油纸（`PAPER.bg #F5EFE0`）上会露出**白方块**；
-> 用白底做亮度抠图会因那圈暗角留下**脏灰光晕**（实测合成后角落 `#D4CEC2`，而非纸底 `#F5EFE0`）。
-> **处理**：这 4 张在获得真透明背景前**不得作为贴纸使用**。要么用图像模型重新生成带真 alpha 的版本，
-> 要么用专业 matting 工具处理——不要把白底图直接接进界面。
+> **✅ 已解决（2026-10-13）**：旧 `assets/char/timo-cut-*.png` 一度是"白底假抠图"
+> （alpha 全 255、纯白底 `#FFFFFF`、四角灰暗角 `#DBDAD8`）——铺到奶油纸会露白方块、亮度抠图留脏灰光晕。
+> 现已用 **ImageGen 素底重渲染 + `scripts/matte_character.py` 自适应键色抠图**替换为**真透明**版本，
+> 断言 `alpha.min = 0`、四角 `alpha = 0`。四态同源派生自 `assets/art/CHARACTER-REF.png`，身份一致。
+> 复现流程见 `CHARACTER-CONTRACT.md` §6。
 
 ## 3. 材质与拟物（"手账感"的来源）
 
@@ -98,17 +97,20 @@ npm run check          # typecheck + selftest + design-guard，一条命令
 
 已接入 CI（`.github/workflows/ci.yml` 的 Design guard 步骤）：push / PR 时自动拦。
 
-## 8. 要逐像素对齐，还差的四件事（按优先级）
+## 8. 待补清单（2 / 4 已完成）
 
-1. **角色抠图重做（真透明）** → `assets/char/*` 目前是白底带暗角（见 §2 警告），
-   不能当贴纸。用图像模型重新生成带真 alpha 的版本，才有 sowii 那种「角色站在纸面上」的效果。
-2. **纸纹 / 布纹贴图** → 落到 `TEXTURE.paperGrain` / `TEXTURE.canvas`，`PaperScreen` 铺一层低透明度底纹。这是目前最大的质感差距。
-3. **圆体标题字** → 落到 `FONT.display`，先只用在 `PAPER_TYPE.display` 的标题上。
-4. **角色生成契约入库** → 在 `assets/art/` 放一张 `CHARACTER-REF`（参考图）+ 锁定 prompt 文本，换人接手也不会画出第二只苔米。
+- ✅ **角色抠图重做（真透明）** —— 四态真透明抠图已入库（见 §2）。**下一步**：把 `TimoCharacter` 从「圆角方照片」切到抠图，才能在界面上真正"站在纸面"。
+- ⬜ **纸纹 / 布纹贴图** → 落到 `TEXTURE.paperGrain` / `TEXTURE.canvas`，`PaperScreen` 铺一层低透明度底纹。**目前最大的质感差距**。
+- ⬜ **圆体标题字** → 落到 `FONT.display`，先只用在 `PAPER_TYPE.display` 的标题上。
+- ✅ **角色生成契约入库** —— `assets/art/CHARACTER-CONTRACT.md` + `assets/art/CHARACTER-REF.png` 已入库；换人接手也不会画出第二只苔米。
 
 ---
 
-### 附：色值采样脚本
+### 附：脚本
 
-`E:\workpath\.timo_trash\palette_probe.py`（Pillow 中位切分量化 + 区域均值）。
-换新参考图时重跑，把 §1 的表更新即可。
+- **色值采样**：`E:\workpath\.timo_trash\palette_probe.py`（Pillow 中位切分量化 + 区域均值）。换新参考图时重跑，把 §1 的表更新即可。
+- **角色抠图**：`scripts/matte_character.py`（自适应键色：相对饱和度 + 相对暗度；带 `alpha.min ≤ 8` / 四角 `≤ 8` 硬断言）。用法：
+  ```bash
+  python scripts/matte_character.py <素底图...> --outdir assets/char --prefix timo-cut-
+  ```
+  断言失败即非零退出——这是"白底假抠图"不再复发的机械保障。

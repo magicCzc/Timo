@@ -64,6 +64,8 @@ src/story.ts          故事卡片：旅程跨天状态机 + 确定性纪念品
 src/screens-c.tsx     屏 20–22（台账风格）：全部记录 / 召唤出镜 / 故事
 scripts/selftest.mjs  零依赖自检（排片引擎契约）
 scripts/design-guard.mjs 设计一致性护栏（CI 拦截裸色值 / emoji / 混用）
+scripts/matte_character.py 角色抠图器（自适应键色 + 真透明硬断言）
+assets/art/CHARACTER-CONTRACT.md 苔米角色锁定契约（参考图 / 正向 prompt / 负面词）
 docs/DESIGN-SOWII.md  与 sowii 的美术一致性规约（含实测色值对账）
 ```
 
