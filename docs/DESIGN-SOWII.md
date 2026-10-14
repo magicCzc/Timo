@@ -60,6 +60,21 @@ sowii 是"蘑菇的手账"，苔米是"苔原的台账"——同一套材质、�
 > 断言 `alpha.min = 0`、四角 `alpha = 0`。四态同源派生自 `assets/art/CHARACTER-REF.png`，身份一致。
 > 复现流程见 `CHARACTER-CONTRACT.md` §6。
 
+### 2.2 内容页 ≠「设置 App」（2026-10-14 钉死，本次观感落差的根因）
+
+**规则：任何内容页都必须同时满足两条，否则不合格——**
+
+1. **有角色在场**：页面上至少出现一次苔米（`TimoSticker` / `TimoCharacter`）。
+   **空态也一样**：空态是"它在这儿，只是还没发生什么"（贴纸 + 胶带便签），
+   **不是**"一个居中图标 + 一片空白"。
+2. **有手账材质**：纸纹底（`PaperScreen` 自带）+ 至少一件拟物（胶带 / 便签 / 拍立得 / 贴纸条）。
+
+**禁止**：居中图标式空态、等权图标网格（如"我的苔米"旧版的 3 列方格）、纯 iOS 设置行列表主导版面。
+
+**为什么**：首页是「在场 / live」范式（全幅场景 + 角色 + 独白），内容页若退回「设置 App」骨架
+（标题栏 + 居中空态 + 图标网格），两者就是两套语言——这正是"首页很有质感、其余页像通用 App"的根因。
+**颜色一致 ≠ 体验一致。**
+
 ## 3. 材质与拟物（"手账感"的来源）
 
 组件全部在 `src/ledger.tsx`，内容页只能用这些，不许自己糊一个"看起来像卡片"的东西：
@@ -73,8 +88,8 @@ sowii 是"蘑菇的手账"，苔米是"苔原的台账"——同一套材质、�
 | `Stamp` | 纪念品徽章墙 |
 | `PhotoTile` | 相纸网格 |
 
-**已知缺口**：sowii 内容页有**纸纹 / 布纹底**，苔米目前是纯色底。
-`TEXTURE.paperGrain` / `TEXTURE.canvas` 槽位已预留，补一张无缝贴图后铺在 `PaperScreen` 底下即可。
+**✅ 已补（2026-10-14）**：纸纹 `assets/art/paper-grain.png` + 牛皮纹 `assets/art/kraft-grain.png` 已入库，
+`TEXTURE.paperGrain / canvas` 已登记，`PaperScreen` 默认平铺一层纸纹（`texture="kraft"` 可切牛皮纸）。
 
 ## 4. 版式
 
@@ -114,12 +129,13 @@ npm run check          # typecheck + selftest + design-guard，一条命令
 
 已接入 CI（`.github/workflows/ci.yml` 的 Design guard 步骤）：push / PR 时自动拦。
 
-## 8. 待补清单（2 / 4 已完成）
+## 8. 待补清单（4 / 5 已完成）
 
-- ✅ **角色抠图重做（真透明 + 无嘴）** —— 四态真透明抠图已入库。2026-10-14 又按本体重做一版：**忠于琥珀棕大眼、统一无嘴**（`great` 去掉了原体的笑嘴，改由眼睛 + 嫩叶表达喜悦）。**下一步**：把 `TimoCharacter` 从「圆角方照片」切到抠图，才能在界面上真正"站在纸面"。
-- ⬜ **纸纹 / 布纹贴图** → 落到 `TEXTURE.paperGrain` / `TEXTURE.canvas`，`PaperScreen` 铺一层低透明度底纹。**目前最大的质感差距**。
-- ⬜ **圆体标题字** → 落到 `FONT.display`，先只用在 `PAPER_TYPE.display` 的标题上。
-- ✅ **角色生成契约入库** —— `assets/art/CHARACTER-CONTRACT.md` + `assets/art/CHARACTER-REF.png` 已入库；换人接手也不会画出第二只苔米。
+- ✅ **角色抠图重做（真透明 + 无嘴）** —— 四态真透明抠图已入库（忠于琥珀棕大眼、统一无嘴）。
+- ✅ **角色生成契约入库** —— `assets/art/CHARACTER-CONTRACT.md` + `CHARACTER-REF.png`。
+- ✅ **`TimoCharacter` 接线到抠图** —— 角色不再套圆角方照片，改为真透明贴纸「站在纸上」。
+- ✅ **纸纹 / 布纹贴图** —— `paper-grain.png` / `kraft-grain.png` + `PaperScreen` 平铺（见 §2.2 / §3）。
+- ⬜ **圆体标题字** —— 落到 `FONT.display` 需在 `app.json` 引字体资源；**本机无 `expo-font` 且 `npm install` 不可用，暂无法落地**（须在有构建环境时补一次）。
 
 ---
 
