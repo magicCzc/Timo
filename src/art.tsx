@@ -52,12 +52,23 @@ export function variantFor(seed: string, mood: Mood = 'good'): SceneVariant {
 }
 
 /* ---------------- AI 位图资产（构建期 require，零网络依赖） ---------------- */
-const MOOD_IMG: Record<Mood, number> = {
+/** 心情立绘（带苔原环境）。当前的 TimoCharacter 已改用透明抠图 MOOD_CUT；
+ *  这几张是"它在苔原里"的成品图，保留供需要方照片/环境语境的场景使用。 */
+export const MOOD_IMG: Record<Mood, number> = {
   great: require('../assets/art/timo-mood-great.jpg'),
   good: require('../assets/art/timo-mood-good.jpg'),
   flat: require('../assets/art/timo-mood-flat.jpg'),
   low: require('../assets/art/timo-mood-low.jpg'),
 };
+/** 透明底抠图（无嘴、忠于本体，见 assets/art/CHARACTER-CONTRACT.md）。
+ *  角色"站在纸面 / 站在画面上"一律用这个，不要用带底的方照片（那会像一块污渍）。 */
+export const MOOD_CUT: Record<Mood, number> = {
+  great: require('../assets/char/timo-cut-great.png'),
+  good: require('../assets/char/timo-cut-good.png'),
+  flat: require('../assets/char/timo-cut-flat.png'),
+  low: require('../assets/char/timo-cut-low.png'),
+};
+/* 带环境的本体立绘（心情 4 张）——只在需要"它在苔原里"的场景底图上用 */
 const SCENE_IMG: Record<SceneVariant, number> = {
   dawn: require('../assets/art/timo-scene-dawn.jpg'),
   day: require('../assets/art/timo-scene-day.jpg'),
@@ -141,16 +152,12 @@ function SvgCharacter({ mood, tint, size }: { mood: Mood; tint: string; size: nu
   );
 }
 
-/* ---------------- 角色（原色 → AI 位图；皮肤 → 矢量回退） ---------------- */
+/* ---------------- 角色（原色 → 透明抠图；皮肤 → 矢量回退） ----------------
+   原色苔米走 MOOD_CUT（真透明），所以它出现在纸面 / 照片 / 场景上时是"站着的"，
+   而不是一块带底的圆角方照片。带 tint 的皮肤仍回退到矢量渲染。 */
 export function TimoCharacter({ mood = 'good', tint = DEFAULT_TINT, size = 120 }: { mood?: Mood; tint?: string; size?: number }) {
   if (tint !== DEFAULT_TINT) return <SvgCharacter mood={mood} tint={tint} size={size} />;
-  return (
-    <Image
-      source={MOOD_IMG[mood]}
-      style={{ width: size, height: size, borderRadius: Math.round(size * 0.16), backgroundColor: '#DCE6D2' }}
-      resizeMode="cover"
-    />
-  );
+  return <Image source={MOOD_CUT[mood]} style={{ width: size, height: size }} resizeMode="contain" />;
 }
 
 /* ---------------- 角色 × 场景合成（AI 位图版） ----------------

@@ -34,10 +34,10 @@ import { LiveClip, LiveDot, MediaChip } from './live';
 import { notifyNow } from './notifications';
 import { shareNow } from './share';
 import { FEATURES, PRODUCT, S } from './config';
-import { PAPER, PAPER_TYPE, PAPER_R } from './tokens';
+import { PAPER, PAPER_TYPE, PAPER_R, PAPER_SHADOW } from './tokens';
 import {
   PaperScreen, PaperTopBar, PaperRow, PaperButton, PaperToggle, Polaroid, PhotoTile,
-  NoteCard, DayDivider, PaperEmpty,
+  NoteCard, DayDivider, PaperEmpty, TimoSticker, Tape,
 } from './ledger';
 
 /* ============ 00 产品总览 · 沉浸式封面 ============ */
@@ -492,7 +492,9 @@ export function S05() {
   );
 }
 
-/* ============ 06 我的苔米（台账页） ============ */
+/* ============ 06 我的苔米（台账页 · 它站在纸上） ============
+   原来是"3 列等权图标网格"——那是设置 App 的骨架，跟首页的在场感不是一套语言。
+   现在改成手账：苔米贴纸站在纸上，功能是它身边一卷卷"贴纸标签"，不是方格。 */
 export function S06() {
   const nav = useNav();
   const c = activeCharacter();
@@ -509,13 +511,15 @@ export function S06() {
     ['gift', '潮玩', S.series],
     ['sparkle', '关于', S.cover],
   ];
+  const TILT = [-2.4, 1.8, -1.5, 2.3, -2, 1.3, -1.8, 2.1];
 
   return (
     <PaperScreen>
       <PaperTopBar title="我的苔米" />
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 14 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
         <View style={s6.hero}>
-          <Polaroid seed={'me-' + c.id} mood={mood} h={228} caption={c.name} />
+          <Tape rotate={-5} width={72} top={0} left={46} />
+          <TimoSticker mood={mood} size={198} rotate={-2} />
           <Text style={s6.rel}>你们相遇第 {c.bondDays} 天 · 它今天{moodLabel(mood)}</Text>
           <View style={s6.chips}>
             {DB.characters.map(ch => (
@@ -527,11 +531,13 @@ export function S06() {
           </View>
         </View>
 
-        <View style={s6.grid}>
-          {entries.map(e => (
-            <TouchableOpacity key={e[1]} onPress={() => nav.go(e[2])} style={s6.entry}>
-              <View style={s6.entryIco}><Icon name={e[0]} size={21} color={PAPER.mossDeep} /></View>
-              <Text style={s6.entryLbl}>{e[1]}</Text>
+        <DayDivider label="它的抽屉" />
+        <View style={s6.tags}>
+          {entries.map((e, i) => (
+            <TouchableOpacity key={e[1]} onPress={() => nav.go(e[2])}
+              style={[s6.tag, { transform: [{ rotate: `${TILT[i % TILT.length]}deg` }] }]}>
+              <View style={s6.tagIco}><Icon name={e[0]} size={16} color={PAPER.mossDeep} /></View>
+              <Text style={s6.tagLbl}>{e[1]}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -562,7 +568,11 @@ export function S07() {
     <PaperScreen>
       <PaperTopBar onBack={nav.back} />
       <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 14 }} showsVerticalScrollIndicator={false}>
-        <Polaroid seed="claim" mood="great" h={236} caption="还没有名字" />
+        <View style={s7.pick}>
+          <Tape rotate={-5} width={66} top={-2} left={62} />
+          <TimoSticker mood="flat" size={180} rotate={-2} />
+          <Text style={s7.pickCap}>还没有名字</Text>
+        </View>
         <Text style={PAPER_TYPE.title}>认领你的苔米</Text>
         <Text style={PAPER_TYPE.body}>
           给它起个名字，从今天起它就在那片苔原上过自己的日子。
@@ -675,20 +685,27 @@ const s5 = StyleSheet.create({
 });
 
 const s6 = StyleSheet.create({
-  hero: { alignItems: 'center', gap: 8 },
+  hero: { alignItems: 'center', paddingTop: 4, gap: 8 },
   rel: { ...PAPER_TYPE.caption, textAlign: 'center' },
   chips: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center' },
   chip: { paddingVertical: 6, paddingHorizontal: 14, borderRadius: PAPER_R.pill, backgroundColor: PAPER.sunken, borderWidth: 1, borderColor: PAPER.edge },
   chipOn: { backgroundColor: PAPER.moss, borderColor: PAPER.mossDeep },
   chipTxt: { ...PAPER_TYPE.caption, color: PAPER.ink2 },
   chipTxtOn: { color: PAPER.btnInk, fontWeight: '600' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  entry: { width: '31%', alignItems: 'center', gap: 6, backgroundColor: PAPER.card, borderRadius: PAPER_R.card, paddingVertical: 12, borderWidth: 1, borderColor: PAPER.edge },
-  entryIco: { width: 42, height: 42, borderRadius: 21, backgroundColor: PAPER.mossWash, alignItems: 'center', justifyContent: 'center' },
-  entryLbl: { ...PAPER_TYPE.caption, color: PAPER.ink },
+  // 功能不用等权方格（那是设置 App 的骨架），用一卷卷"贴纸标签"
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' },
+  tag: {
+    flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: PAPER.card,
+    borderRadius: 11, paddingVertical: 9, paddingHorizontal: 14, borderWidth: 1,
+    borderColor: PAPER.edge, ...PAPER_SHADOW.flat,
+  },
+  tagIco: { width: 26, height: 26, borderRadius: 13, backgroundColor: PAPER.mossWash, alignItems: 'center', justifyContent: 'center' },
+  tagLbl: { fontSize: 14, fontWeight: '600', color: PAPER.ink },
 });
 
 const s7 = StyleSheet.create({
+  pick: { alignItems: 'center', paddingTop: 4, gap: 6 },
+  pickCap: { ...PAPER_TYPE.hand },
   input: {
     ...PAPER_TYPE.body, backgroundColor: PAPER.note, borderRadius: 10, padding: 13,
     borderWidth: 1, borderColor: PAPER.dashline, borderStyle: 'dashed', textAlign: 'center',

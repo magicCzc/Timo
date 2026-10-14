@@ -152,12 +152,12 @@ export const PAPER = {
    现在只有色值：苔米内容页是纯奶油纸。要真正"像手账"，下一步补一张无缝纸纹贴图，
    用 <PaperTexture> 铺在 PaperScreen 底下（opacity 很低，只提供颗粒，不改变色相）。 */
 export const TEXTURE = {
-  /** 纸纹贴图相对路径（放 assets/ 后在此登记）。为空时表示尚未接入，用纯色底 */
-  paperGrain: '',
-  /** 布纹底（故事卡页那种牛皮纸/亚麻布） */
-  canvas: '',
-  /** 贴图叠加的不透明度上限：只提供质感，不允许盖过内容 */
-  maxOpacity: 0.06,
+  /** 奶油纸纹。真正的 require 在 `ledger.tsx` 的 GRAIN 里（RN 的 <Image> 不能吃路径字符串） */
+  paperGrain: 'assets/art/paper-grain.png',
+  /** 牛皮纸纹（故事卡 / 手账封面那种） */
+  canvas: 'assets/art/kraft-grain.png',
+  /** 贴图自身已带极低 alpha（纤维 8–30/255），代码按 1.0 平铺即可，不必再叠一层透明度 */
+  maxOpacity: 1,
 };
 
 /* 台账的阴影要极轻：纸的层次靠色差与边缘，不靠投影 */

@@ -18,6 +18,8 @@ import {
   PhotoTile,
   NoteCard,
   DayDivider,
+  TimoSticker,
+  Tape,
 } from './ledger';
 
 const Page = ({ children }: { children: React.ReactNode }) => (
@@ -194,7 +196,11 @@ export function S15() {
   return (
     <PaperScreen>
       <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: 40, gap: 14, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
-        <Polaroid seed="before" mood="great" h={252} caption="还没有苔米" />
+        <View style={{ alignItems: 'center', gap: 6, paddingTop: 6 }}>
+          <Tape rotate={-5} width={70} top={-2} left={54} />
+          <TimoSticker mood="flat" size={198} rotate={-2} />
+          <Text style={PAPER_TYPE.hand}>还没有苔米</Text>
+        </View>
         <Text style={[PAPER_TYPE.body, { textAlign: 'center' }]}>
           它在一片苔原里等着被认领。靠近一次，就归你了。
         </Text>

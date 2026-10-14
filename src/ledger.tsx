@@ -10,8 +10,15 @@ import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, ViewStyle, StyleProp, Dimensions } from 'react-native';
 import { PAPER, PAPER_R, PAPER_SHADOW, PAPER_TYPE } from './tokens';
 import { Icon } from './ui';
-import { TimoCharacter, MomentArt } from './art';
+import { TimoCharacter, MomentArt, MOOD_CUT } from './art';
 import type { Mood } from './model';
+
+/* 手账材质（见 tokens.TEXTURE）：纸纹 / 牛皮纹。
+   平铺在内容页最底层，只提供颗粒与纤维，不改变色相。 */
+const GRAIN = {
+  paper: require('../assets/art/paper-grain.png'),
+  kraft: require('../assets/art/kraft-grain.png'),
+};
 
 /* 召唤出镜的记录位图尺寸：照片 + 苔米实时叠加就在这个格子里重放 */
 const { width: SW, height: SH } = Dimensions.get('window');
@@ -19,8 +26,42 @@ const SHOT_W = 200;
 const SHOT_H = 150;
 
 /* ---------------- 纸底容器 ---------------- */
-export function PaperScreen({ children, style }: { children?: React.ReactNode; style?: StyleProp<ViewStyle> }) {
-  return <View style={[styles.screen, style]}>{children}</View>;
+/* 平铺的纸纹层：RN 没有 background-repeat，所以按容器真实尺寸铺一张 256 的网格。
+   用 onLayout 拿尺寸，避免用窗口尺寸在嵌入容器里溢出。 */
+function PaperTexture({ variant = 'paper' }: { variant?: 'paper' | 'kraft' }) {
+  const [box, setBox] = React.useState({ w: 0, h: 0 });
+  const src = GRAIN[variant];
+  const cols = box.w ? Math.ceil(box.w / 256) : 0;
+  const rows = box.h ? Math.ceil(box.h / 256) : 0;
+  return (
+    <View
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      onLayout={e => {
+        const { width, height } = e.nativeEvent.layout;
+        if (Math.abs(width - box.w) > 1 || Math.abs(height - box.h) > 1) setBox({ w: width, h: height });
+      }}
+    >
+      {Array.from({ length: rows }).map((_, r) => (
+        <View key={r} style={{ flexDirection: 'row' }}>
+          {Array.from({ length: cols }).map((__, c) => (
+            <Image key={c} source={src} style={{ width: 256, height: 256 }} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function PaperScreen({ children, style, texture = 'paper' }: {
+  children?: React.ReactNode; style?: StyleProp<ViewStyle>; texture?: 'paper' | 'kraft';
+}) {
+  return (
+    <View style={[styles.screen, style]}>
+      <PaperTexture variant={texture} />
+      {children}
+    </View>
+  );
 }
 
 /* ---------------- 胶带 ---------------- */
@@ -34,6 +75,26 @@ export function Tape({ rotate = -4, width = 62, top = -9, left }: { rotate?: num
       ]}
       pointerEvents="none"
     />
+  );
+}
+
+/* ---------------- 苔米贴纸（真透明，「站在纸面上」） ----------------
+   内容页要让"它在这儿"，就贴一张贴纸；不要放带底的方照片（会像一块污渍）。
+   底部一道极淡的落地影，让它像被粘在纸上，而不是浮着。 */
+export function TimoSticker({ mood = 'good', size = 120, rotate = 0, style }: {
+  mood?: Mood; size?: number; rotate?: number; style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[{ width: size, height: size, transform: [{ rotate: `${rotate}deg` }] }, style]}>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute', left: size * 0.22, right: size * 0.22, bottom: size * 0.03,
+          height: size * 0.09, borderRadius: size * 0.045, backgroundColor: 'rgba(78,72,56,0.15)',
+        }}
+      />
+      <Image source={MOOD_CUT[mood]} style={{ width: '100%', height: '100%' }} resizeMode="contain" />
+    </View>
   );
 }
 
@@ -251,13 +312,22 @@ export function Stamp({ title, got, onPress }: { title: string; got?: boolean; o
   return <TouchableOpacity activeOpacity={0.9} onPress={onPress}>{body}</TouchableOpacity>;
 }
 
-/* ---------------- 空态 ---------------- */
-export function PaperEmpty({ title, sub, icon = 'leaf' }: { title: string; sub: string; icon?: string }) {
+/* ---------------- 空态 ----------------
+   空态不该是"一个居中图标 + 一大片空白"——那正是系统设置页的样子，也是本次观感落差的主因。
+   苔米的空态是："它就在这儿，只是还没发生什么"：一张贴纸 + 一张手写便签。 */
+export function PaperEmpty({ title, sub, icon = 'leaf', mood = 'flat', action }: {
+  title: string; sub: string; icon?: string; mood?: Mood; action?: React.ReactNode;
+}) {
   return (
     <View style={styles.empty}>
-      <View style={styles.emptyIcon}><Icon name={icon} size={30} color={PAPER.moss} /></View>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptySub}>{sub}</Text>
+      <TimoSticker mood={mood} size={150} rotate={-3} />
+      <View style={styles.emptyNote}>
+        <Tape rotate={-6} width={54} top={-10} left={20} />
+        <View style={styles.emptySeal}><Icon name={icon} size={12} color={PAPER.mossDeep} /></View>
+        <Text style={styles.emptyTitle}>{title}</Text>
+        <Text style={styles.emptySub}>{sub}</Text>
+      </View>
+      {action}
     </View>
   );
 }
@@ -353,11 +423,17 @@ const styles = StyleSheet.create({
     backgroundColor: PAPER.card, alignItems: 'center', justifyContent: 'center',
   },
   stampTxt: { ...PAPER_TYPE.micro, color: PAPER.ink2, textAlign: 'center' },
-  empty: { alignItems: 'center', gap: 10, paddingVertical: 48, paddingHorizontal: 32 },
-  emptyIcon: {
-    width: 68, height: 68, borderRadius: 34, backgroundColor: PAPER.mossWash,
+  empty: { alignItems: 'center', paddingVertical: 26, paddingHorizontal: 16 },
+  emptyNote: {
+    alignSelf: 'stretch', backgroundColor: PAPER.note, borderRadius: 12,
+    paddingVertical: 16, paddingHorizontal: 18, borderWidth: 1, borderColor: PAPER.dashline,
+    borderStyle: 'dashed', alignItems: 'center', gap: 7, marginTop: 8,
+  },
+  emptySeal: {
+    position: 'absolute', top: 11, right: 11, width: 26, height: 26, borderRadius: 13,
+    backgroundColor: PAPER.card, borderWidth: 1, borderColor: PAPER.edge,
     alignItems: 'center', justifyContent: 'center',
   },
-  emptyTitle: { ...PAPER_TYPE.title, fontSize: 17 },
+  emptyTitle: { ...PAPER_TYPE.title, fontSize: 17, textAlign: 'center' },
   emptySub: { ...PAPER_TYPE.caption, textAlign: 'center' },
 });
