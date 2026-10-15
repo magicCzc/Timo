@@ -181,7 +181,11 @@ export function S01() {
           )}
         />
       ) : (
-        <View style={StyleSheet.absoluteFill}><TimoScene w="100%" h="100%" variant={period} /></View>
+        // 出门 + 无任何历史：全屏铺底 LiveClip（竖屏 9:16 clip 走 cover 真正填满）。
+        // 选 sun 段：正午窗台陶杯 = 出门前最后一帧静态画面，候场用。
+        <View style={StyleSheet.absoluteFill}>
+          <LiveClip clip="sun" fill autoplay={false} />
+        </View>
       )}
 
       {/* 顶部浮层：问候只在「现在」这一页出现 */}
