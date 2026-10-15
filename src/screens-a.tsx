@@ -292,7 +292,7 @@ export function S02() {
           <>
             {items.map(f => (
               <View key={f.id} style={s2.item}>
-                <LiveClip clip={f.clip ?? 'drink'} ratio={16 / 9}>
+                <LiveClip clip={f.clip ?? 'drink'} ratio={9 / 16}>
                   <View style={s2.capTop}><MediaChip title={clockTime(f.time)} icon="clock" /></View>
                 </LiveClip>
                 <Txt style={s2.capTitle}>{f.caption}</Txt>

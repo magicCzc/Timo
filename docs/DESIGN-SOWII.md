@@ -160,15 +160,26 @@ npm run check          # typecheck + selftest + design-guard，一条命令
 
 已接入 CI（`.github/workflows/ci.yml` 的 Design guard 步骤）：push / PR 时自动拦。
 
-## 8. 待补清单（4 / 5 完成，第 5 项规格已锁定待 EAS 落库）
+## 8. 待补清单（圆体已代码就绪；live 竖屏资产就位 4/5，sleep 待额度）
 
 - ✅ **角色抠图重做（真透明 + 无嘴）** —— 四态真透明抠图已入库（忠于琥珀棕大眼、统一无嘴）。
 - ✅ **角色生成契约入库** —— `assets/art/CHARACTER-CONTRACT.md` + `CHARACTER-REF.png`。
 - ✅ **`TimoCharacter` 接线到抠图** —— 角色不再套圆角方照片，改为真透明贴纸「站在纸上」。
 - ✅ **纸纹 / 布纹贴图** —— `paper-grain.png` / `kraft-grain.png` + `PaperScreen` 平铺（见 §2.2 / §3）。
-- 🔒 **圆体标题字** —— **规格已锁定**（§5：中文 ZCOOL KuaiLe + 拉丁 Baloo 2，落库路径与 `App.tsx`/`tokens.ts` 接线步骤全写明）。
-  剩余动作 = EAS 构建环境有网时把 `.ttf` 落进 `assets/fonts/` + 跑一次 `Font.loadAsync`；
-  **本机沙箱无网、且 `npm install` 不可用，故字体文件没法在这里下载**，但这不再阻塞——步骤与预览都已齐备。
+- ✅ **圆体标题字（代码已就绪 · 提交 `32103cc`）** —— 规格锁定（§5：中文 ZCOOL KuaiLe + 拉丁 Baloo 2）+ 接线已落：
+- ✅ **live 真·竖屏沉浸（A · 提交待定）** —— 5 段生活流从「横屏 contain」升级为「竖屏 cover 铺满」：
+  - 竖屏剧照 `assets/art/timo-scene-v-{wake,drink,sun,leaf,sleep}.jpg`（1024×1472，ratio 0.696）已入库；
+    由早期横屏场景图重生成，角色/光感严格对齐 `CHARACTER-CONTRACT.md` §3–§5（无嘴、无四肢、琥珀棕大眼）。
+  - 图生视频（VideoGen 图生图，继承源图竖屏比例）：`assets/videos/timo-live-{wake,drink,sun,leaf}.mp4` 已就位（1200×1724 / 0.696），
+    **sleep 因图生视频额度耗尽（HTTP 429 · code 14018）暂未生成**，`live.tsx` 已做优雅兜底：sleep 仅用竖屏剧照静态呈现（星夜静卧本就宜静），
+    待用户在 [用量页](https://www.codebuddy.cn/profile/usage) 购买加量包后，生成 sleep 竖屏视频覆盖 `timo-live-sleep.mp4` 并加入 `CLIP_VIDEO` 即点亮。
+  - `live.tsx`：`CLIP_POSTER` 改指竖屏图；全屏态（首页 live）由「模糊铺底 + contain」切回 `cover` 真铺满；`CLIP_VIDEO` 改为 `Partial`，缺失片段不挂 `VideoView`；
+    `screens-a.tsx` 今天生活流卡片 `ratio` 由 16/9 改为 9/16，避免竖屏素材被裁。
+  - 实测：VideoGen 图生视频**继承源图比例**（无比例参数），竖屏源图 → 竖屏视频，方案成立。
+  `src/fonts.ts`（惰性 `require('expo-font')` + 字体文件，缺失时放行走系统字、不阻塞启动）、
+  `App.tsx` 启动守卫（字体未就绪显示 BootScreen）、`tokens.FONT.display/hand` 点亮、`package.json` 加 `expo-font`。
+  剩余动作 = EAS 构建环境有网时把 `.ttf` 落进 `assets/fonts/`（文件名见 §5）；**代码无需再改，落库即点亮**。
+  **本机沙箱无网、且 `npm install` 不可用，故字体文件没法在这里下载**——这是用户侧一次性落库，不再阻塞开发。
 
 ---
 
