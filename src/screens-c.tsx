@@ -24,6 +24,12 @@ import { STORIES, storyOf, countdownTo, departLine, returnLine } from './story';
 import { TimoCharacter } from './art';
 import { stageLine, inviteCta } from './respond';
 import { dayISO, periodOf, type ClipKey, type Mood } from './model';
+import { hashSeed } from './model';
+
+/** 故事/好友/纪念品封面：按 id 哈希到 5 段 live 之一，让每个故事各有自己的图。
+ *  5 段：wake / drink / sun / leaf / sleep。 */
+const CLIPS: ClipKey[] = ['wake', 'drink', 'sun', 'leaf', 'sleep'];
+const clipFor = (id: string): ClipKey => CLIPS[hashSeed(id) % CLIPS.length];
 import {
   PaperScreen, PaperTopBar, Polaroid, NoteCard, DayDivider, ReplyRow, MineRow, PaperEmpty, PaperButton, Stamp,
   TimoSticker, Tape, DeskProps,
@@ -302,13 +308,14 @@ export function S22() {
   const waiting = trips().filter(t => t.state === 'back' && !t.claimed);
   const got = souvenirs();
 
-  /** 故事封面：大幅卡纸 + 斜胶带 + 一张"溢出"的苔米贴纸（sowii 的破框感） */
-  const Cover = ({ seed, mood = 'good', cap, sub, stickerMood = 'good', stickerLeft }: {
-    seed: string; mood?: Mood; cap: string; sub?: string; stickerMood?: Mood; stickerLeft?: boolean;
+  /** 故事封面：大幅卡纸 + 斜胶带 + 一张"溢出"的苔米贴纸（sowii 的破框感）
+   *  走 clip：让 3 个故事各自落到不同 live 段（不再是 dusk 同款） */
+  const Cover = ({ seed, mood = 'good', cap, sub, stickerMood = 'good', stickerLeft, clip }: {
+    seed: string; mood?: Mood; cap: string; sub?: string; stickerMood?: Mood; stickerLeft?: boolean; clip?: ClipKey;
   }) => (
     <View style={s22.cover}>
       <Tape rotate={-4} width={78} top={-9} left={30} />
-      <Polaroid seed={seed} mood={mood} h={214} caption={cap} tape={false} />
+      <Polaroid seed={seed} mood={mood} clip={clip} h={214} w={120} caption={cap} tape={false} />
       {sub ? <Text style={s22.coverSub}>{sub}</Text> : null}
       <TimoSticker
         mood={stickerMood} size={72} rotate={stickerLeft ? -9 : 9}
@@ -336,7 +343,7 @@ export function S22() {
 
         {trip ? (
           <View style={s22.block}>
-            <Cover seed={storyOf(trip.storyId).coverSeed} mood="flat" cap="它出门了" stickerMood="low" stickerLeft />
+            <Cover seed={storyOf(trip.storyId).coverSeed} clip={clipFor(trip.storyId)} mood="flat" cap="它出门了" stickerMood="low" stickerLeft />
             <Text style={s22.line}>{storyOf(trip.storyId).name} · {countdownTo(trip.returnAt)}回来</Text>
             <Text style={PAPER_TYPE.hand}>{departLine(trip.id)}</Text>
             <NoteCard text="它不在的这段时间，生活流会安静下来。回来那天会带回一件东西。" />
@@ -345,7 +352,7 @@ export function S22() {
 
         {waiting.map(t => (
           <View key={t.id} style={s22.block}>
-            <Cover seed={storyOf(t.storyId).coverSeed} mood="great" cap="它回来了" />
+            <Cover seed={storyOf(t.storyId).coverSeed} clip={clipFor(t.storyId)} mood="great" cap="它回来了" />
             <Text style={s22.line}>{returnLine(t.id)}</Text>
             <PaperButton title={`收下「${t.souvenir}」`} icon="gift" onPress={() => claimSouvenir(t.id)} />
           </View>
@@ -354,7 +361,7 @@ export function S22() {
         <DayDivider label="开启一段故事" />
         {STORIES.map(st => (
           <View key={st.id} style={s22.block}>
-            <Cover seed={st.coverSeed} mood="good" cap={st.name} sub={st.subtitle} />
+            <Cover seed={st.coverSeed} clip={clipFor(st.id)} mood="good" cap={st.name} sub={st.subtitle} />
             <PaperButton
               title={trip ? '它还在路上' : `开启 · ${st.days} 天后回来`}
               icon="map"

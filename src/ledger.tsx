@@ -101,17 +101,21 @@ export function TimoSticker({ mood = 'good', size = 120, rotate = 0, style }: {
 }
 
 /* ---------------- 拍立得 / 压花相纸 ----------------
-   优先级：uri > clip（与 S01 同源竖屏图）> seed+mood（5 张环境图哈希） */
+   优先级：uri > clip（与 S01 同源竖屏图）> seed+mood（5 张环境图哈希）
+   ratio：图框宽/高比。clip 走竖屏 9/16，momentArt 走 16/9，正方形用 1。
+   图永远 cover 填满，不会留白。 */
 export function Polaroid({
-  uri, seed, mood = 'good', h = 168, caption, onPress, tape = true, clip,
+  uri, seed, mood = 'good', h = 168, w, caption, onPress, tape = true, clip, ratio = 1,
 }: {
-  uri?: string | null; seed?: string; mood?: Mood; h?: number; caption?: string; onPress?: () => void; tape?: boolean;
-  clip?: ClipKey;
+  uri?: string | null; seed?: string; mood?: Mood; h?: number; w?: number; caption?: string; onPress?: () => void; tape?: boolean;
+  clip?: ClipKey; ratio?: number;
 }) {
+  // 没传 w 时按 ratio 算；h 仍是图框"高"，w = h * ratio。
+  const frameW = w ?? Math.round(h * ratio);
   const body = (
     <View style={styles.polaroid}>
       {tape ? <Tape rotate={-4} left={22} /> : null}
-      <View style={[styles.photo, { width: h, height: h }]}>
+      <View style={[styles.photo, { width: frameW, height: h }]}>
         {uri ? (
           <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         ) : clip ? (

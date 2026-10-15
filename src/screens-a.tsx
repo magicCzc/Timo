@@ -27,7 +27,7 @@ import {
   type ScheduledClip,
   type MemoCell,
 } from './data';
-import { countdown, moodWhisper, periodOf, dayISO } from './model';
+import { countdown, moodWhisper, periodOf, dayISO, hashSeed, type ClipKey } from './model';
 import { inviteCta } from './respond';
 import { countdownTo } from './story';
 import { TimoScene } from './art';
@@ -458,7 +458,7 @@ export function S04() {
           <>
             {big ? (
               <View>
-                <Polaroid uri={big.thumbUrl} clip={big.clip} seed={big.id} mood={big.mood} h={260} caption={big.caption} />
+                <Polaroid uri={big.thumbUrl} clip={big.clip} seed={big.id} mood={big.mood} h={260} w={150} caption={big.caption} />
                 <View style={s4.bigRow}>
                   <PaperButton title="把这段送出去" icon="share" onPress={() => shareNow({ t: activeCharacter().name, m: big.caption, c: clockTime(big.time) + ' · ' + big.place, s: periodOf(), k: 'memory', v: big.thumbUrl ?? undefined })} />
                   <PaperButton title="收起来" tone="paper" onPress={() => setBig(null)} />
@@ -687,13 +687,13 @@ export function S09() {
     <PaperScreen>
       <PaperTopBar title="好友来访" onBack={nav.back} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 24, gap: 12, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
-        <Polaroid seed={'visit-' + v.id} mood="good" h={216} caption={v.visitorName + ' 来过'} />
+        <Polaroid seed={'visit-' + v.id} mood="good" clip={visitCoverClip(v.id)} h={216} w={120} caption={v.visitorName + ' 来过'} />
         <Text style={PAPER_TYPE.hand}>{relTime(v.at)} · 主人是 {v.ownerName}</Text>
         <Text style={PAPER_TYPE.body}>它俩在门口蹭了一会儿，然后一起滚下了山坡。</Text>
         <DayDivider label="那几个瞬间" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
           {v.moments.map((m, i) => (
-            <PhotoTile key={i} uri={m.thumbUrl} seed={v.id + '-' + i} h={132} caption={m.caption} />
+            <PhotoTile key={i} uri={m.thumbUrl} clip={momentClip(v.id, i)} seed={v.id + '-' + i} h={132} caption={m.caption} />
           ))}
         </ScrollView>
         <PaperButton title="去回访" icon="dice" onPress={() => nav.go(S.randomVisit)} />
@@ -702,6 +702,11 @@ export function S09() {
     </PaperScreen>
   );
 }
+
+/** 好友封面按 visit.id 哈希到 5 段 live 之一；每张 moment 按 (id,index) 各自分配 */
+const _CLIPS: ClipKey[] = ['wake', 'drink', 'sun', 'leaf', 'sleep'];
+const visitCoverClip = (id: string): ClipKey => _CLIPS[hashSeed(id) % _CLIPS.length];
+const momentClip = (id: string, i: number): ClipKey => _CLIPS[(hashSeed(id) + i + 1) % _CLIPS.length];
 
 const s3 = StyleSheet.create({
   goCam: { width: 34, height: 34, borderRadius: 17, backgroundColor: PAPER.mossWash, alignItems: 'center', justifyContent: 'center' },
