@@ -378,7 +378,7 @@ export function S03() {
           <Icon name="camera" size={19} color={PAPER.mossDeep} />
         </TouchableOpacity>
       )} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 14 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 24, gap: 14 }} showsVerticalScrollIndicator={false}>
         <Text style={PAPER_TYPE.caption}>主入口是「召唤出镜」——用相机把它请进你的画面。这里是从相册选图的老办法。</Text>
 
         {photo ? (
@@ -436,7 +436,7 @@ export function S04() {
         ))}
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 12 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 24, gap: 12, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
         {tab === 'visit' ? (
           DB.visits.length ? (
             DB.visits.map(v => (
@@ -458,7 +458,7 @@ export function S04() {
           <>
             {big ? (
               <View>
-                <Polaroid uri={big.thumbUrl} seed={big.id} mood={big.mood} h={260} caption={big.caption} />
+                <Polaroid uri={big.thumbUrl} clip={big.clip} seed={big.id} mood={big.mood} h={260} caption={big.caption} />
                 <View style={s4.bigRow}>
                   <PaperButton title="把这段送出去" icon="share" onPress={() => shareNow({ t: activeCharacter().name, m: big.caption, c: clockTime(big.time) + ' · ' + big.place, s: periodOf(), k: 'memory', v: big.thumbUrl ?? undefined })} />
                   <PaperButton title="收起来" tone="paper" onPress={() => setBig(null)} />
@@ -479,7 +479,7 @@ export function S04() {
                 <View style={s4.grid}>
                   {grp.items.map((c, i) => (
                     <View key={c.id} style={[s4.cell, { transform: [{ rotate: `${TILT4[i % TILT4.length]}deg` }] }]}>
-                      <PhotoTile uri={c.thumbUrl} seed={c.id} mood={c.mood} h={126}
+                      <PhotoTile uri={c.thumbUrl} clip={c.clip} seed={c.id} mood={c.mood} h={126}
                         caption={c.caption} onPress={() => setBig(c)} />
                     </View>
                   ))}
@@ -505,7 +505,7 @@ export function S05() {
   return (
     <PaperScreen>
       <PaperTopBar title="潮玩系列" onBack={nav.back} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 14 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 24, gap: 14, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
         {DB.series.map(s => {
           const owned = isOwned(s);
           return (
@@ -557,7 +557,7 @@ export function S06() {
   return (
     <PaperScreen>
       <PaperTopBar title="我的苔米" />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 16 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 24, gap: 16, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
         <View style={s6.hero}>
           <Tape rotate={-5} width={72} top={0} left={46} />
           <TimoSticker mood={mood} size={198} rotate={-2} />
@@ -608,7 +608,7 @@ export function S07() {
   return (
     <PaperScreen>
       <PaperTopBar onBack={nav.back} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 14 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 24, gap: 14, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
         <View style={s7.pick}>
           <Tape rotate={-5} width={66} top={-2} left={62} />
           <TimoSticker mood="flat" size={180} rotate={-2} />
@@ -649,7 +649,7 @@ export function S08() {
   return (
     <PaperScreen>
       <PaperTopBar title="通知" onBack={nav.back} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 10 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 24, gap: 10, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
         <NoteCard text={
           trip
             ? `苔米出门了 · ${countdownTo(trip.returnAt)}回来。回来的那天，它会带回一件东西。`
@@ -686,7 +686,7 @@ export function S09() {
   return (
     <PaperScreen>
       <PaperTopBar title="好友来访" onBack={nav.back} />
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 12 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 24, gap: 12, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
         <Polaroid seed={'visit-' + v.id} mood="good" h={216} caption={v.visitorName + ' 来过'} />
         <Text style={PAPER_TYPE.hand}>{relTime(v.at)} · 主人是 {v.ownerName}</Text>
         <Text style={PAPER_TYPE.body}>它俩在门口蹭了一会儿，然后一起滚下了山坡。</Text>

@@ -10,6 +10,8 @@ import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, ViewStyle, StyleProp, Dimensions } from 'react-native';
 import { PAPER, PAPER_R, PAPER_SHADOW, PAPER_TYPE } from './tokens';
 import { Icon } from './ui';
+import { CLIP_POSTER } from './live';
+import type { ClipKey } from './data';
 import { TimoCharacter, MomentArt, MOOD_CUT } from './art';
 import type { Mood } from './model';
 
@@ -98,11 +100,13 @@ export function TimoSticker({ mood = 'good', size = 120, rotate = 0, style }: {
   );
 }
 
-/* ---------------- 拍立得 / 压花相纸 ---------------- */
+/* ---------------- 拍立得 / 压花相纸 ----------------
+   优先级：uri > clip（与 S01 同源竖屏图）> seed+mood（5 张环境图哈希） */
 export function Polaroid({
-  uri, seed, mood = 'good', h = 168, caption, onPress, tape = true,
+  uri, seed, mood = 'good', h = 168, caption, onPress, tape = true, clip,
 }: {
   uri?: string | null; seed?: string; mood?: Mood; h?: number; caption?: string; onPress?: () => void; tape?: boolean;
+  clip?: ClipKey;
 }) {
   const body = (
     <View style={styles.polaroid}>
@@ -110,6 +114,8 @@ export function Polaroid({
       <View style={[styles.photo, { width: h, height: h }]}>
         {uri ? (
           <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        ) : clip ? (
+          <Image source={CLIP_POSTER[clip]} style={StyleSheet.absoluteFill} resizeMode="cover" />
         ) : (
           <MomentArt seed={seed ?? 'polaroid'} mood={mood} w="100%" h={h} />
         )}
@@ -292,15 +298,24 @@ export function DeskProps({ rotate = -7, rulerWidth = 168, style }: {
   );
 }
 
-/* ---------------- 相纸网格单元 ---------------- */
+/* ---------------- 相纸网格单元 ----------------
+   三档图源（按优先级）：
+   1. uri（用户上传图） — 共创走这条
+   2. clip（来自 S01 真实 live 段）— 记忆盒/共创列表用，与首页视频同源，每段不同
+   3. seed + mood → MomentArt（哈希到 5 张环境图之一；fallback 用） */
 export function PhotoTile({
-  uri, seed, mood = 'good', h = 120, caption, onPress,
-}: { uri?: string | null; seed?: string; mood?: Mood; h?: number; caption?: string; onPress?: () => void }) {
+  uri, seed, mood = 'good', h = 120, caption, onPress, clip,
+}: {
+  uri?: string | null; seed?: string; mood?: Mood; h?: number; caption?: string; onPress?: () => void;
+  clip?: ClipKey;
+}) {
   const body = (
     <View style={tile.wrap}>
       <View style={[tile.photo, { height: h }]}>
         {uri ? (
           <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        ) : clip ? (
+          <Image source={CLIP_POSTER[clip]} style={StyleSheet.absoluteFill} resizeMode="cover" />
         ) : (
           <MomentArt seed={seed ?? 'tile'} mood={mood} w="100%" h={h} />
         )}

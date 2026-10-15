@@ -24,7 +24,7 @@ import {
 } from './ledger';
 
 const Page = ({ children }: { children: React.ReactNode }) => (
-  <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 12 }} showsVerticalScrollIndicator={false}>
+  <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 24, gap: 12, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
     {children}
   </ScrollView>
 );
@@ -196,7 +196,7 @@ export function S15() {
   const nav = useNav();
   return (
     <PaperScreen>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, paddingBottom: 40, gap: 14, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 24, paddingBottom: 24, gap: 14, flexGrow: 0, alignItems: 'center' }} showsVerticalScrollIndicator={false}>
         <View style={{ alignItems: 'center', gap: 6, paddingTop: 6 }}>
           <Tape rotate={-5} width={70} top={-2} left={54} />
           <TimoSticker mood="flat" size={198} rotate={-2} />

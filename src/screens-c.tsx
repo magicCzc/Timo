@@ -73,7 +73,7 @@ export function S20() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40, gap: 4 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 24, gap: 4, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
         {list.length === 0 ? (
           <PaperEmpty
             title="还没有和苔米的往来"
