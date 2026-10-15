@@ -1,6 +1,6 @@
 // 苔米 Timo · 屏 00–09
 import React, { useState, useEffect, useRef } from 'react';
-import { View, ScrollView, FlatList, TouchableOpacity, StyleSheet, Text, TextInput } from 'react-native';
+import { View, ScrollView, FlatList, TouchableOpacity, StyleSheet, Text, TextInput, Image, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { C, R, SP, ATMOS, type Period } from './tokens';
 import { useNav } from './nav';
@@ -181,24 +181,30 @@ export function S01() {
           )}
         />
       ) : (
-        // 出门 + 无任何历史：全屏铺底 LiveClip（竖屏 9:16 clip 走 cover 真正填满）。
-        // 选 sun 段：正午窗台陶杯 = 出门前最后一帧静态画面，候场用。
+        // 出门 + 无任何历史：全屏铺底"在路上"专属海报（竖屏 9:16 cover 真正填满）。
+        // 不走 LiveClip 体系（"away" 段独立于 5 段 live 段；候场海报，非播放视频）。
         <View style={StyleSheet.absoluteFill}>
-          <LiveClip clip="sun" fill autoplay={false} />
+          <Image source={require('../assets/art/timo-scene-v-away.jpg')} style={StyleSheet.absoluteFill} resizeMode="cover" />
         </View>
       )}
 
-      {/* 顶部浮层：问候只在「现在」这一页出现 */}
-      <View style={s1.top} pointerEvents="box-none">
-        <View pointerEvents="none">
+      {/* 顶部浮层：问候只在「现在」这一页出现。
+          web 模式兜底：pointerEvents="box-none" 在 RN web 不生效，
+          且子 View 缺 flexDirection 在 web 下会被横排——显式 column 钉住。
+          出门时问候改为"它今天出门了"，避免和"日安"语义冲突。 */}
+      <View style={[s1.top, Platform.OS === 'web' ? null : { pointerEvents: 'box-none' as any }]}>
+        <View style={{ flexDirection: 'column' }} pointerEvents="none">
           <Txt style={s1.dim}>相遇第 {c.bondDays} 天</Txt>
-          {idx === 0 ? <Txt style={s1.big}>{periodGreet(period)}</Txt> : null}
+          {idx === 0 ? (
+            <Txt style={s1.big}>{trip ? '它今天出门了' : periodGreet(period)}</Txt>
+          ) : null}
         </View>
         <FloatBtn icon="bell" onPress={() => nav.go('08')} />
       </View>
 
-      {/* 底部：今天还剩多少没发生。观察型产品的核心张力：它不等你，也不为你表演 */}
-      <View style={s1.bottom} pointerEvents="box-none">
+      {/* 底部：今天还剩多少没发生。观察型产品的核心张力：它不等你，也不为你表演。
+          web 模式兜底：pointerEvents="box-none" 在 RN web 不生效——native 才挂。 */}
+      <View style={[s1.bottom, Platform.OS === 'web' ? null : { pointerEvents: 'box-none' as any }]}>
         {idx === 0 && st === 'offline' ? <Txt style={s1.dim}>· 片段都在本机，不需要联网</Txt> : null}
         {idx === 0 && st === 'loading' ? <Txt style={s1.dim}>· 苔米正在安排今天…</Txt> : null}
         {idx === 0 && st === 'error' ? <Txt style={s1.dim}>· 这一帧没能生成，先沿用之前的</Txt> : null}
