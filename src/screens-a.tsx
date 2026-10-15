@@ -405,7 +405,7 @@ export function S03() {
           <View>
             <DayDivider label="最近的共创" />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-              {co.map(f => <PhotoTile key={f.id} uri={f.thumbUrl} seed={f.id} ratio={9 / 16} caption={f.caption} />)}
+              {co.map(f => <PhotoTile key={f.id} uri={f.thumbUrl} seed={f.id} ratio={4 / 3} caption={f.caption} />)}
             </ScrollView>
           </View>
         ) : null}
@@ -458,7 +458,7 @@ export function S04() {
           <>
             {big ? (
               <View>
-                <Polaroid uri={big.thumbUrl} clip={big.clip} seed={big.id} mood={big.mood} h={260} ratio={9 / 16} caption={big.caption} />
+                <Polaroid uri={big.thumbUrl} clip={big.clip} seed={big.id} mood={big.mood} h={260} ratio={4 / 3} caption={big.caption} />
                 <View style={s4.bigRow}>
                   <PaperButton title="把这段送出去" icon="share" onPress={() => shareNow({ t: activeCharacter().name, m: big.caption, c: clockTime(big.time) + ' · ' + big.place, s: periodOf(), k: 'memory', v: big.thumbUrl ?? undefined })} />
                   <PaperButton title="收起来" tone="paper" onPress={() => setBig(null)} />
@@ -479,7 +479,7 @@ export function S04() {
                 <View style={s4.grid}>
                   {grp.items.map((c, i) => (
                     <View key={c.id} style={[s4.cell, { transform: [{ rotate: `${TILT4[i % TILT4.length]}deg` }] }]}>
-                      <PhotoTile uri={c.thumbUrl} clip={c.clip} seed={c.id} mood={c.mood} ratio={9 / 16}
+                      <PhotoTile uri={c.thumbUrl} clip={c.clip} seed={c.id} mood={c.mood} ratio={4 / 3}
                         caption={c.caption} onPress={() => setBig(c)} />
                     </View>
                   ))}
@@ -687,13 +687,13 @@ export function S09() {
     <PaperScreen>
       <PaperTopBar title="好友来访" onBack={nav.back} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 24, gap: 12, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
-        <Polaroid seed={'visit-' + v.id} mood="good" clip={visitCoverClip(v.id)} h={216} w={120} caption={v.visitorName + ' 来过'} />
+        <Polaroid seed={'visit-' + v.id} mood="good" clip={visitCoverClip(v.id)} h={216} w={288} caption={v.visitorName + ' 来过'} />
         <Text style={PAPER_TYPE.hand}>{relTime(v.at)} · 主人是 {v.ownerName}</Text>
         <Text style={PAPER_TYPE.body}>它俩在门口蹭了一会儿，然后一起滚下了山坡。</Text>
         <DayDivider label="那几个瞬间" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
           {v.moments.map((m, i) => (
-            <PhotoTile key={i} uri={m.thumbUrl} clip={momentClip(v.id, i)} seed={v.id + '-' + i} ratio={9 / 16} caption={m.caption} />
+            <PhotoTile key={i} uri={m.thumbUrl} clip={momentClip(v.id, i)} seed={v.id + '-' + i} ratio={4 / 3} caption={m.caption} />
           ))}
         </ScrollView>
         <PaperButton title="去回访" icon="dice" onPress={() => nav.go(S.randomVisit)} />
@@ -724,7 +724,7 @@ const s4 = StyleSheet.create({
   tabTxt: { ...PAPER_TYPE.caption, color: PAPER.ink2 },
   tabTxtOn: { color: PAPER.btnInk, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  cell: { width: '32%' },
+  cell: { width: '48%' },
   bigRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
 });
 

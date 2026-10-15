@@ -315,7 +315,7 @@ export function S22() {
   }) => (
     <View style={s22.cover}>
       <Tape rotate={-4} width={78} top={-9} left={30} />
-      <Polaroid seed={seed} mood={mood} clip={clip} h={214} w={120} caption={cap} tape={false} />
+      <Polaroid seed={seed} mood={mood} clip={clip} h={214} w={286} caption={cap} tape={false} />
       {sub ? <Text style={s22.coverSub}>{sub}</Text> : null}
       <TimoSticker
         mood={stickerMood} size={72} rotate={stickerLeft ? -9 : 9}
