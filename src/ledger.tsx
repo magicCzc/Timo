@@ -241,9 +241,9 @@ export function PaperTopBar({
         <TouchableOpacity onPress={onBack} style={top.back} activeOpacity={0.8}>
           <Icon name="back" size={20} color={PAPER.ink} />
         </TouchableOpacity>
-      ) : <View style={{ width: 34 }} />}
-      <Text style={top.title}>{title ?? ''}</Text>
-      {right ?? <View style={{ width: 34 }} />}
+      ) : null}
+      <Text style={top.title} numberOfLines={1}>{title ?? ''}</Text>
+      {right}
     </View>
   );
 }
@@ -361,12 +361,15 @@ export function PaperEmpty({ title, sub, icon = 'leaf', mood = 'flat', action }:
 
 const top = StyleSheet.create({
   bar: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: 18, paddingTop: 14, paddingBottom: 10,
-    borderBottomWidth: 1, borderBottomColor: PAPER.hairline,
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    paddingHorizontal: 18, paddingTop: 16, paddingBottom: 12,
   },
-  back: { width: 34, height: 34, borderRadius: 17, backgroundColor: PAPER.sunken, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, ...PAPER_TYPE.title, fontSize: 17, textAlign: 'center' },
+  back: {
+    width: 38, height: 38, borderRadius: 19, backgroundColor: PAPER.card,
+    borderWidth: 1, borderColor: PAPER.edge, alignItems: 'center', justifyContent: 'center',
+    ...PAPER_SHADOW.flat,
+  },
+  title: { flex: 1, ...PAPER_TYPE.title, fontSize: 22, fontWeight: '700', color: PAPER.ink, textAlign: 'left' },
 });
 
 const row = StyleSheet.create({

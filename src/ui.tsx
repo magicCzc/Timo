@@ -4,7 +4,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet, ViewStyle, TextStyle, StyleProp, ActivityIndicator, Animated } from 'react-native';
 import Svg, { Path, Circle, Rect } from 'react-native-svg';
 import { C, R, SP, SHADOW, TYPE, GLASS, MOTION } from './tokens';
-import { band, type Mood } from './data';
+import { type Mood } from './data';
 
 /* ---------------- 尺寸联合（React Native DimensionValue 的子集） ---------------- */
 type W = number | `${number}%` | 'auto';
@@ -71,36 +71,8 @@ export function Txt({ children, style, numberOfLines }: { children: React.ReactN
   return <Text style={[{ color: C.textPrimary }, style]} numberOfLines={numberOfLines}>{children}</Text>;
 }
 
-export function Row({ children, style, gap = SP.m }: { children: React.ReactNode; style?: ViewStyle; gap?: number }) {
-  return <View style={[{ flexDirection: 'row', alignItems: 'center', gap }, style]}>{children}</View>;
-}
-
 export function Spread({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
   return <View style={[{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: SP.m }, style]}>{children}</View>;
-}
-
-/* ---------------- 卡片 ---------------- */
-export function Card({ children, style, lg, tight }: { children: React.ReactNode; style?: ViewStyle; lg?: boolean; tight?: boolean }) {
-  return (
-    <View style={[styles.card, lg && { borderRadius: R.cardLg, padding: SP.xxl }, tight && { padding: SP.l, gap: SP.s }, style]}>
-      {children}
-    </View>
-  );
-}
-
-/* ---------------- 占位插画块 / 真实图片 ---------------- */
-export function Thumb({ w, h, r = R.thumb, label = 'IMAGE PLACEHOLDER', icon, uri }: { w?: W; h: number; r?: number; label?: string; icon?: string; uri?: string | null }) {
-  return (
-    <View style={[styles.thumb, { width: w ?? '100%', height: h, borderRadius: r }]}>
-      {uri ? (
-        <Image source={{ uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-      ) : icon ? (
-        <Icon name={icon} size={26} color={C.brandDeep} />
-      ) : (
-        <Txt style={[TYPE.micro, { color: C.textTertiary, fontWeight: '600' }]}>{label}</Txt>
-      )}
-    </View>
-  );
 }
 
 /* ---------------- 按钮 ---------------- */
@@ -110,99 +82,6 @@ export function Btn({ title, onPress, icon, style, ghost, disabled }: { title: s
       style={[ghost ? styles.btnGhost : styles.btn, style, disabled && { opacity: 0.5 }]}>
       {icon ? <Icon name={icon} size={ghost ? 15 : 18} color={ghost ? C.textPrimary : C.white} /> : null}
       <Txt style={[ghost ? { fontSize: 13, fontWeight: '600' } : { fontSize: 16, fontWeight: '700', color: C.white }]}>{title}</Txt>
-    </TouchableOpacity>
-  );
-}
-
-export function Chip({ title, active, onPress }: { title: string; active?: boolean; onPress?: () => void }) {
-  return (
-    <TouchableOpacity onPress={onPress} style={[styles.chip, active && { backgroundColor: C.brandDeep, borderColor: C.brandDeep }]}>
-      <Txt style={[TYPE.caption, { fontWeight: '600', color: active ? C.white : C.textSecondary }]}>{title}</Txt>
-    </TouchableOpacity>
-  );
-}
-
-export function Badge({ title, tone = 'green', icon }: { title: string; tone?: 'green' | 'warn' | 'new'; icon?: string }) {
-  const bg = tone === 'new' ? C.accentOrange : tone === 'warn' ? C.accentYellow : C.tileGreen;
-  const fg = tone === 'new' ? '#FFF8F0' : tone === 'warn' ? '#6B4E12' : '#B7CDA0';
-  return (
-    <View style={[styles.badge, { backgroundColor: bg }]}>
-      {icon ? <Icon name={icon} size={13} color={fg} /> : null}
-      <Txt style={[TYPE.micro, { fontWeight: '600', color: fg }]}>{title}</Txt>
-    </View>
-  );
-}
-
-export function Capsule({ title, icon }: { title: string; icon?: string }) {
-  return (
-    <View style={styles.capsule}>
-      {icon ? <Icon name={icon} size={12} color="#fff" /> : null}
-      <Txt style={[TYPE.caption, { color: '#fff', fontWeight: '600' }]}>{title}</Txt>
-    </View>
-  );
-}
-
-export function Meter({ value, tone }: { value: number; tone?: 'low' | 'mid' | 'high' }) {
-  const color = tone === 'low' ? C.accentOrange : tone === 'mid' ? C.accentYellow : C.brand;
-  return (
-    <View style={styles.meterTrack}>
-      <View style={[styles.meterFill, { width: `${value}%`, backgroundColor: color }]} />
-    </View>
-  );
-}
-
-export function Stat({ k, v, meter }: { k: string; v: string; meter?: number }) {
-  return (
-    <View style={styles.stat}>
-      <Txt style={[TYPE.micro, { color: C.textTertiary, fontWeight: '600', letterSpacing: 0.5 }]}>{k}</Txt>
-      <Txt style={[TYPE.titleSm, meter === undefined && { fontSize: 13 }]}>{v}</Txt>
-      {meter !== undefined ? <Meter value={meter} tone={band(meter).k as any} /> : null}
-    </View>
-  );
-}
-
-export function Notice({ text, icon = 'alert' }: { text: string; icon?: string }) {
-  return (
-    <View style={styles.notice}>
-      <Icon name={icon} size={14} color="#8A4F1E" />
-      <Txt style={[TYPE.micro, { color: '#8A4F1E', fontWeight: '600', flex: 1 }]}>{text}</Txt>
-    </View>
-  );
-}
-
-export function EmptyState({ title, sub, icon = 'leaf' }: { title: string; sub: string; icon?: string }) {
-  return (
-    <View style={styles.empty}>
-      <View style={styles.emptyIcon}><Icon name={icon} size={40} color={C.brand} /></View>
-      <Txt style={TYPE.title}>{title}</Txt>
-      <Txt style={[TYPE.caption, { color: C.textSecondary, textAlign: 'center' }]}>{sub}</Txt>
-    </View>
-  );
-}
-
-export function Skeleton({ w, h }: { w: W; h: number }) {
-  return <View style={{ width: w, height: h, borderRadius: R.thumb, backgroundColor: C.tileWarm }} />;
-}
-
-export function ListRow({ icon, title, sub, onPress, right }: { icon: string; title: string; sub?: string; onPress?: () => void; right?: React.ReactNode }) {
-  return (
-    <TouchableOpacity onPress={onPress} style={styles.listRow} disabled={!onPress}>
-      <View style={[styles.thumb, { width: 38, height: 38, borderRadius: 12, backgroundColor: C.tileGreen }]}>
-        <Icon name={icon} size={20} color={C.brand} />
-      </View>
-      <View style={{ flex: 1, marginLeft: SP.xxl }}>
-        <Txt style={TYPE.bodyBold}>{title}</Txt>
-        {sub ? <Txt style={[TYPE.micro, { color: C.textSecondary, marginTop: 2 }]}>{sub}</Txt> : null}
-      </View>
-      {right ?? <Icon name="chevron" size={18} color={C.textTertiary} />}
-    </TouchableOpacity>
-  );
-}
-
-export function Toggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
-  return (
-    <TouchableOpacity onPress={onToggle} style={[styles.toggle, on && { backgroundColor: C.brand }]}>
-      <View style={[styles.knob, on && { transform: [{ translateX: 18 }] }]} />
     </TouchableOpacity>
   );
 }
@@ -323,11 +202,6 @@ export function SectionLabel({ children, right }: { children: React.ReactNode; r
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: C.surfaceCard, borderRadius: R.card, padding: SP.xl,
-    gap: SP.m, ...SHADOW.card,
-  },
-  thumb: { backgroundColor: C.tileWarm, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   btn: {
     height: 54, borderRadius: 27, backgroundColor: C.brandBtn,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: SP.s,
@@ -338,33 +212,6 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: C.hairline, paddingHorizontal: SP.xl,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
   },
-  chip: {
-    height: 38, borderRadius: 19, paddingHorizontal: SP.xl,
-    backgroundColor: C.surfaceCard, borderWidth: 1, borderColor: C.hairline,
-    alignItems: 'center', justifyContent: 'center', flexDirection: 'row',
-  },
-  badge: { height: 26, paddingHorizontal: SP.l, borderRadius: R.badge, flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start' },
-  capsule: {
-    height: 28, paddingHorizontal: SP.l, borderRadius: R.pill,
-    backgroundColor: 'rgba(31,36,28,0.55)', flexDirection: 'row', alignItems: 'center', gap: 6,
-  },
-  meterTrack: { width: '100%', height: 6, borderRadius: 3, backgroundColor: C.tileGreen, overflow: 'hidden' },
-  meterFill: { height: '100%', borderRadius: 3 },
-  stat: { flex: 1, backgroundColor: C.bgApp, borderRadius: R.thumb, padding: SP.l, alignItems: 'center', gap: 3 },
-  notice: {
-    flexDirection: 'row', alignItems: 'center', gap: SP.s,
-    backgroundColor: 'rgba(224,139,79,0.12)', borderWidth: 1, borderColor: 'rgba(224,139,79,0.3)',
-    borderRadius: R.badge, paddingVertical: 8, paddingHorizontal: SP.l,
-  },
-  empty: { alignItems: 'center', gap: SP.l, paddingVertical: SP.huge, paddingHorizontal: SP.block },
-  emptyIcon: { width: 96, height: 96, borderRadius: 48, backgroundColor: C.tileGreen, alignItems: 'center', justifyContent: 'center' },
-  listRow: {
-    backgroundColor: C.surfaceCard, borderRadius: R.thumb, padding: SP.l,
-    flexDirection: 'row', alignItems: 'center', marginBottom: SP.s,
-    ...SHADOW.card,
-  },
-  toggle: { width: 44, height: 26, borderRadius: 13, backgroundColor: C.hairline, padding: 3, justifyContent: 'center' },
-  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#fff' },
   glass: { backgroundColor: GLASS.surface, borderWidth: 1, borderColor: GLASS.border, ...SHADOW.float },
   floatBtn: { backgroundColor: GLASS.surface, borderWidth: 1, borderColor: GLASS.border, alignItems: 'center', justifyContent: 'center', ...SHADOW.float },
   converse: {
