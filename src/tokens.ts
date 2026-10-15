@@ -146,6 +146,12 @@ export const PAPER = {
   dashline: 'rgba(59,53,43,0.22)',  // 虚线裁切线
   onPaper: '#3B352B',
   white: '#FFFFFF',
+
+  // 桌面文具（故事页平铺道具：尺子 / 铅笔）。纯装饰、不参与交互
+  ruler: '#E9DCBB',
+  rulerTick: 'rgba(59,53,43,0.32)',
+  pencil: '#F0C85A',
+  pencilWood: '#D9B98A',
 };
 
 /* 材质（对标 sowii 内容页的纸纹 / 布纹底）

@@ -13,7 +13,7 @@ import {
   Animated, PanResponder, Dimensions, Image,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { C, PAPER, PAPER_TYPE } from './tokens';
+import { C, PAPER, PAPER_TYPE, PAPER_R } from './tokens';
 import { useNav } from './nav';
 import { Icon } from './ui';
 import {
@@ -23,9 +23,10 @@ import {
 import { STORIES, storyOf, countdownTo, departLine, returnLine } from './story';
 import { TimoCharacter } from './art';
 import { stageLine, inviteCta } from './respond';
-import { dayISO, periodOf, type ClipKey } from './model';
+import { dayISO, periodOf, type ClipKey, type Mood } from './model';
 import {
   PaperScreen, PaperTopBar, Polaroid, NoteCard, DayDivider, ReplyRow, MineRow, PaperEmpty, PaperButton, Stamp,
+  TimoSticker, Tape, DeskProps,
 } from './ledger';
 import { notifyNow } from './notifications';
 import { shareNow } from './share';
@@ -292,20 +293,50 @@ export function S21() {
   );
 }
 
-/* ============ 22 故事卡片（跨天钩子） ============ */
+/* ============ 22 故事卡片（跨天钩子） ============
+   对标 sowii 的「菇的故事」：整页牛皮纸 + 卡纸故事封面（海报式）+ 桌面文具平铺。
+   它不是"一列拍立得 + 按钮"，而是一张摊开的桌子——道具不参与交互，只负责气氛。 */
 export function S22() {
   const nav = useNav();
   const trip = activeTrip();
   const waiting = trips().filter(t => t.state === 'back' && !t.claimed);
   const got = souvenirs();
 
+  /** 故事封面：大幅卡纸 + 斜胶带 + 一张"溢出"的苔米贴纸（sowii 的破框感） */
+  const Cover = ({ seed, mood = 'good', cap, sub, stickerMood = 'good', stickerLeft }: {
+    seed: string; mood?: Mood; cap: string; sub?: string; stickerMood?: Mood; stickerLeft?: boolean;
+  }) => (
+    <View style={s22.cover}>
+      <Tape rotate={-4} width={78} top={-9} left={30} />
+      <Polaroid seed={seed} mood={mood} h={214} caption={cap} tape={false} />
+      {sub ? <Text style={s22.coverSub}>{sub}</Text> : null}
+      <TimoSticker
+        mood={stickerMood} size={72} rotate={stickerLeft ? -9 : 9}
+        style={stickerLeft
+          ? { position: 'absolute', left: -6, bottom: 4 }
+          : { position: 'absolute', right: -6, bottom: 4 }}
+      />
+    </View>
+  );
+
   return (
-    <PaperScreen>
+    <PaperScreen texture="kraft">
       <PaperTopBar title="故事" onBack={nav.back} />
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 40, gap: 14 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 44, gap: 16 }} showsVerticalScrollIndicator={false}>
+        {/* 桌面道具：斜放的尺子与铅笔。不参与交互，只说明"这是一张桌子"。 */}
+        <DeskProps rotate={-7} rulerWidth={196} style={{ alignSelf: 'flex-end' }} />
+
+        <View style={s22.head}>
+          <Text style={s22.kicker}>它的一段奇遇</Text>
+          <Text style={s22.big}>故事</Text>
+          <Text style={PAPER_TYPE.hand}>
+            每张故事卡，都是苔米的一次出门。开启后它第二天出发，回来会带回一件纪念品。
+          </Text>
+        </View>
+
         {trip ? (
           <View style={s22.block}>
-            <Polaroid seed={storyOf(trip.storyId).coverSeed} mood="flat" h={204} caption="它出门了" />
+            <Cover seed={storyOf(trip.storyId).coverSeed} mood="flat" cap="它出门了" stickerMood="low" stickerLeft />
             <Text style={s22.line}>{storyOf(trip.storyId).name} · {countdownTo(trip.returnAt)}回来</Text>
             <Text style={PAPER_TYPE.hand}>{departLine(trip.id)}</Text>
             <NoteCard text="它不在的这段时间，生活流会安静下来。回来那天会带回一件东西。" />
@@ -314,7 +345,7 @@ export function S22() {
 
         {waiting.map(t => (
           <View key={t.id} style={s22.block}>
-            <Polaroid seed={storyOf(t.storyId).coverSeed} mood="great" h={216} caption="它回来了" />
+            <Cover seed={storyOf(t.storyId).coverSeed} mood="great" cap="它回来了" />
             <Text style={s22.line}>{returnLine(t.id)}</Text>
             <PaperButton title={`收下「${t.souvenir}」`} icon="gift" onPress={() => claimSouvenir(t.id)} />
           </View>
@@ -323,8 +354,7 @@ export function S22() {
         <DayDivider label="开启一段故事" />
         {STORIES.map(st => (
           <View key={st.id} style={s22.block}>
-            <Polaroid seed={st.coverSeed} mood="good" h={160} caption={st.name} />
-            <Text style={PAPER_TYPE.hand}>{st.subtitle}</Text>
+            <Cover seed={st.coverSeed} mood="good" cap={st.name} sub={st.subtitle} />
             <PaperButton
               title={trip ? '它还在路上' : `开启 · ${st.days} 天后回来`}
               icon="map"
@@ -373,6 +403,12 @@ const s22 = StyleSheet.create({
   block: { gap: 8 },
   line: { ...PAPER_TYPE.body, fontWeight: '600', color: PAPER.ink },
   stamps: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  // 摊开的桌面：大标题 + 大幅卡纸封面 + 溢出贴纸
+  head: { gap: 6, paddingBottom: 2 },
+  kicker: { fontSize: 11, fontWeight: '700', letterSpacing: 1.4, color: PAPER.mossDeep },
+  big: { ...PAPER_TYPE.display, fontSize: 30, lineHeight: 38 },
+  cover: { alignItems: 'center', gap: 8, paddingTop: 6 },
+  coverSub: { ...PAPER_TYPE.hand, textAlign: 'center' },
 });
 
 const s21 = StyleSheet.create({

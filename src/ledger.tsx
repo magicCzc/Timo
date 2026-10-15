@@ -266,6 +266,32 @@ export function PaperRow({
   );
 }
 
+/* ---------------- 桌面文具（故事页那种"平铺道具"） ----------------
+   sowii 的故事页会在牛皮纸上平铺尺子 / 铅笔 / 橡皮——这些道具**不参与交互**，
+   只负责告诉你"这是一张摊开的桌面"。手账感很大一部分来自这类"无用的装饰"，
+   而我们之前的内容页一个都没有，所以读起来像功能列表。 */
+export function DeskProps({ rotate = -7, rulerWidth = 168, style }: {
+  rotate?: number; rulerWidth?: number; style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View pointerEvents="none" style={[{ transform: [{ rotate: `${rotate}deg` }] }, style]}>
+      {/* 尺子：一条带刻度的木色长条 */}
+      <View style={[prop.ruler, { width: rulerWidth }]}>
+        <View style={prop.ticks}>
+          {Array.from({ length: 13 }).map((_, i) => (
+            <View key={i} style={[prop.tick, { height: i % 5 === 0 ? 7 : 4 }]} />
+          ))}
+        </View>
+      </View>
+      {/* 铅笔：黄杆 + 木色笔尖 */}
+      <View style={prop.pencilRow}>
+        <View style={prop.pencilBody} />
+        <View style={prop.pencilTip} />
+      </View>
+    </View>
+  );
+}
+
 /* ---------------- 相纸网格单元 ---------------- */
 export function PhotoTile({
   uri, seed, mood = 'good', h = 120, caption, onPress,
@@ -361,6 +387,23 @@ const tg = StyleSheet.create({
   wrapOn: { backgroundColor: PAPER.moss, borderColor: PAPER.mossDeep },
   knob: { width: 21, height: 21, borderRadius: 11, backgroundColor: PAPER.card },
   knobOn: { transform: [{ translateX: 19 }] },
+});
+
+/* 桌面文具（纯装饰，不参与交互） */
+const prop = StyleSheet.create({
+  ruler: {
+    height: 15, borderRadius: 3, backgroundColor: PAPER.ruler, borderWidth: 1,
+    borderColor: PAPER.edge, justifyContent: 'flex-end', paddingBottom: 1, overflow: 'hidden',
+  },
+  ticks: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingHorizontal: 5 },
+  tick: { width: 1, backgroundColor: PAPER.rulerTick },
+  pencilRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginLeft: 14 },
+  pencilBody: { width: 94, height: 9, borderRadius: 2, backgroundColor: PAPER.pencil, borderWidth: 1, borderColor: PAPER.hairline },
+  pencilTip: {
+    width: 0, height: 0, marginLeft: -1,
+    borderTopWidth: 5, borderBottomWidth: 5, borderLeftWidth: 12,
+    borderTopColor: 'transparent', borderBottomColor: 'transparent', borderLeftColor: PAPER.pencilWood,
+  },
 });
 
 const tile = StyleSheet.create({

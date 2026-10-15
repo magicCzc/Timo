@@ -255,7 +255,11 @@ export function S02() {
       <SceneTopBar title="苔米的一天" onBack={nav.back} />
       <ScrollView style={s2.scroll} contentContainerStyle={{ paddingHorizontal: SP.padX, paddingBottom: SP.block, gap: SP.l }} showsVerticalScrollIndicator={false}>
         <View style={{ gap: SP.m, paddingTop: SP.s }}>
-          <Txt style={s2.whisper}>{trip ? '它出门去经历自己的故事了，与你无关' : '它今天在自己世界里走了很远，与你无关'}</Txt>
+          {/* 角色在场：这一屏讲的是"它的一天"，就得先看见它 */}
+          <View style={s2.head}>
+            <TimoSticker mood="good" size={54} rotate={-4} />
+            <Txt style={[s2.whisper, { flex: 1 }]}>{trip ? '它出门去经历自己的故事了，与你无关' : '它今天在自己世界里走了很远，与你无关'}</Txt>
+          </View>
           {!trip && places.length ? (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: SP.s }}>
               <Pill title="全部" on={!place} onPress={() => setPlace(null)} />
@@ -296,6 +300,7 @@ export function S02() {
 const s2 = StyleSheet.create({
   scene: { flex: 1, overflow: 'hidden' },
   scroll: { flex: 1 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   whisper: { fontSize: 13, color: 'rgba(242,244,236,0.82)', textShadowColor: 'rgba(0,0,0,0.35)', textShadowRadius: 8, textShadowOffset: { width: 0, height: 1 } },
   pill: { paddingVertical: 8, paddingHorizontal: 16, borderRadius: R.pill, backgroundColor: 'rgba(26,32,22,0.5)', borderWidth: 1, borderColor: 'rgba(242,244,236,0.16)' },
   pillOn: { backgroundColor: 'rgba(156,190,121,0.30)', borderColor: 'rgba(156,190,121,0.55)' },
@@ -360,7 +365,12 @@ export function S03() {
         <Text style={PAPER_TYPE.caption}>主入口是「召唤出镜」——用相机把它请进你的画面。这里是从相册选图的老办法。</Text>
 
         {photo ? (
-          <Polaroid uri={photo} h={248} caption={phase === 'done' ? '它已经站进去了' : '它站在画面门口'} />
+          <View style={s3.shot}>
+            <Tape rotate={-5} width={74} top={-8} left={44} />
+            <Polaroid uri={photo} h={248} caption={phase === 'done' ? '它已经站进去了' : '它站在画面门口'} tape={false} />
+            {/* 共创的结果就是"它真的站在画面里"——贴纸压在照片角上 */}
+            <TimoSticker mood="good" size={80} rotate={8} style={{ position: 'absolute', right: 6, bottom: 48 }} />
+          </View>
         ) : (
           <PaperEmpty title="选一张照片" sub="你提供场景，它负责出现" icon="camera" />
         )}
@@ -395,6 +405,8 @@ export function S04() {
   const src: MemoCell[] = tab === 'visit' ? [] : cellsOf(tab);
 
   const switchTab = (k: 'kept' | 'cocreate' | 'visit') => { setTab(k); setBig(null); DB.runtime.memTab = k; commit(); };
+  /* 拼贴墙：每张相纸轻微歪一点，像被手贴上去的，而不是打印出来的表格 */
+  const TILT4 = [-1.8, 1.5, -1.2, 1.9, -1.5, 1.3];
 
   return (
     <PaperScreen>
@@ -437,9 +449,16 @@ export function S04() {
                 </View>
               </View>
             ) : null}
+            {/* 它在这儿：手账的页眉，不是一条空标题 */}
+            <View style={s4.masthead}>
+              <TimoSticker mood="good" size={60} rotate={-4} />
+              <Text style={s4.mastheadTxt}>
+                {tab === 'kept' ? '你点过小心心的那些，会一直留在这里' : '你和它一起造的那些，都在这儿'}
+              </Text>
+            </View>
             <View style={s4.grid}>
-              {src.map(c => (
-                <View key={c.id} style={s4.cell}>
+              {src.map((c, i) => (
+                <View key={c.id} style={[s4.cell, { transform: [{ rotate: `${TILT4[i % TILT4.length]}deg` }] }]}>
                   <PhotoTile uri={c.thumbUrl} seed={c.id} mood={c.mood} h={126}
                     caption={c.caption} onPress={() => setBig(c)} />
                 </View>
@@ -664,11 +683,14 @@ export function S09() {
 
 const s3 = StyleSheet.create({
   goCam: { width: 34, height: 34, borderRadius: 17, backgroundColor: PAPER.mossWash, alignItems: 'center', justifyContent: 'center' },
+  shot: { alignItems: 'center', paddingTop: 10 },
   say: { ...PAPER_TYPE.body, textAlign: 'center', color: PAPER.mossDeep },
   btnRow: { flexDirection: 'row', gap: 10 },
 });
 
 const s4 = StyleSheet.create({
+  masthead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 2 },
+  mastheadTxt: { ...PAPER_TYPE.hand, flex: 1 },
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 18, paddingTop: 12, paddingBottom: 6 },
   tab: { paddingVertical: 7, paddingHorizontal: 15, borderRadius: PAPER_R.pill, backgroundColor: PAPER.sunken, borderWidth: 1, borderColor: PAPER.edge },
   tabOn: { backgroundColor: PAPER.moss, borderColor: PAPER.mossDeep },
