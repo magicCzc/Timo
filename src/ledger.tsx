@@ -306,16 +306,17 @@ export function DeskProps({ rotate = -7, rulerWidth = 168, style }: {
    三档图源（按优先级）：
    1. uri（用户上传图） — 共创走这条
    2. clip（来自 S01 真实 live 段）— 记忆盒/共创列表用，与首页视频同源，每段不同
-   3. seed + mood → MomentArt（哈希到 5 张环境图之一；fallback 用） */
+   3. seed + mood → MomentArt（哈希到 5 张环境图之一；fallback 用）
+   ratio：图框宽/高比，clip 走 9/16 竖屏让竖图不再被裁成"光斑"。 */
 export function PhotoTile({
-  uri, seed, mood = 'good', h = 120, caption, onPress, clip,
+  uri, seed, mood = 'good', h = 120, caption, onPress, clip, ratio = 1,
 }: {
   uri?: string | null; seed?: string; mood?: Mood; h?: number; caption?: string; onPress?: () => void;
-  clip?: ClipKey;
+  clip?: ClipKey; ratio?: number;
 }) {
   const body = (
     <View style={tile.wrap}>
-      <View style={[tile.photo, { height: h }]}>
+      <View style={[tile.photo, { aspectRatio: ratio }]}>
         {uri ? (
           <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         ) : clip ? (
