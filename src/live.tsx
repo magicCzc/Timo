@@ -57,11 +57,17 @@ export function LiveClip({
   }, [autoplay, player]);
   return (
     <View style={fill ? StyleSheet.absoluteFill : { width: w, aspectRatio: ratio, borderRadius: R.cardLg, overflow: 'hidden', backgroundColor: C.tileGreen }}>
-      <Image source={CLIP_POSTER[clip]} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      {/* 全屏态（首页 live）：横屏素材在竖屏里若直接 cover 会被裁成中间一条（"只有一半"）。
+          改用「模糊背景铺底 + 等比 contain 视频」的影院式处理，保证整段都看得见，四周用模糊虚化托住。 */}
+      {fill ? (
+        <Image source={CLIP_POSTER[clip]} style={s.fillBack} blurRadius={28} resizeMode="cover" />
+      ) : (
+        <Image source={CLIP_POSTER[clip]} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      )}
       <VideoView
         player={player}
-        style={[StyleSheet.absoluteFill, { objectFit: 'cover' } as any]}
-        contentFit="cover"
+        style={[StyleSheet.absoluteFill, { objectFit: fill ? 'contain' : 'cover' } as any]}
+        contentFit={fill ? 'contain' : 'cover'}
         nativeControls={false}
       />
       {/* 压暗层：保证字幕可读 */}
@@ -82,6 +88,12 @@ export function MediaChip({ icon, title, style }: { icon?: string; title: string
 }
 
 const s = StyleSheet.create({
+  // 全屏态模糊铺底：放大一点避免模糊采样露边，web 用 CSS filter、native 用 blurRadius
+  fillBack: {
+    ...StyleSheet.absoluteFill,
+    transform: [{ scale: 1.18 }],
+    ...({ filter: 'blur(26px)' } as any),
+  },
   liveWrap: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
     backgroundColor: 'rgba(196,60,48,0.9)', borderRadius: R.pill,

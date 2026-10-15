@@ -73,7 +73,7 @@ export function S20() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40, gap: 4 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 40, gap: 4 }} showsVerticalScrollIndicator={false}>
         {list.length === 0 ? (
           <PaperEmpty
             title="还没有和苔米的往来"
@@ -322,7 +322,7 @@ export function S22() {
   return (
     <PaperScreen texture="kraft">
       <PaperTopBar title="故事" onBack={nav.back} />
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: 44, gap: 16 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 18, paddingBottom: 44, gap: 16 }} showsVerticalScrollIndicator={false}>
         {/* 桌面道具：斜放的尺子与铅笔。不参与交互，只说明"这是一张桌子"。 */}
         <DeskProps rotate={-7} rulerWidth={196} style={{ alignSelf: 'flex-end' }} />
 
@@ -367,7 +367,10 @@ export function S22() {
         <View>
           <DayDivider label={`纪念品 ${got.length}`} />
           <View style={s22.stamps}>
-            {got.map((g, i) => <Stamp key={i} title={g.name} got />)}
+            {got.map((g, i) => {
+              const d = new Date(g.at);
+              return <Stamp key={i} title={g.name} sub={`${d.getMonth() + 1} 月 ${d.getDate()} 日`} got />;
+            })}
             {Array.from({ length: Math.max(0, 6 - got.length) }).map((_, i) => (
               <Stamp key={'empty-' + i} title="还没拿到" />
             ))}

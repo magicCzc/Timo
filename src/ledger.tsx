@@ -107,7 +107,7 @@ export function Polaroid({
   const body = (
     <View style={styles.polaroid}>
       {tape ? <Tape rotate={-4} left={22} /> : null}
-      <View style={[styles.photo, { height: h }]}>
+      <View style={[styles.photo, { width: h, height: h }]}>
         {uri ? (
           <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         ) : (
@@ -325,13 +325,14 @@ export function PaperToggle({ on, onToggle }: { on: boolean; onToggle: () => voi
 
 /* ---------------- 纪念品徽章 ---------------- */
 /** 没有 onPress 时就是纯装饰：不套按压反馈，不做"看起来能点"的假交互 */
-export function Stamp({ title, got, onPress }: { title: string; got?: boolean; onPress?: () => void }) {
+export function Stamp({ title, got, sub, onPress }: { title: string; got?: boolean; sub?: string; onPress?: () => void }) {
   const body = (
     <View style={[styles.stamp, !got && styles.stampLocked]}>
       <View style={[styles.stampRing, !got && { borderColor: PAPER.edge }]}>
         <Icon name={got ? 'sparkle' : 'lock'} size={20} color={got ? PAPER.mossDeep : PAPER.ink3} />
       </View>
       <Text style={[styles.stampTxt, !got && { color: PAPER.ink3 }]} numberOfLines={1}>{title}</Text>
+      {sub ? <Text style={[styles.stampSub, !got && { color: PAPER.ink3 }]} numberOfLines={1}>{sub}</Text> : null}
     </View>
   );
   if (!onPress) return body;
@@ -466,6 +467,7 @@ const styles = StyleSheet.create({
     backgroundColor: PAPER.card, alignItems: 'center', justifyContent: 'center',
   },
   stampTxt: { ...PAPER_TYPE.micro, color: PAPER.ink2, textAlign: 'center' },
+  stampSub: { ...PAPER_TYPE.micro, marginTop: 2, textAlign: 'center' },
   empty: { alignItems: 'center', paddingVertical: 26, paddingHorizontal: 16 },
   emptyNote: {
     alignSelf: 'stretch', backgroundColor: PAPER.note, borderRadius: 12,

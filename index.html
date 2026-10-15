@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>苔米 Timo</title>
+    <!-- react-native-web 推荐的根重置：让 body / #root 撑满视口高度 -->
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+    </style>
+    <!-- 桌面宽屏：把按 390px 设计的 App 收成居中的"手机"列，
+         周围用品牌深色背景托住，避免内容被拉伸到整屏宽（文字巨大、视频裁切错位） -->
+    <style id="timo-desktop">
+      @media (min-width: 600px) {
+        body {
+          background: radial-gradient(1200px 820px at 50% -12%, #1B2417 0%, #0E131A 62%) fixed;
+        }
+        #root {
+          justify-content: center;
+          align-items: center;
+        }
+        #root > * {
+          width: 100%;
+          max-width: 440px;
+          height: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div id="root"></div>
+  </body>
+</html>
