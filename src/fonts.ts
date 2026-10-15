@@ -1,9 +1,16 @@
 // 圆体标题字加载（字体规格见 docs/DESIGN-SOWII.md §5）
 //
-// 本机沙箱无网、且无 expo-font，故全程惰性 require：
-//   · 不在本地 gate 触发"模块缺失"（require 返回 any，不解析模块是否存在）
-//   · 不破坏 EAS 构建——那里 expo-font 已随 package.json 安装、字体文件也已落库
-// 字体文件缺失（尚未落库）或模块不可用时，优雅回退系统字，App 仍可运行、启动不阻塞。
+// 重要（Metro 现实）：RN/Expo 的 `require('./x.ttf')` 是「静态解析」——
+// 打包期就必须存在该文件，否则 Web/Native Bundling 直接报
+// "Unable to resolve ... .ttf"（已踩坑：本机沙箱无网、assets/fonts 为空时必炸）。
+// 所以本设计依赖「assets/fonts/*.ttf 已落库」。
+//
+// 现状：本目录的 ZCOOLKuaiLe-Regular.ttf / Baloo2-Regular.ttf 是**占位字体**
+// （复制自本机系统字体 arial / calibri），仅为让 Metro 能解析、构建能跑通。
+// 中文会走系统 CJK 回退、英文用占位字体，标题暂时不是圆体。
+// 把从 Google Fonts 下载的**真·圆体**覆盖同名文件后，热重载即变圆体（零代码改动）。
+//
+// 字体加载失败（占位 / 损坏 / 缺字重）也绝不阻塞启动：放行走系统字。
 
 type FontModule = {
   useFonts: (
@@ -11,7 +18,7 @@ type FontModule = {
   ) => [loaded: boolean, error: Error | null] | [boolean];
 };
 
-// 惰性取模块：expo-font 未安装时 require 抛错被捕获，FE 为 null（放行走系统字）。
+// expo-font 未安装时 require 抛错被捕获，FE 为 null（放行走系统字）。
 const FE: FontModule | null = (() => {
   try {
     return require('expo-font') as FontModule;
@@ -20,8 +27,6 @@ const FE: FontModule | null = (() => {
   }
 })();
 
-// 字体族名（与 tokens.FONT 一致）。文件缺失时 require 在 EAS 构建期报"无法解析模块"，
-// 这是预期：把 assets/fonts/*.ttf 落库后构建自然通过（本机 gate 不跑 Metro，不受影响）。
 const fontSources = () => ({
   ZCOOLKuaiLe: require('../assets/fonts/ZCOOLKuaiLe-Regular.ttf'),
   Baloo2: require('../assets/fonts/Baloo2-Regular.ttf'),
@@ -29,13 +34,18 @@ const fontSources = () => ({
 
 /**
  * 加载圆体字体。返回是否已就绪（就绪前 App 显示 BootScreen）。
- * 任意前置条件不满足（无 expo-font / 无字体文件）都放行走系统字，绝不阻塞启动。
+ * 任意前置条件不满足（无 expo-font / 字体加载失败）都放行走系统字，绝不阻塞启动。
  */
 export function useTimoFonts(): boolean {
   if (!FE) return true;
   try {
     const res = FE.useFonts(fontSources() as any);
-    return Array.isArray(res) ? Boolean(res[0]) : true;
+    if (Array.isArray(res)) {
+      // res = [loaded, error]；加载出错（占位/损坏）也要放行，不能卡在 BootScreen
+      if (res[1]) return true;
+      return Boolean(res[0]);
+    }
+    return true;
   } catch {
     return true;
   }

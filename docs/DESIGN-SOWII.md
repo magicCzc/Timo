@@ -134,6 +134,31 @@ sowii 的标题（"小蘑菇秀秀""菇的故事"）是**圆润卡通 display �
 **本地预览**：`outputs/苔米-圆体字体预览.html` 用同族 Google Fonts 网络字体渲染，效果与真机一致，
 可在落库前定方向。
 
+### 5.1 Metro 静态解析现实（已踩坑）
+
+RN/Expo 的 `require('./x.ttf')` 是**静态解析**：打包期就必须存在该文件，否则 Web/Native
+Bundling 直接报 `Unable to resolve "../assets/fonts/X.ttf"`（不是运行时 try/catch 能兜住的）。
+所以「字体文件就位」是**构建硬依赖**，不是软降级。
+
+**当前落地（已提交 `32103cc` + 本次修复）：**
+- 加载逻辑收口在 `src/fonts.ts` 的 `useTimoFonts()`（`App.tsx` 调用，字体未就绪显示 BootScreen）。
+  内部 `FE.useFonts(...)` 出错（占位 / 损坏 / 缺字重）也**放行走系统字，不卡 BootScreen**。
+- `assets/fonts/` 下现有 `ZCOOLKuaiLe-Regular.ttf` / `Baloo2-Regular.ttf` 是**占位字体**
+  （复制自本机系统字体 arial / calibri），**仅为让 Metro 能解析、本地构建能跑通**。
+  占位期间中文走系统 CJK 回退、英文用占位字体，标题还不是圆体。
+- **拿到真字体后**：从 Google Fonts 下载 ZCOOL KuaiLe / Baloo 2 的 `.ttf`，**同名覆盖**
+  这两个文件 → 热重载即变圆体，**零代码改动**。
+
+### 5.2 仓库与字体资产（重要）
+
+- `assets/fonts/` 已在 `.gitignore` 中整体忽略：**避免误把系统占位字体（微软版权）提交进仓库**。
+- 真·圆体（OFL/SIL 开源可商用）拿到后，显式纳入供 EAS 构建使用：
+  ```bash
+  git add -f assets/fonts/ZCOOLKuaiLe-Regular.ttf assets/fonts/Baloo2-Regular.ttf
+  ```
+  （不 `-f` 会被 .gitignore 挡住；EAS 构建需要这两个文件在仓库里。）
+- 本机沙箱无网、且 `npm install` 不可用，故字体文件没法在这里下载——这是用户侧一次性落库。
+
 ## 6. 图标
 
 只用 `src/ui.tsx` 的 SVG 矢量节点。**禁 emoji、禁图标字体**（Ionicons/FontAwesome/…）。
@@ -166,8 +191,14 @@ npm run check          # typecheck + selftest + design-guard，一条命令
 - ✅ **角色生成契约入库** —— `assets/art/CHARACTER-CONTRACT.md` + `CHARACTER-REF.png`。
 - ✅ **`TimoCharacter` 接线到抠图** —— 角色不再套圆角方照片，改为真透明贴纸「站在纸上」。
 - ✅ **纸纹 / 布纹贴图** —— `paper-grain.png` / `kraft-grain.png` + `PaperScreen` 平铺（见 §2.2 / §3）。
-- ✅ **圆体标题字（代码已就绪 · 提交 `32103cc`）** —— 规格锁定（§5：中文 ZCOOL KuaiLe + 拉丁 Baloo 2）+ 接线已落：
-- ✅ **live 真·竖屏沉浸（A · 提交待定）** —— 5 段生活流从「横屏 contain」升级为「竖屏 cover 铺满」：
+- ✅ **圆体标题字（代码已就绪 · 提交 `32103cc` + Metro 修复）** —— 规格锁定（§5：中文 ZCOOL KuaiLe + 拉丁 Baloo 2）+ 接线已落：
+  `src/fonts.ts`（`useTimoFonts()` 封装 `expo-font`，加载失败也放行走系统字、不卡 BootScreen）、
+  `App.tsx` 启动守卫（字体未就绪显示 BootScreen）、`tokens.FONT.display/hand` 点亮、`package.json` 加 `expo-font`。
+  **Metro 现实修正**：`require('../assets/fonts/X.ttf')` 是**静态解析**，文件缺失会让 Web/Native Bundling 直接报错（非运行时 try/catch 能兜）。
+  故 `assets/fonts/` 下已放**占位字体**（复制自本机系统字体）让构建跑通；拿到真字体后同名覆盖即变圆体，零代码改动（见 §5.1）。
+  `assets/fonts/` 已在 `.gitignore` 忽略，真字体需 `git add -f` 纳入供 EAS 构建。
+  **本机沙箱无网、且 `npm install` 不可用，故字体文件没法在这里下载**——这是用户侧一次性落库，不再阻塞开发。
+- ✅ **live 真·竖屏沉浸（A · 提交 `05ffe8e`）** —— 5 段生活流从「横屏 contain」升级为「竖屏 cover 铺满」：
   - 竖屏剧照 `assets/art/timo-scene-v-{wake,drink,sun,leaf,sleep}.jpg`（1024×1472，ratio 0.696）已入库；
     由早期横屏场景图重生成，角色/光感严格对齐 `CHARACTER-CONTRACT.md` §3–§5（无嘴、无四肢、琥珀棕大眼）。
   - 图生视频（VideoGen 图生图，继承源图竖屏比例）：`assets/videos/timo-live-{wake,drink,sun,leaf}.mp4` 已就位（1200×1724 / 0.696），
@@ -176,10 +207,6 @@ npm run check          # typecheck + selftest + design-guard，一条命令
   - `live.tsx`：`CLIP_POSTER` 改指竖屏图；全屏态（首页 live）由「模糊铺底 + contain」切回 `cover` 真铺满；`CLIP_VIDEO` 改为 `Partial`，缺失片段不挂 `VideoView`；
     `screens-a.tsx` 今天生活流卡片 `ratio` 由 16/9 改为 9/16，避免竖屏素材被裁。
   - 实测：VideoGen 图生视频**继承源图比例**（无比例参数），竖屏源图 → 竖屏视频，方案成立。
-  `src/fonts.ts`（惰性 `require('expo-font')` + 字体文件，缺失时放行走系统字、不阻塞启动）、
-  `App.tsx` 启动守卫（字体未就绪显示 BootScreen）、`tokens.FONT.display/hand` 点亮、`package.json` 加 `expo-font`。
-  剩余动作 = EAS 构建环境有网时把 `.ttf` 落进 `assets/fonts/`（文件名见 §5）；**代码无需再改，落库即点亮**。
-  **本机沙箱无网、且 `npm install` 不可用，故字体文件没法在这里下载**——这是用户侧一次性落库，不再阻塞开发。
 
 ---
 

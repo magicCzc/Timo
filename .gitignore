@@ -39,6 +39,10 @@ yarn-error.*
 # 自检产物（scripts/selftest.mjs 编译出来的一次性 JS）
 .selftest-build/
 
+# 字体为本地/构建资产：占位字体（系统字体复制）与真·圆体均不自动提交，
+# 避免误带系统占位字体进仓库；获得真字体后 `git add -f assets/fonts/*.ttf` 显式纳入（供 EAS 构建）。
+assets/fonts/
+
 # generated native folders
 /ios
 /android
