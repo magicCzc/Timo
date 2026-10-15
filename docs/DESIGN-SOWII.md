@@ -185,13 +185,15 @@ npm run check          # typecheck + selftest + design-guard，一条命令
 
 已接入 CI（`.github/workflows/ci.yml` 的 Design guard 步骤）：push / PR 时自动拦。
 
-## 8. 待补清单（圆体已代码就绪；live 竖屏资产就位 4/5，sleep 待额度）
+## 8. 待补清单（8 项 7 已落 1 等额度）
+
+> 对账日：2026-10-15，HEAD = `037e9c0`，门禁全绿。详细进度见 `timo-app/PROGRESS.md`。
 
 - ✅ **角色抠图重做（真透明 + 无嘴）** —— 四态真透明抠图已入库（忠于琥珀棕大眼、统一无嘴）。
 - ✅ **角色生成契约入库** —— `assets/art/CHARACTER-CONTRACT.md` + `CHARACTER-REF.png`。
 - ✅ **`TimoCharacter` 接线到抠图** —— 角色不再套圆角方照片，改为真透明贴纸「站在纸上」。
 - ✅ **纸纹 / 布纹贴图** —— `paper-grain.png` / `kraft-grain.png` + `PaperScreen` 平铺（见 §2.2 / §3）。
-- ✅ **圆体标题字（代码已就绪 · 提交 `32103cc` + Metro 修复）** —— 规格锁定（§5：中文 ZCOOL KuaiLe + 拉丁 Baloo 2）+ 接线已落：
+- ✅ **圆体标题字（代码已就绪 · 提交 `32103cc` + Metro 修复 `f6f40e8`）** —— 规格锁定（§5：中文 ZCOOL KuaiLe + 拉丁 Baloo 2）+ 接线已落：
   `src/fonts.ts`（`useTimoFonts()` 封装 `expo-font`，加载失败也放行走系统字、不卡 BootScreen）、
   `App.tsx` 启动守卫（字体未就绪显示 BootScreen）、`tokens.FONT.display/hand` 点亮、`package.json` 加 `expo-font`。
   **Metro 现实修正**：`require('../assets/fonts/X.ttf')` 是**静态解析**，文件缺失会让 Web/Native Bundling 直接报错（非运行时 try/catch 能兜）。
@@ -199,14 +201,23 @@ npm run check          # typecheck + selftest + design-guard，一条命令
   `assets/fonts/` 已在 `.gitignore` 忽略，真字体需 `git add -f` 纳入供 EAS 构建。
   **本机沙箱无网、且 `npm install` 不可用，故字体文件没法在这里下载**——这是用户侧一次性落库，不再阻塞开发。
 - ✅ **live 真·竖屏沉浸（A · 提交 `05ffe8e`）** —— 5 段生活流从「横屏 contain」升级为「竖屏 cover 铺满」：
-  - 竖屏剧照 `assets/art/timo-scene-v-{wake,drink,sun,leaf,sleep}.jpg`（1024×1472，ratio 0.696）已入库；
-    由早期横屏场景图重生成，角色/光感严格对齐 `CHARACTER-CONTRACT.md` §3–§5（无嘴、无四肢、琥珀棕大眼）。
-  - 图生视频（VideoGen 图生图，继承源图竖屏比例）：`assets/videos/timo-live-{wake,drink,sun,leaf}.mp4` 已就位（1200×1724 / 0.696），
-    **sleep 因图生视频额度耗尽（HTTP 429 · code 14018）暂未生成**，`live.tsx` 已做优雅兜底：sleep 仅用竖屏剧照静态呈现（星夜静卧本就宜静），
-    待用户在 [用量页](https://www.codebuddy.cn/profile/usage) 购买加量包后，生成 sleep 竖屏视频覆盖 `timo-live-sleep.mp4` 并加入 `CLIP_VIDEO` 即点亮。
-  - `live.tsx`：`CLIP_POSTER` 改指竖屏图；全屏态（首页 live）由「模糊铺底 + contain」切回 `cover` 真铺满；`CLIP_VIDEO` 改为 `Partial`，缺失片段不挂 `VideoView`；
-    `screens-a.tsx` 今天生活流卡片 `ratio` 由 16/9 改为 9/16，避免竖屏素材被裁。
-  - 实测：VideoGen 图生视频**继承源图比例**（无比例参数），竖屏源图 → 竖屏视频，方案成立。
+  竖屏剧照 `timo-scene-v-{wake,drink,sun,leaf,sleep}.jpg`（1024×1472，0.696）全部入库；图生视频就位 4/5（`timo-live-{wake,drink,sun,leaf}.mp4` 1200×1724）。
+  **sleep 因图生视频额度耗尽（HTTP 429 · 14018）暂未生成**，`live.tsx` 优雅兜底：sleep 仅用竖屏剧照静态呈现。
+  实测：VideoGen 图生视频**继承源图比例**（无比例参数），竖屏源图 → 竖屏视频，方案成立。
+- ✅ **S16 皮肤页合规（提交 `d06dbb4`）** —— 顶部误用 `Polaroid` 改为 `TimoCharacter` 角色贴纸；`SvgCharacter` 删 `mouthPath`（CONTRACT §2.1 硬规则：无嘴）；
+  眼睛色由 `#33402B`（深绿黑）改为 `#3A2A18 + #C5AC6C + 白高光`（琥珀棕大眼，与原色抠图同色系）；
+  未解锁皮肤加 lock 图标徽章 + 降饱和 + 虚线边。
+- ✅ **记忆盒/好友/故事 thumb 多样性 + Polaroid 自适应（提交 `8f8e7a9` / `6cc3b44` / `6879128` / `730e10c` / `f2f6343`）** ——
+  `PhotoTile` / `Polaroid` 新增 `clip?` 与 `ratio?` prop（优先级 uri > clip > seed+mood）；
+  S04 cells 走 48% 4:3（sowii 奇遇日记同款横屏相纸），S09/S22 covers 同语言；
+  `tile.photo` 加 `width: '100%'` 让 Image cover 真正撑满。
+  5 段 live 各自不同图，cell 与 cover 不会撞色。
+- ✅ **S01 出门态保留"它过去的两天"（提交 `38ba99d`）** —— 新增 `pastFeed()`：今天+昨天已发生片段（不限 live TTL、不限 activeTrip）。
+  出门时 S01 切到这个数据源，FlatList 仍渲染、独白层不动、视觉与 sowii 同款"live 大画面 + 连续时间线字幕"。
+- ✅ **S01 出门态 else 分支全屏铺满（提交 `037e9c0`）** —— 由 `TimoScene`（旧横屏图 + h='100%' 解析异常）改为 `LiveClip`（竖屏 9:16 cover 真正填满）。
+- ⏳ **sleep 竖屏 live 视频 + 5 皮肤真美术（待额度）** —— 用户到 [用量页](https://www.codebuddy.cn/profile/usage) 买加量包后，
+  生成 sleep 竖屏视频覆盖 `timo-live-sleep.mp4` 并加入 `CLIP_VIDEO`；
+  重生成 4 个未解锁皮肤（雨林/雾沼/初雪等）的真美术。代码全部就位、零改动即点亮。
 
 ---
 
@@ -218,3 +229,12 @@ npm run check          # typecheck + selftest + design-guard，一条命令
   python scripts/matte_character.py <素底图...> --outdir assets/char --prefix timo-cut-
   ```
   断言失败即非零退出——这是"白底假抠图"不再复发的机械保障。
+
+---
+
+### 进度对账
+
+- **总进度表**：`timo-app/PROGRESS.md`（工程结构 / 23 屏 / 角色 / CI 门禁 / 16 次提交 / 未完成项）
+- **当日日志**：`.workbuddy/memory/2026-10-15.md`
+- **项目长期记忆**：`.workbuddy/memory/MEMORY.md`
+- **交付物索引**：`outputs/README.md`
