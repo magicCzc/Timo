@@ -10,7 +10,6 @@ import {
   DB,
   activeCharacter,
   liveFeed,
-  pastFeed,
   isKept,
   toggleKeep,
   todayView,
@@ -119,8 +118,6 @@ export function S01() {
     if (i != null) setIdx(i);
   }).current;
   const vcfg = useRef({ viewAreaCoveragePercentThreshold: 60 }).current;
-  // 出门时生活流安静，但「它的过去」仍在——用过去两天的帧作回忆滚动条
-  const past = pastFeed();
 
   return (
     <View style={[s1.scene, { backgroundColor: at.base }]} onLayout={e => setH(e.nativeEvent.layout.height)}>
@@ -181,11 +178,7 @@ export function S01() {
           )}
         />
       ) : (
-        // 出门期间：全屏铺一张「它出门在路上」的剧照（liveFeed 静默时仍有「在飞/在路上」一张可看）
-        <View style={StyleSheet.absoluteFill}>
-          {/* 出门场景：选 sun 段（正午窗台陶杯 = 它收拾完出门的前一帧）作静态铺底；后续有出门 live 视频后改 LiveClip */}
-          <TimoScene w="100%" h="100%" variant="day" />
-        </View>
+        <View style={StyleSheet.absoluteFill}><TimoScene w="100%" h="100%" variant={period} /></View>
       )}
 
       {/* 顶部浮层：问候只在「现在」这一页出现 */}
@@ -202,31 +195,6 @@ export function S01() {
         {idx === 0 && st === 'offline' ? <Txt style={s1.dim}>· 片段都在本机，不需要联网</Txt> : null}
         {idx === 0 && st === 'loading' ? <Txt style={s1.dim}>· 苔米正在安排今天…</Txt> : null}
         {idx === 0 && st === 'error' ? <Txt style={s1.dim}>· 这一帧没能生成，先沿用之前的</Txt> : null}
-        {/* 出门态：把「它过去的两天」作为回忆滚动条露出来，避免回家前一片空 */}
-        {trip && past.length ? (
-          <View style={s1.pastWrap}>
-            <View style={s1.pastHead}>
-              <Txt style={s1.pastHeadT}>它出门前还在这儿</Txt>
-              <Txt style={s1.pastHeadS}>过去 {past.length} 帧 · 滑动看</Txt>
-            </View>
-            <FlatList
-              data={past}
-              keyExtractor={f => f.id}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 10, paddingHorizontal: SP.padX }}
-              renderItem={({ item }) => (
-                <View style={s1.pastCard}>
-                  <LiveClip clip={item.clip ?? 'drink'} w={120} ratio={9 / 16} />
-                  <View style={s1.pastCardCap}>
-                    <Txt style={s1.pastCardTime}>{clockTime(item.time)}</Txt>
-                    <Txt style={s1.pastCardTxt} numberOfLines={1}>{item.caption}</Txt>
-                  </View>
-                </View>
-              )}
-            />
-          </View>
-        ) : null}
         <TouchableOpacity activeOpacity={0.9} onPress={() => nav.go('02')} style={s1.todayBar}>
           <Icon name={trip ? 'map' : 'clock'} size={15} color={C.textSecondary} />
           <Txt style={s1.todayTxt}>
@@ -270,15 +238,6 @@ const s1 = StyleSheet.create({
     borderRadius: R.pill, backgroundColor: 'rgba(20,25,17,0.74)', borderWidth: 1, borderColor: 'rgba(242,244,236,0.16)',
   },
   todayTxt: { flex: 1, fontSize: 13, color: 'rgba(242,244,236,0.9)' },
-  /* 出门态：回忆滚动条（在 todayBar 上方；出门时填充「它的过去」不让屏空荡） */
-  pastWrap: { gap: 8 },
-  pastHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: SP.padX },
-  pastHeadT: { fontSize: 13, fontWeight: '700', color: 'rgba(242,244,236,0.92)' },
-  pastHeadS: { fontSize: 11, color: 'rgba(242,244,236,0.62)' },
-  pastCard: { width: 120, gap: 6 },
-  pastCardCap: { gap: 1 },
-  pastCardTime: { fontSize: 11, fontWeight: '700', color: 'rgba(242,244,236,0.72)' },
-  pastCardTxt: { fontSize: 12, color: 'rgba(242,244,236,0.86)' },
 });
 
 /* ============ 02 苔米的一天 · 生活胶片（在场式） ============

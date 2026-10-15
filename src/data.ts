@@ -14,7 +14,7 @@ import { loadState, persist as persistStorage } from './storage';
 import { storyOf, returnAtOf, departLine, returnLine, souvenirOf } from './story';
 import { bump } from './store';
 import {
-  CLIP_TTL, derivedMood, planDay, quietened, shiftDay, startOfDay, todayAt, type ScheduledClip, type Today,
+  CLIP_TTL, derivedMood, planDay, quietened, startOfDay, todayAt, type ScheduledClip, type Today,
 } from './schedule';
 import {
   band, clockTime, dayISO, relTime, type ClipKey, type Mood, type Period, MOOD_TEXT,
@@ -226,22 +226,6 @@ export const activeCharacter = (): Character =>
 export function liveFeed(now: number = Date.now()): ScheduledClip[] {
   if (activeTrip()) return [];
   return todayAt(now, DB.activeCharacterId).visible;
-}
-
-/** 过去的回忆：今天 + 昨天已发生的全部片段（不限 live TTL、忽略 activeTrip）。
- *  用于：① 出门时把"它的过去几天"作为回忆滚动条展示，不让生活流归零；
- *  ② 留痕页/记忆盒拉远景。
- *  与 liveFeed 的差别：liveFeed 出门静默 + TTL 裁剪，pastFeed 永远给历史。 */
-export function pastFeed(now: number = Date.now()): ScheduledClip[] {
-  const today = dayISO(now);
-  const out: ScheduledClip[] = [];
-  for (let back = 0; back <= 2; back++) {
-    const iso = shiftDay(today, -back);
-    for (const c of planDay(iso, DB.activeCharacterId)) {
-      if (c.time <= now) out.push(c);
-    }
-  }
-  return out.sort((a, b) => b.time - a.time);
 }
 
 /** 今天的全景（含还没出现的下一段）。出门期间同样安静：没有下一段，也就不该有提醒 */
