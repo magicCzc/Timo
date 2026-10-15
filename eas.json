@@ -14,13 +14,7 @@
       "ios": { "simulator": false }
     },
     "production": {
-      "autoIncrement": true,
-      "ios": { "bundleIdentifier": "com.timo.app" }
-    }
-  },
-  "submit": {
-    "production": {
-      "ios": { "appleTeamId": "PLACEHOLDER_REPLACE_WITH_TEAM_ID" }
+      "autoIncrement": true
     }
   }
 }
