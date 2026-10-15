@@ -195,13 +195,12 @@ export const PAPER_TYPE = {
   stamp: { fontSize: 10, fontWeight: '700' as const, letterSpacing: 1.2, color: PAPER.mossDeep },
 };
 
-/* 字体
-   现在全部走系统字。sowii 的标题是圆润手写 / display 体（"小蘑菇秀秀""菇的故事"），
-   要真正逐像素对齐，需要在 app.json 引入字体资源并在此登记 fontFamily。
-   留空 = 用系统字，不破坏现有渲染。 */
+/* 字体（圆体标题字 · 规格见 docs/DESIGN-SOWII.md §5）
+   接入前留空 = 系统字。EAS 落库 ZCOOLKuaiLe / Baloo2 后填下列名字，全屏自动走圆体。
+   选中文 ZCOOL KuaiLe（站酷快乐体）+ 拉丁 Baloo 2，与 sowii 圆润卡通标题同族。 */
 export const FONT = {
-  display: '', // 圆体 / 手写风标题字（如站酷快乐体），未接入时留空
-  hand: '',    // 纸条手写字
+  display: '', // 'ZCOOLKuaiLe' — 落库并 Font.loadAsync 后启用
+  hand: '',    // 'Baloo 2'     — 纸条 / 数字 / 拉丁
 };
 
 export const PAPER_R = {

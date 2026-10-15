@@ -97,11 +97,42 @@ sowii 是"蘑菇的手账"，苔米是"苔原的台账"——同一套材质、�
 - 画面层（00/01/02）：全幅视频/场景铺底 + 浮层，文字必须白，状态栏 `light`。
 - 时间性内容用竖线时间轴表达（DayDivider 近似 sowii 的奇遇日志）。
 
-## 5. 字体
+## 5. 字体（圆体标题字 · 规格已锁定）
 
-sowii 的标题（"小蘑菇秀秀""菇的故事"）是**圆润手写 / display 体**；苔米目前用系统字。
-`FONT.display` / `FONT.hand` 槽位已留，接入字体资源后在 `app.json` 引一次即可。
-**在此之前不要硬编码 fontFamily**——那会让 iOS/Android 渲染分裂。
+sowii 的标题（"小蘑菇秀秀""菇的故事"）是**圆润卡通 display 体**；苔米此前走系统字，
+观感偏"通用 App"。对齐方案：**中文用圆体、拉丁/数字也用圆体**，与 sowii 的卡通圆体同源。
+
+**指定字体（开源、可商用、与 sowii 同族）：**
+
+| 用途 | 字体 | 来源 | 落库路径 |
+|---|---|---|---|
+| `FONT.display`（标题 / 大标题）| **ZCOOL KuaiLe（站酷快乐体）** | Google Fonts `ofl/zcoolkuaiLe/` | `assets/fonts/ZCOOLKuaiLe-Regular.ttf` |
+| `FONT.hand`（纸条 / 数字 / 拉丁）| **Baloo 2** | Google Fonts `ofl/baloo2/` | `assets/fonts/Baloo2-*.ttf` |
+
+> 选这两款的理由：ZCOOL KuaiLe 是免费可商用的圆润卡通中文字（最贴 sowii 的"菇"标题气质）；
+> Baloo 2 是 Google 圆体拉丁字，数字/英文/标点自动变圆，呼应 sowii 的圆角世界。
+> 两者都在 Google Fonts，EAS 构建环境有网即可一次性落库。
+
+**EAS 构建时的一次性接线（本机沙箱无网、无法下载，故为构建步骤而非已落地）：**
+
+1. 把上面两个 `.ttf` 放进 `timo-app/assets/fonts/`（文件名即上方落库路径）。
+2. `package.json`：`dependencies` 显式加 `"expo-font"`（EAS 会自动安装；Expo SDK 57 已内置该包，通常无需单独装）。
+3. `App.tsx` 启动时加载（包裹启动屏，字体未就绪不渲染正文）：
+   ```ts
+   import { useFonts } from 'expo-font';
+   const [ok] = useFonts({
+     ZCOOLKuaiLe: require('./assets/fonts/ZCOOLKuaiLe-Regular.ttf'),
+     Baloo2: require('./assets/fonts/Baloo2-Regular.ttf'),
+   });
+   if (!ok) return <Splash />;   // 字体未加载完不进界面
+   ```
+4. `tokens.ts`：`FONT.display = 'ZCOOLKuaiLe'`、`FONT.hand = 'Baloo 2'`（`FONT` 槽位已留，见 §8）。
+
+**前置约束（不变）**：在 `FONT.display` 接入前，**不要硬编码 fontFamily**——那会让 iOS/Android 渲染分裂。
+接入后用 `PAPER_TYPE.display/title` 等已定义的排版 token 即可，全屏统一走圆体。
+
+**本地预览**：`outputs/苔米-圆体字体预览.html` 用同族 Google Fonts 网络字体渲染，效果与真机一致，
+可在落库前定方向。
 
 ## 6. 图标
 
@@ -129,13 +160,15 @@ npm run check          # typecheck + selftest + design-guard，一条命令
 
 已接入 CI（`.github/workflows/ci.yml` 的 Design guard 步骤）：push / PR 时自动拦。
 
-## 8. 待补清单（4 / 5 已完成）
+## 8. 待补清单（4 / 5 完成，第 5 项规格已锁定待 EAS 落库）
 
 - ✅ **角色抠图重做（真透明 + 无嘴）** —— 四态真透明抠图已入库（忠于琥珀棕大眼、统一无嘴）。
 - ✅ **角色生成契约入库** —— `assets/art/CHARACTER-CONTRACT.md` + `CHARACTER-REF.png`。
 - ✅ **`TimoCharacter` 接线到抠图** —— 角色不再套圆角方照片，改为真透明贴纸「站在纸上」。
 - ✅ **纸纹 / 布纹贴图** —— `paper-grain.png` / `kraft-grain.png` + `PaperScreen` 平铺（见 §2.2 / §3）。
-- ⬜ **圆体标题字** —— 落到 `FONT.display` 需在 `app.json` 引字体资源；**本机无 `expo-font` 且 `npm install` 不可用，暂无法落地**（须在有构建环境时补一次）。
+- 🔒 **圆体标题字** —— **规格已锁定**（§5：中文 ZCOOL KuaiLe + 拉丁 Baloo 2，落库路径与 `App.tsx`/`tokens.ts` 接线步骤全写明）。
+  剩余动作 = EAS 构建环境有网时把 `.ttf` 落进 `assets/fonts/` + 跑一次 `Font.loadAsync`；
+  **本机沙箱无网、且 `npm install` 不可用，故字体文件没法在这里下载**，但这不再阻塞——步骤与预览都已齐备。
 
 ---
 
