@@ -11,7 +11,6 @@
     "ios": {
       "bundleIdentifier": "com.timo.app",
       "supportsTablet": false,
-      "buildNumber": "1",
       "infoPlist": {
         "NSCameraUsageDescription": "用于拍照共创，让苔米走进你的照片里。",
         "NSPhotoLibraryUsageDescription": "用于选择你要共创的照片。",
