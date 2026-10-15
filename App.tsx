@@ -13,6 +13,7 @@ import { installObservability, ErrorBoundary, recordError } from './src/observab
 import { useDataVersion } from './src/store';
 import { Txt } from './src/ui';
 import { TimoCharacter } from './src/art';
+import { useTimoFonts } from './src/fonts';
 import { S00, S01, S02, S03, S04, S05, S06, S07, S08, S09 } from './src/screens-a';
 import { S10, S11, S12, S13, S14, S15, S16, S17, S18, S19 } from './src/screens-b';
 import { S20, S21, S22 } from './src/screens-c';
@@ -40,6 +41,7 @@ function BootScreen() {
 
 export default function App() {
   const [ready, setReady] = useState(false);
+  const fontsReady = useTimoFonts();
   const [stack, setStack] = useState<Route[]>([]);
   const [bootFailed, setBootFailed] = useState(false);
 
@@ -103,7 +105,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
-        {!ready ? (
+        {!ready || !fontsReady ? (
           <BootScreen />
         ) : (
           <NavContext.Provider value={nav}>

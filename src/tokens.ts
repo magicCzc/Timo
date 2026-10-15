@@ -196,12 +196,19 @@ export const PAPER_TYPE = {
 };
 
 /* 字体（圆体标题字 · 规格见 docs/DESIGN-SOWII.md §5）
-   接入前留空 = 系统字。EAS 落库 ZCOOLKuaiLe / Baloo2 后填下列名字，全屏自动走圆体。
-   选中文 ZCOOL KuaiLe（站酷快乐体）+ 拉丁 Baloo 2，与 sowii 圆润卡通标题同族。 */
+   中文 ZCOOL KuaiLe（站酷快乐体）+ 拉丁 Baloo 2，与 sowii 圆润卡通标题同族。
+   加载接线在 src/fonts.ts（惰性 require，文件未落库时优雅回退系统字，不阻塞启动）。
+   族名非空即生效：fontFamily 指向未加载的字体时 RN 会自动回退系统字，落库加载后即点亮。 */
 export const FONT = {
-  display: '', // 'ZCOOLKuaiLe' — 落库并 Font.loadAsync 后启用
-  hand: '',    // 'Baloo 2'     — 纸条 / 数字 / 拉丁
+  display: 'ZCOOLKuaiLe', // 圆体标题字（站酷快乐体）
+  hand: 'Baloo 2',        // 纸条 / 数字 / 拉丁圆体
 };
+// 圆体接入：display/title 走圆体；FONT 为空时取 undefined（系统字）。
+// 用 any 强转：PAPER_TYPE 是静态样式对象，这里仅给 RN 文本样式补 fontFamily 字段。
+if (FONT.display) {
+  (PAPER_TYPE.display as any).fontFamily = FONT.display;
+  (PAPER_TYPE.title as any).fontFamily = FONT.display;
+}
 
 export const PAPER_R = {
   card: 14,
