@@ -316,7 +316,7 @@ export function PhotoTile({
 }) {
   const body = (
     <View style={tile.wrap}>
-      <View style={[tile.photo, { aspectRatio: ratio }]}>
+      <View style={[tile.photo, { width: '100%', aspectRatio: ratio }]}>
         {uri ? (
           <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         ) : clip ? (
@@ -435,7 +435,7 @@ const tile = StyleSheet.create({
     backgroundColor: PAPER.card, borderRadius: PAPER_R.card, padding: 6,
     borderWidth: 1, borderColor: PAPER.edge, ...PAPER_SHADOW.flat,
   },
-  photo: { borderRadius: PAPER_R.photo, overflow: 'hidden', backgroundColor: PAPER.sunken },
+  photo: { width: '100%', borderRadius: PAPER_R.photo, overflow: 'hidden', backgroundColor: PAPER.sunken },
   cap: { ...PAPER_TYPE.micro, marginTop: 6, textAlign: 'center', marginBottom: 2 },
 });
 
