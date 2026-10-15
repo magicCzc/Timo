@@ -77,20 +77,18 @@ const SCENE_IMG: Record<SceneVariant, number> = {
   rain: require('../assets/art/timo-scene-rain.jpg'),
 };
 
-/* ---------------- 矢量回退（带皮肤 tint 的角色） ---------------- */
+/* ---------------- 矢量回退（带皮肤 tint 的角色） ----------------
+   严格对齐 assets/art/CHARACTER-CONTRACT.md §2：无嘴、琥珀棕大眼。
+   原色苔米走 MOOD_CUT（真透明抠图，已无嘴），本组件只服务带 tint 的皮肤。 */
 const LEAF = '#5E9B3E';
 const LEAF_DARK = '#4C8233';
-const EYE = '#33402B';
+// 琥珀棕大眼：外圈深棕 + 虹膜暖棕 + 大颗白高光（与原色抠图同色系）。
+const EYE_RIM = '#3A2A18';   // 眼周深棕（替代旧 EYE='#33402B' 的暗绿）
+const EYE_IRIS = '#C5AC6C';  // 虹膜暖棕（同原色抠图最暖处）
+const EYE_HILITE = '#FFFFFF'; // 高光
 const CHEEK = '#F2A6A0';
 
-function mouthPath(mood: Mood): string {
-  switch (mood) {
-    case 'great': return 'M40 60 Q50 70 60 60';
-    case 'good': return 'M42 62 Q50 67 58 62';
-    case 'flat': return 'M43 64 H57';
-    case 'low': return 'M42 67 Q50 61 58 67';
-  }
-}
+// mouthPath 已删除（CHARACTER-CONTRACT §2.1 硬规则：无嘴，所有路径用眼睛/嫩叶/姿态/道具表达情绪）。
 
 function CharacterGrad({ id, tint }: { id: string; tint: string }) {
   return (
@@ -125,17 +123,20 @@ function CharacterBody({ mood, tint, gradId }: { mood: Mood; tint: string; gradI
       <G transform={lowLeaf ? 'rotate(-18 50 26)' : ''}>
         <Path d="M50 30 C58 16 65 20 62 30 C56 33 51 32 50 30 Z" fill={LEAF_DARK} />
       </G>
-      <Circle cx={41} cy={52} r={3.4} fill={EYE} />
-      <Circle cx={59} cy={52} r={3.4} fill={EYE} />
-      <Circle cx={42.2} cy={50.8} r={1.1} fill="#FFFFFF" opacity={0.9} />
-      <Circle cx={60.2} cy={50.8} r={1.1} fill="#FFFFFF" opacity={0.9} />
+      {/* 琥珀棕大眼：眼周深棕外圈 + 暖棕虹膜 + 大颗白高光（与原色抠图同色系，无眼白框） */}
+      <Circle cx={41} cy={52} r={3.6} fill={EYE_RIM} />
+      <Circle cx={59} cy={52} r={3.6} fill={EYE_RIM} />
+      <Circle cx={41} cy={52} r={2.6} fill={EYE_IRIS} />
+      <Circle cx={59} cy={52} r={2.6} fill={EYE_IRIS} />
+      <Circle cx={42.2} cy={50.8} r={1.1} fill={EYE_HILITE} />
+      <Circle cx={60.2} cy={50.8} r={1.1} fill={EYE_HILITE} />
       {mood === 'great' || mood === 'good' ? (
         <G opacity={mood === 'great' ? 0.9 : 0.55}>
           <Ellipse cx={33} cy={60} rx={4} ry={2.6} fill={CHEEK} />
           <Ellipse cx={67} cy={60} rx={4} ry={2.6} fill={CHEEK} />
         </G>
       ) : null}
-      <Path d={mouthPath(mood)} stroke={EYE} strokeWidth={2.4} strokeLinecap="round" fill="none" />
+      {/* 嘴已删除（CHARACTER-CONTRACT §2.1 硬规则：无嘴） */}
       {mood === 'low' ? <Path d="M72 40 c0 4 3 6 3 9 a3 3 0 1 1 -6 0 c0 -3 3 -5 3 -9 Z" fill="#7FB6E8" /> : null}
     </>
   );

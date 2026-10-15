@@ -6,6 +6,7 @@ import { useNav } from './nav';
 import { DB, activeCharacter, moodLabel, clockTime, commit, keeps, currentMood, todayView } from './data';
 import { hashSeed, mulberry32, pickFrom } from './model';
 import { TimoCharacter, skinTint } from './art';
+import { Icon } from './ui';
 import * as Clipboard from 'expo-clipboard';
 import { notifyNow } from './notifications';
 import { PRODUCT, S } from './config';
@@ -223,16 +224,44 @@ export function S16() {
     <PaperScreen>
       <PaperTopBar title="装扮与皮肤" onBack={nav.back} />
       <Page>
-        <Polaroid seed={'skin-' + eq.id} mood="great" h={224} caption={eq.name} />
+        {/* 顶部：当前装备的角色贴纸（不是 Polaroid 风景图；皮肤只影响这个贴纸与装扮页，不改变 AI 生成片段） */}
+        <View style={styles.skinHero}>
+          <TimoCharacter
+            size={188}
+            tint={skinTint(eq.name)}
+            mood="great"
+          />
+          <Text style={styles.skinHeroCap}>当前装备 · {eq.name}</Text>
+        </View>
         <Text style={PAPER_TYPE.micro}>皮肤只影响静态展示与装扮页，不改变 AI 生成片段里的形象</Text>
         <DayDivider label={`皮肤 ${DB.skins.filter(s => s.unlocked).length}/${DB.skins.length}`} />
         <View style={styles.skinGrid}>
           {DB.skins.map(s => (
-            <TouchableOpacity key={s.id} onPress={() => (s.unlocked ? pick(s.id) : nav.go(S.series))} style={styles.skinCell}>
-              <View style={[styles.skinCard, s.equipped && styles.skinCardOn]}>
-                <TimoCharacter size={92} tint={skinTint(s.name)} mood={s.unlocked ? 'great' : 'flat'} />
-                <Text style={styles.skinName}>{s.name}</Text>
-                {!s.unlocked ? <Text style={styles.skinLock}>未解锁 · 去看怎么解锁</Text> : s.equipped ? <Text style={styles.skinOn}>已装备</Text> : null}
+            <TouchableOpacity
+              key={s.id}
+              onPress={() => (s.unlocked ? pick(s.id) : nav.go(S.series))}
+              style={styles.skinCell}
+              activeOpacity={0.85}
+            >
+              <View style={[styles.skinCard, s.equipped && styles.skinCardOn, !s.unlocked && styles.skinCardLocked]}>
+                <View style={styles.skinArt}>
+                  <TimoCharacter
+                    size={88}
+                    tint={skinTint(s.name)}
+                    mood={s.unlocked ? 'great' : 'flat'}
+                  />
+                  {!s.unlocked ? (
+                    <View style={styles.skinLockBadge}>
+                      <Icon name="lock" size={18} color={PAPER.ink3} />
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={[styles.skinName, !s.unlocked && styles.skinNameLocked]}>{s.name}</Text>
+                {!s.unlocked ? (
+                  <Text style={styles.skinLock}>未解锁</Text>
+                ) : s.equipped ? (
+                  <Text style={styles.skinOn}>已装备</Text>
+                ) : null}
               </View>
             </TouchableOpacity>
           ))}
@@ -441,9 +470,21 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: PAPER.edge,
   },
   skinCardOn: { borderWidth: 2, borderColor: PAPER.moss },
+  /* 未解锁：降饱和 + 灰边，提示「有了但还看不见」 */
+  skinCardLocked: { opacity: 0.55, borderStyle: 'dashed' },
+  skinArt: { position: 'relative', width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
+  skinLockBadge: {
+    position: 'absolute', right: 0, top: 0,
+    width: 26, height: 26, borderRadius: 13,
+    backgroundColor: PAPER.bg, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: PAPER.edge,
+  },
   skinName: { ...PAPER_TYPE.caption, fontWeight: '600', color: PAPER.ink },
+  skinNameLocked: { color: PAPER.ink3 },
   skinLock: { ...PAPER_TYPE.micro, color: PAPER.ink3 },
   skinOn: { ...PAPER_TYPE.micro, color: PAPER.mossDeep, fontWeight: '700' },
+  skinHero: { alignItems: 'center', gap: 8, paddingVertical: 8 },
+  skinHeroCap: { ...PAPER_TYPE.caption, color: PAPER.ink2, fontWeight: '600' },
   onTag: { ...PAPER_TYPE.micro, color: PAPER.mossDeep, fontWeight: '700' },
   codeCard: { alignItems: 'center', gap: 8, backgroundColor: PAPER.card, borderRadius: PAPER_R.card, padding: 16, borderWidth: 1, borderColor: PAPER.edge },
   codeTxt: { fontSize: 26, fontWeight: '800', letterSpacing: 2, color: PAPER.ink },
