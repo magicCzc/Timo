@@ -10,6 +10,7 @@ import {
   DB,
   activeCharacter,
   liveFeed,
+  pastFeed,
   isKept,
   toggleKeep,
   todayView,
@@ -104,8 +105,10 @@ export function S01() {
   const nav = useNav();
   const c = activeCharacter();
   const st = DB.runtime.feedState;
-  const list = liveFeed();      // 到点才出现的今日生活流，随时间自然增长
   const trip = activeTrip();    // 出门期间，这屏要如实说它不在
+  // 出门时生活流静默（liveFeed=[]），但 S01 仍要让 FlatList 渲染——切到 pastFeed
+  // （"它的过去"），让 sowii 同款"独白+时间线"在出门时也成立。
+  const list = trip ? pastFeed() : liveFeed();
   const today = todayView();
   const mood = currentMood();   // 由已发生的片段推导，不是写死的值
   const period = periodOf();
