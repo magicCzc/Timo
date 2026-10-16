@@ -1,0 +1,39 @@
+<!-- 08 通知 · 纸页 -->
+<view class="bg-paper root">
+  <page-head title="通知" back />
+
+  <scroll-view scroll-y class="body pad-x">
+    <note-card text="{{headText}}" />
+
+    <day-divider label="什么时候打扰你" />
+
+    <view class="paper-item">
+      <view class="ic"><icon name="map" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">换地点时告诉我</text><text class="su">苔米出门或回家</text></view>
+      <view class="rt"><switch checked="{{settings.place}}" color="#6B7B4F" bindchange="flip" data-k="place" /></view>
+    </view>
+    <view class="paper-item">
+      <view class="ic"><icon name="heart" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">心情跨档时告诉我</text><text class="su">高兴或低落时才打扰</text></view>
+      <view class="rt"><switch checked="{{settings.mood}}" color="#6B7B4F" bindchange="flip" data-k="mood" /></view>
+    </view>
+    <view class="paper-item">
+      <view class="ic"><icon name="users" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">有朋友来访</text><text class="su">串门开始时提醒</text></view>
+      <view class="rt"><switch checked="{{settings.visit}}" color="#6B7B4F" bindchange="flip" data-k="visit" /></view>
+    </view>
+    <view class="paper-item">
+      <view class="ic"><icon name="clock" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">48 小时没打开时提醒</text><text class="su">怕你把它忘了</text></view>
+      <view class="rt"><switch checked="{{settings.idle}}" color="#6B7B4F" bindchange="flip" data-k="idle" /></view>
+    </view>
+
+    <text class="micro">{{pushText}}</text>
+
+    <day-divider label="允许它轻轻戳一下" />
+
+    <paper-button title="{{subBtnText}}" icon="bell" bindtap="onSubscribe" />
+
+    <text class="micro">{{subHintText}}</text>
+  </scroll-view>
+</view>

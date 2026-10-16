@@ -1,0 +1,22 @@
+<view class="pg bg-paper">
+  <page-head title="IP 角色手册" back />
+  <scroll-view scroll-y class="scroll pad-x">
+    <view class="mood-grid">
+      <view class="mood-cell" wx:for="{{moods}}" wx:key="m">
+        <photo-tile seed="{{item.seed}}" mood="{{item.m}}" caption="{{item.label}}" h="200" />
+      </view>
+    </view>
+    <text class="micro block">以上为 AI 生成立绘；带皮肤 tint 的角色回退矢量渲染</text>
+
+    <note-card text="日系吉卜力水彩治愈风；矮胖苔藓球，短手短脚，头顶两片嫩叶；环境是湿润的苔原，光是散射光。" />
+
+    <text class="title mt">不画什么</text>
+    <view class="col">
+      <view class="paper-item" wx:for="{{no}}" wx:key="*this">
+        <view class="ic"><icon name="check" color="#4C5A38" size="34" /></view>
+        <view class="bd"><text class="ti">{{item}}</text></view>
+      </view>
+    </view>
+    <view class="safe-bottom"></view>
+  </scroll-view>
+</view>

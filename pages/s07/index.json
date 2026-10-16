@@ -1,0 +1,10 @@
+{
+  "navigationStyle": "custom",
+  "backgroundColor": "#F5EFE0",
+  "usingComponents": {
+    "page-head": "../../components/page-head/index",
+    "timo-character": "../../components/timo-character/index",
+    "paper-button": "../../components/paper-button/index",
+    "note-card": "../../components/note-card/index"
+  }
+}

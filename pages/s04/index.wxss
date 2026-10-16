@@ -1,0 +1,59 @@
+.root { display: flex; flex-direction: column; height: 100vh; }
+
+/* —— 页首：大标题浮在纸上（sowii 同款，无标题栏） —— */
+.head { display: flex; flex-direction: row; align-items: center; padding-left: 36rpx; padding-bottom: 4rpx; }
+.head-title { font-family: var(--font-display); font-size: 52rpx; color: var(--ink); letter-spacing: 2rpx; }
+
+/* 页内 tab：下划线型（app.wxss 的 .tabline），这里只管外边距 */
+.tabline-wrap { padding: 14rpx 36rpx 4rpx; }
+
+/* —— 奇遇日志式时间轴 —— */
+.tl-group { position: relative; display: flex; flex-direction: row; align-items: center; gap: 12rpx; margin: 24rpx 0 10rpx; }
+.tl-node { width: 18rpx; height: 18rpx; border-radius: 50%; flex-shrink: 0;
+  background: var(--paper-card); border: 3rpx solid var(--moss); }
+.tl-date { font-family: var(--font-display); font-size: 28rpx; color: var(--ink); letter-spacing: 1rpx; }
+
+/* 竖虚线向左贯穿整组，条目都挂在这条线上 */
+.tl-body { position: relative; padding-left: 26rpx; }
+.tl-body::before { content: ""; position: absolute; left: 8rpx; top: 4rpx; bottom: 4rpx; width: 0; border-left: 1rpx dashed var(--dashline); }
+
+/* sowii 奇遇式大图卡：照片在上占满、圆体标题在下、右下角小徽章 */
+.entry {
+  position: relative; display: flex; flex-direction: column; gap: 4rpx;
+  background: var(--paper-hi); border: 1rpx solid var(--paper-edge); border-radius: 22rpx;
+  box-shadow: var(--shadow-card); padding: 14rpx 14rpx 20rpx; margin-bottom: 22rpx;
+}
+.entry-photo { border-radius: 14rpx; overflow: hidden; }
+.entry-bd { display: flex; flex-direction: column; gap: 8rpx; padding: 12rpx 8rpx 0; }
+.entry-t { font-family: var(--font-display); font-size: 30rpx; color: var(--ink); line-height: 42rpx; }
+.entry-meta { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+.entry-s { font-size: 22rpx; color: var(--ink3); }
+.entry-badge { font-size: 20rpx; color: #fff; background: var(--clay); border-radius: 999rpx; padding: 4rpx 14rpx; }
+
+.sheet { flex: 1; min-height: 0; padding: 24rpx 36rpx calc(env(safe-area-inset-bottom) + 130rpx); }
+
+.masthead { display: flex; flex-direction: row; align-items: center; gap: 20rpx; padding: 8rpx 0 16rpx; }
+.mast-char { animation: drift 6s ease-in-out infinite; }
+.masthead-txt { font-size: 26rpx; color: var(--ink2); line-height: 38rpx; flex: 1; }
+
+.grid { display: flex; flex-direction: row; flex-wrap: wrap; gap: 16rpx; }
+.cell { width: calc(50% - 8rpx); }
+
+/* 详情相纸：居中，不再左对齐留一大片空白 */
+.big { display: flex; flex-direction: column; align-items: center; gap: 16rpx; margin-bottom: 24rpx; }
+.big-row { display: flex; justify-content: center; gap: 16rpx; }
+
+/* 零空态：示例记忆时间轴（与真实数据同一套 entry 卡结构） */
+.demo-wrap { padding-bottom: 12rpx; }
+.tl-demo-tag { font-size: 20rpx; color: var(--ink3); border: 1rpx dashed var(--dashline); border-radius: 999rpx; padding: 2rpx 14rpx; margin-left: 4rpx; }
+.demo-note { display: block; text-align: center; margin: 6rpx 0 10rpx; }
+
+/* visit tab 空态：苔米在场（角色 + 光晕）——来访列表没有示例数据可放，保留场景化空态 */
+.empty { display: flex; flex-direction: column; align-items: center; gap: 14rpx; padding: 60rpx 40rpx; }
+.empty-char { position: relative; margin-bottom: 8rpx; }
+.empty-aura { position: absolute; left: -44rpx; top: -44rpx; width: 238rpx; height: 238rpx; border-radius: 50%;
+  background: radial-gradient(circle, rgba(107,123,79,0.18), rgba(107,123,79,0) 68%);
+  animation: breathe 4.4s ease-in-out infinite; }
+.empty-crow { position: relative; z-index: 1; }
+.empty-t { font-family: var(--font-display); font-size: 32rpx; color: var(--ink); }
+.empty-s { font-size: 24rpx; color: var(--ink3); text-align: center; line-height: 36rpx; max-width: 480rpx; }

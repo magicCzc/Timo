@@ -1,0 +1,4 @@
+<view class="note {{pinned ? 'pinned' : ''}}">
+  <text class="txt">{{text}}</text>
+  <text wx:if="{{atLabel}}" class="at">{{atLabel}}</text>
+</view>

@@ -1,0 +1,11 @@
+<!-- catchtap（非 bindtap）：避免原生 tap 冒泡 + triggerEvent('tap') 双触发 -->
+<view class="tile" style="height:{{h}}rpx" catchtap="onTap">
+  <!-- live：实况片段优先；播放失败 / 无片段自动回落静态照片 -->
+  <video wx:if="{{vid && videoOk}}" class="img vid" src="{{vid}}"
+    autoplay loop muted controls="{{false}}"
+    show-center-play-btn="{{false}}" show-play-btn="{{false}}" show-fullscreen-btn="{{false}}"
+    show-progress="{{false}}" show-mute-btn="{{false}}" enable-progress-gesture="{{false}}"
+    object-fit="cover" bindrendererror="onVideoErr" binderror="onVideoErr"></video>
+  <image wx:else class="img" src="{{img}}" mode="aspectFill" />
+  <view wx:if="{{caption}}" class="cap">{{caption}}</view>
+</view>

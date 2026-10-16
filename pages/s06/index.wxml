@@ -1,0 +1,40 @@
+<!-- 06 我的苔米 · sowii 版：角色探头的告示牌 + 圆角菜单格（无标准标题栏） -->
+<view class="bg-paper root">
+  <scroll-view scroll-y class="body">
+
+    <!-- 角色探头：角色上半身露在告示牌上方（sowii 的"小组件/菜单"页同款） -->
+    <view class="hero" style="position: relative; left: 0rpx; top: -106rpx">
+      <view class="hero-char"><timo-character style="position: relative; left: 0rpx; top: 180rpx" mood="{{mood}}" size="360" rotate="-2" /></view>
+
+      <view class="hero-card" style="width: 360rpx; height: 360rpx; display: flex; box-sizing: border-box; left: 0rpx; top: 102rpx; position: relative">
+        <text class="hero-title">相遇第 {{bondDays}} 天</text>
+        <text class="hero-sub">它今天{{moodLabel}}</text>
+
+        <!-- 角色切换 chips -->
+        <scroll-view scroll-x class="chips" enable-flex style="width: 229rpx; display: block; box-sizing: border-box">
+          <view wx:for="{{characters}}" wx:key="id"
+            class="chip {{item.id === activeId ? 'chip-on' : ''}}"
+            bindtap="pick" data-id="{{item.id}}">
+            <text class="chip-txt {{item.id === activeId ? 'chip-txt-on' : ''}}">{{item.name}}</text>
+          </view>
+        </scroll-view>
+      </view>
+    </view>
+
+    <!-- 它的手机：入口装进「苔米的一台手机」里（sowii 隐喻：入口 = 角色的手机桌面）。
+         屏幕内不放倾斜 —— 手机桌面是「秩序层」，斜贴是「纸张层」的语言，混用会显乱 -->
+    <view class="phone" style="height: -91rpx; display: ; box-sizing: ; left: 0rpx; top: 97rpx; position: relative">
+      <view class="phone-notch"></view>
+      <view class="phone-screen">
+        <view class="menu">
+          <view wx:for="{{entries}}" wx:key="label" class="menu-item" bindtap="go" data-url="{{item.url}}">
+            <view class="menu-ic"><icon name="{{item.icon}}" color="#4C5A38" size="38" /></view>
+            <text class="menu-lbl">{{item.label}}</text>
+          </view>
+        </view>
+      </view>
+      <view class="phone-home"></view>
+    </view>
+
+  </scroll-view>
+</view>

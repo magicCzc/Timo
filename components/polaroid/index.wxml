@@ -1,0 +1,14 @@
+<view class="polaroid" style="width:{{w}}rpx;transform:rotate({{rotate}}deg);">
+  <view wx:if="{{tape}}" class="tape" style="top:-12rpx;left:{{w/2-66}}rpx;"></view>
+
+  <!-- live：实况片段优先；播放失败 / 无片段自动回落静态照片 -->
+  <video wx:if="{{vid && videoOk}}" class="photo live" src="{{vid}}"
+    autoplay loop muted controls="{{false}}"
+    show-center-play-btn="{{false}}" show-play-btn="{{false}}" show-fullscreen-btn="{{false}}"
+    show-progress="{{false}}" show-mute-btn="{{false}}" enable-progress-gesture="{{false}}"
+    object-fit="cover" style="height:{{h}}rpx;"
+    bindrendererror="onVideoErr" binderror="onVideoErr"></video>
+  <image wx:else class="photo" src="{{img}}" mode="aspectFill" style="height:{{h}}rpx;" />
+
+  <text wx:if="{{caption}}" class="cap">{{caption}}</text>
+</view>

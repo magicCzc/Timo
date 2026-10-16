@@ -1,0 +1,110 @@
+<view class="root bg-paper">
+  <!-- 页首：大标题浮在纸上（不再是标准标题栏） -->
+  <view class="head" style="padding-top:{{topPad}}px;padding-right:{{rightPad}}px">
+    <text class="head-title">记忆盒</text>
+  </view>
+
+  <!-- 页内切换用 sowii 的下划线型 tab（不再是等权药丸） -->
+  <view class="tabline-wrap">
+    <view class="tabline">
+      <view wx:for="{{tabs}}" wx:key="k" class="tb {{tab === item.k ? 'on' : ''}}" bindtap="switchTab" data-k="{{item.k}}">
+        <text>{{item.label}}</text>
+      </view>
+    </view>
+  </view>
+
+  <scroll-view scroll-y class="sheet">
+    <!-- 大图相纸：两个分支（真实/示例）共用，点卡即在原地展开 -->
+    <view wx:if="{{big}}" class="big">
+      <polaroid seed="{{big.seed}}" clip="{{big.clip}}" mood="{{big.mood}}" uri="{{big.uri}}" caption="{{big.caption}}" h="320" w="460" live="{{true}}" />
+      <view class="big-row">
+        <paper-button wx:if="{{!big.demo}}" title="{{bigKept ? '已收藏' : '收藏'}}" tone="paper" bind:tap="toggleKeep" />
+        <paper-button wx:else title="示意记忆" tone="paper" />
+        <paper-button title="收起来" tone="paper" bind:tap="closeBig" />
+      </view>
+    </view>
+
+    <!-- 好友来访 -->
+    <block wx:if="{{tab === 'visit'}}">
+      <block wx:if="{{visits.length}}">
+        <view class="paper-item" wx:for="{{visits}}" wx:key="id" bindtap="goVisit" data-id="{{item.id}}">
+          <view class="ic"><icon name="users" color="#4C5A38" size="34" /></view>
+          <view class="bd"><text class="ti">{{item.title}}</text><text class="su">{{item.sub}}</text></view>
+          <view class="rt"><icon name="chevron" color="#9C9383" size="28" /></view>
+        </view>
+      </block>
+      <!-- 空态：苔米在场（角色 + 光晕），而不是灰色图标卡 -->
+      <view wx:else class="empty">
+        <view class="empty-char">
+          <view class="empty-aura"></view>
+          <view class="empty-crow"><timo-character mood="good" size="150" rotate="-3" /></view>
+        </view>
+        <text class="empty-t">还没有好友来访</text>
+        <text class="empty-s">去「添加好友」或「随机串门」，让别的苔米来找它玩</text>
+      </view>
+    </block>
+
+    <!-- 留下 / 共创 -->
+    <block wx:else>
+      <block wx:if="{{groups.length}}">
+        <view class="masthead">
+          <view class="mast-char"><timo-character mood="good" size="120" rotate="-4" /></view>
+          <text class="masthead-txt">{{masthead}}</text>
+        </view>
+
+        <block wx:for="{{groups}}" wx:key="label" wx:for-item="g">
+          <!-- 日期节点（sowii 奇遇日志同款：圆点 + 圆体日期，取代生硬分隔条） -->
+          <view class="tl-group" style="position: relative; left: 0rpx; top: 10rpx">
+            
+            <text class="tl-date" style="width: -60rpx; left: 0rpx; top: 0rpx">{{g.label}}</text>
+          </view>
+
+          <view class="tl-body">
+            <view wx:for="{{g.items}}" wx:key="id" wx:for-item="item" class="entry" bindtap="openBig" data-id="{{item.id}}">
+              <view class="entry-photo">
+                <photo-tile seed="{{item.seed}}" clip="{{item.clip}}" mood="{{item.mood}}" uri="{{item.uri}}" h="320" live="{{item.live}}" />
+              </view>
+              <view class="entry-bd">
+                <text class="entry-t">{{item.caption}}</text>
+                <view class="entry-meta">
+                  <text class="entry-s">{{item.live ? '实况片段 · ' : ''}}点开看这一帧</text>
+                  <view wx:if="{{item.live}}" class="entry-badge">实况</view>
+                </view>
+              </view>
+            </view>
+          </view>
+        </block>
+      </block>
+
+      <!-- 零空态：真实记忆为 0 时也不显示空页 —— 用示例记忆填满时间轴（图文耦合，可点开大图） -->
+      <view wx:else class="demo-wrap">
+        <view class="masthead">
+          <view class="mast-char"><timo-character mood="good" size="120" rotate="-4" /></view>
+          <text class="masthead-txt">{{tab === 'kept' ? '先给你看看，它值得被留下的样子' : '先给你看看，你们会一起造出什么'}}</text>
+        </view>
+        <block wx:for="{{demoGroups}}" wx:key="label" wx:for-item="g">
+          <view class="tl-group">
+            
+            <text class="tl-date">{{g.label}}</text>
+            <text class="tl-demo-tag">示例</text>
+          </view>
+          <view class="tl-body">
+            <view wx:for="{{g.items}}" wx:key="id" wx:for-item="item" class="entry" bindtap="openBig" data-id="{{item.id}}">
+              <view class="entry-photo">
+                <photo-tile seed="{{item.seed}}" clip="{{item.clip}}" mood="{{item.mood}}" uri="{{item.uri}}" h="320" live="{{item.live}}" />
+              </view>
+              <view class="entry-bd">
+                <text class="entry-t">{{item.caption}}</text>
+                <view class="entry-meta">
+                  <text class="entry-s">{{item.place}}</text>
+                  <view wx:if="{{item.live}}" class="entry-badge">实况</view>
+                </view>
+              </view>
+            </view>
+          </view>
+        </block>
+        <text class="micro demo-note">{{tab === 'kept' ? '示意记忆 · 点亮生活流的小心心，你的第一帧会留在这里' : '示意记忆 · 去「共创」页选一张照片，它会走进你的画面'}}</text>
+      </view>
+    </block>
+  </scroll-view>
+</view>

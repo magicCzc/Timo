@@ -1,0 +1,27 @@
+/* flex:1 + min-height:0（不写 height:100%——那是整屏高，加上 page-head 会溢出截底）。
+   min-height:0 让滚动区收缩回 page-head 之下的剩余空间，内容在 scroll-view 内滚 */
+.sheet-body { flex: 1; min-height: 0; box-sizing: border-box; padding-bottom: calc(env(safe-area-inset-bottom) + 40rpx); }
+
+.skin-hero { display: flex; flex-direction: column; align-items: center; gap: 10rpx; padding: 24rpx 0 8rpx; }
+.skin-hero-cap { font-size: 25rpx; color: var(--ink2); font-weight: 600; }
+
+.skin-grid { display: flex; flex-direction: row; flex-wrap: wrap; gap: 18rpx; margin-top: 8rpx; }
+.skin-cell { width: calc((100% - 18rpx) / 2); }
+
+.skin-card {
+  background: var(--paper-card); border: 1rpx solid var(--paper-edge); border-radius: 24rpx;
+  padding: 16rpx; display: flex; flex-direction: column; align-items: center; gap: 6rpx;
+}
+.skin-card-on { border: 3rpx solid var(--moss); }
+.skin-card-locked { border-style: dashed; }
+
+.skin-art { position: relative; width: 200rpx; height: 200rpx; display: flex; align-items: center; justify-content: center; }
+.skin-lock-badge {
+  position: absolute; right: 0; top: 0; width: 44rpx; height: 44rpx; border-radius: 22rpx;
+  background: var(--paper-bg); display: flex; align-items: center; justify-content: center;
+  border: 1rpx solid var(--paper-edge);
+}
+.skin-name { font-size: 25rpx; font-weight: 600; color: var(--ink); }
+.skin-name-locked { color: var(--ink3); }
+.skin-lock { font-size: 22rpx; color: var(--ink3); }
+.skin-on { font-size: 22rpx; color: var(--moss-deep); font-weight: 700; }

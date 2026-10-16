@@ -1,0 +1,12 @@
+{
+  "name": "timo-mp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "苔米 Timo 微信小程序（开发期测试脚本见 scripts）",
+  "scripts": {
+    "validate": "node _validate.js",
+    "spec": "node _spec.js",
+    "audit": "node _audit.js",
+    "cloudtest": "node cloudfunctions/__tests__/run.js"
+  }
+}

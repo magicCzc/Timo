@@ -1,0 +1,20 @@
+/* sowii 浮层页首：无 bar。回退是软纸片圆钮，标题大圆体左对齐浮在纸上。
+   右上槽位（slot=right）用于原顶栏的相机/设置等浮钮，自动避让胶囊。 */
+.ph { display: flex; flex-direction: column; gap: 14rpx; }
+.ph-top { display: flex; flex-direction: row; align-items: center; justify-content: space-between; }
+.back {
+  width: 64rpx; height: 64rpx; border-radius: 32rpx;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--paper-hi); border: 1rpx solid var(--paper-edge);
+  box-shadow: var(--shadow-card);
+}
+.ph-right { display: flex; align-items: center; }
+.ph-title-wrap { display: flex; flex-direction: column; gap: 4rpx; padding-right: 36rpx; }
+.ph-title {
+  font-family: var(--font-display); font-size: 46rpx; color: var(--ink);
+  letter-spacing: 1rpx; line-height: 58rpx;
+}
+.ph-kicker { font-size: 22rpx; color: var(--ink3); letter-spacing: 1rpx; }
+.dark .back { background: rgba(242,244,236,0.14); border-color: rgba(242,244,236,0.2); }
+.dark .ph-title { color: #F2F4EC; }
+.dark .ph-kicker { color: rgba(242,244,236,0.7); }

@@ -1,0 +1,7 @@
+<view class="bar {{dark ? 'dark' : ''}}" style="padding-top:{{topPad}}px;padding-right:{{rightPad}}px">
+  <view wx:if="{{back}}" class="back" bindtap="onBack">
+    <icon name="back" color="{{dark ? '#F2F4EC' : '#3B352B'}}" size="40" />
+  </view>
+  <text class="title">{{title}}</text>
+  <view class="right"><slot name="right"></slot></view>
+</view>

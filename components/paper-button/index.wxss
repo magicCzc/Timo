@@ -1,0 +1,11 @@
+.pb {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10rpx;
+  padding: 24rpx 36rpx; border-radius: 999rpx;
+  font-family: var(--font-display); font-size: 28rpx; font-weight: 400; letter-spacing: 1rpx;
+  background: var(--brand-deep); color: #fff; box-shadow: var(--shadow-1);
+}
+.pb.clay { background: var(--clay); color: #fff; }
+.pb.paper { background: var(--paper-hi); color: var(--ink); border: 1rpx solid var(--paper-edge); box-shadow: var(--shadow-card); }
+.pb.block { display: flex; width: 100%; }
+.pb.dis { opacity: 0.45; }
+.lbl { line-height: 1.2; }

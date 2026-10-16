@@ -1,0 +1,7 @@
+{
+  "navigationStyle": "custom",
+  "backgroundColor": "#131710",
+  "usingComponents": {
+    "icon": "../../components/icon/index"
+  }
+}

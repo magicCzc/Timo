@@ -1,0 +1,9 @@
+<view class="pg bg-paper">
+  <page-head title="待机显示" back />
+  <scroll-view scroll-y class="scroll pad-x">
+    <polaroid seed="{{seed}}" mood="{{mood}}" caption="{{caption}}" tape="{{true}}" rotate="{{-3}}" />
+    <note-card text="UI 文案用「轮播」，不要用「实时」；刷新走系统刷新预算，不做轮询。" />
+    <text class="micro block">iOS 不支持实时轮播，实际为充电期间的低频切换（约 15–60 分钟级）</text>
+    <view class="safe-bottom"></view>
+  </scroll-view>
+</view>

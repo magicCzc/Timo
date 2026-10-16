@@ -1,0 +1,40 @@
+<view class="bg-paper fill-page">
+  <page-head title="随机串门" back />
+
+  <scroll-view scroll-y class="pad-x sheet-body">
+    <polaroid seed="visit-random" mood="good" h="200" caption="今天还能串 {{left}} 次门" />
+    <text class="micro">每日上限 {{maxDailyVisits}} 次 · 拒绝后 3 天内不再遇到</text>
+
+    <paper-button
+      title="{{stage === 'finding' ? '匹配中…' : (left > 0 ? '随机遇到一只' : '明天再来')}}"
+      icon="dice"
+      bindtap="find"
+      disabled="{{left <= 0 || stage === 'finding'}}"
+    />
+
+    <view wx:if="{{stage === 'found' && pick}}" class="found">
+      <photo-tile seed="fr-{{pickId}}" mood="good" h="140" caption="遇到了 {{pick.name}}" />
+      <text class="caption">{{pick.owner}} 的苔米 · {{pick.series}}</text>
+      <view class="code-row">
+        <paper-button title="去串门" bindtap="goVisit" />
+        <paper-button title="换一只" tone="paper" bindtap="find" />
+      </view>
+    </view>
+
+    <note-card wx:if="{{msg}}" text="{{msg}}" />
+
+    <day-divider label="匹配规则" />
+    <view class="paper-item">
+      <view class="ic"><icon name="map" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">只在同系列或同城里挑</text><text class="su">城市级，非精确坐标</text></view>
+    </view>
+    <view class="paper-item">
+      <view class="ic"><icon name="sparkle" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">串门后各生成一段共同生活</text><text class="su">进各自记忆盒</text></view>
+    </view>
+    <view class="paper-item">
+      <view class="ic"><icon name="lock" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">只共享苔米的虚拟世界</text><text class="su">不共享你的位置</text></view>
+    </view>
+  </scroll-view>
+</view>

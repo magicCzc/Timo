@@ -1,0 +1,12 @@
+<view class="ph {{dark ? 'dark' : ''}}" style="padding-top:{{topPad}}px;padding-left:36rpx">
+  <view class="ph-top" style="padding-right:{{rightPad}}px">
+    <view wx:if="{{back}}" class="back" bindtap="onBack">
+      <icon name="back" color="{{dark ? '#F2F4EC' : '#3B352B'}}" size="38" />
+    </view>
+    <view class="ph-right"><slot name="right"></slot></view>
+  </view>
+  <view wx:if="{{title}}" class="ph-title-wrap">
+    <text class="ph-title">{{title}}</text>
+    <text wx:if="{{kicker}}" class="ph-kicker">{{kicker}}</text>
+  </view>
+</view>

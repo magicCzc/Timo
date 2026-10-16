@@ -1,0 +1,11 @@
+.tile {
+  position: relative; border-radius: var(--r-tile); overflow: hidden;
+  border: 3rpx solid var(--paper-hi); background: var(--paper-sunken);
+  box-shadow: var(--shadow-card);
+}
+.img { width: 100%; height: 100%; display: block; }
+/* 视频只负责显示：让触摸穿透到可点击的 .tile（否则原生 video 会吞掉 tap，
+   记忆墙点开大图就失灵了） */
+.vid { background: var(--surface); pointer-events: none; }
+.cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 16rpx 16rpx 14rpx; font-family: var(--font-hand);
+  font-size: 22rpx; color: #fff; background: linear-gradient(transparent, rgba(19,23,16,0.62)); }

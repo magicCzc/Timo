@@ -1,0 +1,22 @@
+.sheet-body { flex: 1; min-height: 0; box-sizing: border-box; padding-bottom: calc(env(safe-area-inset-bottom) + 44rpx); display: flex; flex-direction: column; gap: 16rpx; }
+
+.head { display: flex; flex-direction: column; gap: 6rpx; padding: 8rpx 0; }
+.kicker { font-size: 22rpx; font-weight: 700; letter-spacing: 3rpx; color: var(--moss-deep); }
+.big { font-size: 60rpx; font-weight: 800; color: var(--ink); line-height: 72rpx; }
+.hand { font-size: 28rpx; color: var(--ink2); line-height: 44rpx; }
+.hand.center { text-align: center; }
+
+.block { display: flex; flex-direction: column; align-items: center; gap: 8rpx; }
+.line { font-size: 28rpx; font-weight: 600; color: var(--ink); }
+
+.souvenir { margin-top: 8rpx; }
+.stamps { display: flex; flex-direction: row; flex-wrap: wrap; gap: 18rpx; }
+.stamp {
+  width: calc((100% - 36rpx) / 3); height: 150rpx; border-radius: 16rpx;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8rpx;
+  border: 2rpx dashed var(--dashline); box-sizing: border-box;
+}
+.stamp.got { border-style: solid; border-color: var(--moss); background: var(--moss-wash); }
+.stamp-title { font-size: 24rpx; font-weight: 600; color: var(--ink); text-align: center; padding: 0 10rpx; }
+.stamp-sub { font-size: 20rpx; color: var(--ink3); }
+.stamp.empty .stamp-title { color: var(--ink3); }

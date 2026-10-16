@@ -1,0 +1,13 @@
+<view class="pg bg-paper">
+  <page-head title="相遇前" back />
+  <scroll-view scroll-y class="scroll pad-x center-col">
+    <view class="hero">
+      <timo-character mood="flat" size="{{size}}" rotate="{{-2}}" />
+      <text class="title center mt">还没有苔米</text>
+    </view>
+    <text class="hand center block">它在一片苔原里等着被认领。靠近一次，就归你了。</text>
+    <paper-button title="认领我的苔米" icon="leaf" bindtap="goClaim" />
+    <text class="micro center block">认领前不会向你要任何权限</text>
+    <view class="safe-bottom"></view>
+  </scroll-view>
+</view>

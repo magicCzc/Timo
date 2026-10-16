@@ -1,0 +1,9 @@
+{
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "page-head": "../../../components/page-head/index",
+    "photo-tile": "../../../components/photo-tile/index",
+    "note-card": "../../../components/note-card/index",
+    "icon": "../../../components/icon/index"
+  }
+}

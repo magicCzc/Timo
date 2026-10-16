@@ -1,0 +1,60 @@
+{
+  "pages": [
+    "pages/s00/index",
+    "pages/s01/index",
+    "pages/s02/index",
+    "pages/s03/index",
+    "pages/s04/index",
+    "pages/s05/index",
+    "pages/s06/index",
+    "pages/s07/index",
+    "pages/s08/index",
+    "pages/s09/index",
+    "pages/s16/index",
+    "pages/s17/index",
+    "pages/s18/index",
+    "pages/s19/index",
+    "pages/s20/index",
+    "pages/s21/index",
+    "pages/s22/index"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "backgroundColor": "#131710",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#A3AD98",
+    "selectedColor": "#9CBE79",
+    "backgroundColor": "#131710",
+    "list": [
+      { "pagePath": "pages/s01/index", "text": "今天" },
+      { "pagePath": "pages/s03/index", "text": "共创" },
+      { "pagePath": "pages/s04/index", "text": "记忆盒" },
+      { "pagePath": "pages/s06/index", "text": "我的" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "subpackages": [
+    {
+      "root": "package-specs",
+      "name": "specs",
+      "pages": [
+        "pages/s10/index",
+        "pages/s11/index",
+        "pages/s12/index",
+        "pages/s13/index",
+        "pages/s14/index",
+        "pages/s15/index"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/s09/index": {
+      "network": "all",
+      "packages": ["specs"]
+    }
+  }
+}

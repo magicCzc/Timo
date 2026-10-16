@@ -1,0 +1,86 @@
+<!-- 01 生活流（统一 swiper：正常态 = 今天 live；出门态 = 它过去两天的回忆） -->
+<view class="scene" style="background:{{base}}">
+  <!-- 顶栏：状态栏/胶囊让位。LIVE 徽章放左侧与「相遇第 N 天」同行（sowii 版式），
+       并且只在视频真在播时才亮 —— 真机上 autoplay 可能被挡，徽章不跟着撒谎 -->
+  <view class="topbar" style="padding-top:{{topPad}}px;padding-right:{{rightPad}}px">
+    <view class="top-left">
+      <view class="day-line">
+        <view wx:if="{{liveOn}}" class="live-badge"><view class="dot"></view><text>LIVE</text></view>
+        <text class="dim">相遇第 {{bondDays}} 天</text>
+      </view>
+      <text class="greet">{{greet}}</text>
+    </view>
+  </view>
+
+  <!-- 生活流：所有帧（正常 today 或 出门 past）统一翻页 -->
+  <swiper wx:if="{{listLen}}" class="sw" vertical bindchange="onChange" current="{{idx}}">
+    <swiper-item wx:for="{{slides}}" wx:key="id" wx:for-item="s">
+      <view class="slide">
+        <!-- 静态海报（video 的 poster / 兜底） -->
+        <image class="scene-img" src="{{s.item.scene}}" mode="aspectFill" />
+
+        <!-- live 视频：每帧都挂载，用 wx:if 只让当前 idx 实际播放，避免 9 条同时跑；
+             iOS 静音必填才能自动播；object-fit=cover 让视频自适应全屏不被拉伸。
+             bindtap=touchPlay：部分真机（尤其 Android）拦截无手势 autoplay，
+             点一下画面即可起播（用户手势路径，系统不会拦） -->
+        <video wx:if="{{index === idx && videoOk}}" id="vid-{{index}}" class="scene-video"
+          src="{{s.item.video}}"
+          autoplay loop muted controls="{{false}}" initial-time="0"
+          show-center-play-btn="{{false}}" show-play-btn="{{false}}" show-fullscreen-btn="{{false}}"
+          show-progress="{{false}}" show-mute-btn="{{false}}" enable-progress-gesture="{{false}}"
+          vslide-gesture-in-fullscreen="{{false}}" object-fit="cover"
+          bindrendererror="onVideoErr" binderror="onVideoErr" bindplay="onVideoPlay"
+          bindtap="touchPlay"></video>
+
+        <!-- 氛围叠层（光晕/暗角） -->
+        <view class="glow" style="background:{{glow}}" />
+        <view class="vig" style="background:{{vignette}}" />
+
+        <!-- 标题区：场景主题大标题 + LIVE 时间轴字幕（3 条，最新高亮、越旧越淡）+ 元信息一行 -->
+        <view class="cap">
+          <text class="cap-title">{{s.item.theme}}</text>
+          <view class="subs">
+            <view wx:for="{{s.item.subs}}" wx:key="index" wx:for-item="sub"
+              class="sub {{index === 0 ? 'sub-fresh' : ''}} {{index === 2 ? 'sub-old' : ''}}">
+              <text wx:if="{{sub.t}}" class="sub-t">{{sub.t}}</text>
+              <text class="sub-x">{{sub.txt}}</text>
+            </view>
+          </view>
+          <text class="cap-sub">{{s.item.timeLabel}} · {{s.item.place}} · {{s.item.moodLabel}}</text>
+        </view>
+
+        <!-- 主 CTA：按 clip 给出互动话术 -->
+        <view class="cta-wrap">
+          <view class="cta" bindtap="goClip" data-i="{{index}}">
+            <icon name="camera" color="#fff" size="34" />
+            <text class="cta-txt">{{s.item.cta}}</text>
+          </view>
+        </view>
+
+        <!-- 右侧操作列：收藏 + 时间线 + 计数 -->
+        <view class="rail">
+          <view class="rail-btn" bindtap="keep" data-i="{{index}}">
+            <icon name="heart" color="{{s.item.kept ? '#E08B4F' : '#F2F4EC'}}" size="44" />
+          </view>
+          <view class="rail-btn" bindtap="goTimeline"><icon name="clock" color="#F2F4EC" size="44" /></view>
+          <text class="counter">{{index < 9 ? '0' : ''}}{{index + 1}}/{{listLen < 10 ? '0' : ''}}{{listLen}}</text>
+        </view>
+      </view>
+    </swiper-item>
+  </swiper>
+
+  <!-- 兜底：完全没数据时显示一张离开海报（不常见，但比空白好） -->
+  <image wx:else class="scene-img" src="{{awayScene}}" mode="aspectFill" />
+  <view wx:if="{{!listLen}}" class="vig" style="background:{{vignette}}" />
+
+  <!-- 底部：今天剩余（正常态）/ 回来倒计时（出门态） -->
+  <view class="bottombar">
+    <view wx:if="{{idx === 0 && feedState === 'offline' && !trip}}" class="dim center">· 片段都在本机，不需要联网</view>
+    <view wx:if="{{idx === 0 && feedState === 'loading' && !trip}}" class="dim center">· 苔米正在安排今天…</view>
+    <view class="today" bindtap="goTimeline">
+      <icon name="{{trip ? 'map' : 'clock'}}" color="#A3AD98" size="30" />
+      <text class="today-txt">{{todayTxt}}</text>
+      <icon name="chevron" color="#6E7A65" size="28" />
+    </view>
+  </view>
+</view>

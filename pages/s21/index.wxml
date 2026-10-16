@@ -1,0 +1,50 @@
+<view class="cam-page">
+  <!-- 取景器 / 已拍照片（原生层）；相机失败时降级为场景海报摆位，不显示整屏灰底错误 -->
+  <camera wx:if="{{!shot && !camErr}}" device-position="back" flash="auto" class="full" binderror="onCamErr" />
+  <image wx:if="{{!shot && camErr}}" src="{{sceneBg}}" class="full shot" mode="aspectFill" />
+  <image wx:if="{{shot}}" src="{{shot}}" class="full shot" mode="aspectFill" />
+
+  <!-- 拖拽层：覆盖在相机之上，承载可拖动的苔米贴纸（cover 层） -->
+  <cover-view class="ovl" bindtouchstart="onTouch" bindtouchmove="onTouch">
+    <cover-image class="sticker" src="{{charSrc}}" style="left:{{x}}px;top:{{y}}px;width:{{sw}}px;height:{{sh}}px;" />
+  </cover-view>
+
+  <!-- 顶栏（cover 层） -->
+  <cover-view class="top" style="padding-top:{{safeTop}}px;">
+    <cover-view class="round" bindtap="onBack">‹</cover-view>
+    <cover-view class="top-title">{{shot ? '它已经站进去了' : topTitle}}</cover-view>
+    <cover-view class="round-ph" />
+  </cover-view>
+
+  <!-- 底部操作（cover 层） -->
+  <cover-view wx:if="{{shot}}" class="bottom" style="padding-bottom:{{safeBottom}}px;">
+    <cover-view class="say">{{sayText}}</cover-view>
+    <cover-view class="btn-row">
+      <cover-view class="text-btn" bindtap="retake">重拍</cover-view>
+      <!-- R2 守护：不用 emoji/裸符号，用内联 SVG 矢量对勾；外层 cover-view 仍接 bindtap -->
+      <cover-view class="shutter" bindtap="keep">
+        <cover-image class="ck" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232B3A22' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4 10-10'/></svg>" />
+      </cover-view>
+      <cover-view class="text-btn" bindtap="share">{{shared ? '已分享' : '分享'}}</cover-view>
+    </cover-view>
+  </cover-view>
+  <cover-view wx:else class="bottom" style="padding-bottom:{{safeBottom}}px;">
+    <!-- 相机失败：弱提示一行，页面照常可玩（失败态不主导画面） -->
+    <cover-view wx:if="{{camErr}}" class="camtip">相机没开 · 先在海报上帮它摆好位置</cover-view>
+    <!-- 形态选择条（sowii 同款）：换一种心情出镜 -->
+    <cover-view class="forms">
+      <cover-view wx:for="{{forms}}" wx:key="k"
+        class="form {{form === item.k ? 'form-on' : ''}}"
+        bindtap="pickForm" data-k="{{item.k}}">
+        <cover-image class="form-img" src="{{item.src}}" />
+        <cover-view class="form-lbl">{{item.label}}</cover-view>
+      </cover-view>
+    </cover-view>
+    <cover-view class="tip">拖一拖，把它放到你想让它站的地方</cover-view>
+    <cover-view class="btn-row">
+      <cover-view class="round" bindtap="shrink">−</cover-view>
+      <cover-view class="shutter shoot" bindtap="shoot"></cover-view>
+      <cover-view class="round" bindtap="grow">+</cover-view>
+    </cover-view>
+  </cover-view>
+</view>

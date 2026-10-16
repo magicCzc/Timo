@@ -1,0 +1,10 @@
+{
+  "navigationStyle": "custom",
+  "backgroundColor": "#F5EFE0",
+  "usingComponents": {
+    "page-head": "../../components/page-head/index",
+    "timo-character": "../../components/timo-character/index",
+    "day-divider": "../../components/day-divider/index",
+    "icon": "../../components/icon/index"
+  }
+}

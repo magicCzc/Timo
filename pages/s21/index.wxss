@@ -1,0 +1,34 @@
+.cam-page { position: relative; width: 100%; height: 100vh; background: #000; overflow: hidden; }
+.full { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.shot { width: 100%; height: 100%; }
+
+/* 拖拽层：盖在原生相机之上 */
+.ovl { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; }
+.sticker { position: absolute; }
+
+.top { position: absolute; left: 0; right: 0; top: 0; height: 88rpx; display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding-left: 32rpx; padding-right: 32rpx; z-index: 3; }
+.round { width: 72rpx; height: 72rpx; border-radius: 36rpx; background: rgba(0,0,0,0.42); border: 1rpx solid rgba(255,255,255,0.24); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 44rpx; }
+.round-ph { width: 72rpx; height: 72rpx; }
+.top-title { flex: 1; text-align: center; font-size: 30rpx; font-weight: 700; color: #fff; }
+
+.bottom { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; padding-top: 20rpx; z-index: 3; }
+.tip { font-size: 26rpx; color: rgba(255,255,255,0.86); margin-bottom: 28rpx; }
+
+/* 相机失败弱提示：一行小字，不主导整屏 */
+.camtip { font-size: 24rpx; color: rgba(255,255,255,0.78); margin-bottom: 18rpx;
+  background: rgba(0,0,0,0.36); border-radius: 999rpx; padding: 10rpx 28rpx; }
+
+/* 形态选择条：横排 4 枚（cover-view 不支持滚动，形态少，固定排一行） */
+.forms { display: flex; flex-direction: row; gap: 18rpx; margin-bottom: 22rpx; }
+.form { display: flex; flex-direction: column; align-items: center; gap: 6rpx;
+  background: rgba(0,0,0,0.36); border: 1rpx solid rgba(255,255,255,0.2); border-radius: 20rpx; padding: 12rpx 18rpx 10rpx; }
+.form-on { background: rgba(255,255,255,0.92); border-color: rgba(255,255,255,0.92); }
+.form-img { width: 72rpx; height: 72rpx; }
+.form-lbl { font-size: 22rpx; color: rgba(255,255,255,0.86); }
+.form-on .form-lbl { color: #2B3A22; font-weight: 600; }
+.say { font-size: 30rpx; color: #fff; text-align: center; padding: 0 64rpx; line-height: 44rpx; margin-bottom: 28rpx; }
+.btn-row { display: flex; flex-direction: row; align-items: center; }
+.shutter { width: 128rpx; height: 128rpx; border-radius: 64rpx; background: rgba(255,255,255,0.92); border: 6rpx solid rgba(0,0,0,0.25); margin: 0 52rpx; display: flex; align-items: center; justify-content: center; color: #2B3A22; font-size: 56rpx; font-weight: 700; }
+/* R2 守护替代：内联 SVG 对勾矢量（s21 快门保留按钮） */
+.ck { width: 64rpx; height: 64rpx; }
+.text-btn { color: #fff; font-size: 28rpx; font-weight: 600; padding: 0 24rpx; }

@@ -1,0 +1,12 @@
+{
+  "navigationStyle": "custom",
+  "backgroundColor": "#F5EFE0",
+  "usingComponents": {
+    "page-head": "../../components/page-head/index",
+    "polaroid": "../../components/polaroid/index",
+    "photo-tile": "../../components/photo-tile/index",
+    "day-divider": "../../components/day-divider/index",
+    "paper-button": "../../components/paper-button/index",
+    "timo-character": "../../components/timo-character/index"
+  }
+}

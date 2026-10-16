@@ -1,0 +1,4 @@
+<view class="wrap" style="width:{{size}}rpx;height:{{size}}rpx;transform:rotate({{rotate}}deg);">
+  <view wx:if="{{tint}}" class="halo" style="background: radial-gradient(circle at 50% 46%, {{tint}} 0%, transparent 62%);"></view>
+  <image class="img" src="{{src}}" mode="aspectFit" />
+</view>

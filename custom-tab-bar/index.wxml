@@ -1,0 +1,8 @@
+<view class="host">
+  <view class="dock {{tone === 'paper' ? 'dock-paper' : ''}}">
+    <view wx:for="{{items}}" wx:for-index="idx" wx:key="idx" class="item" data-i="{{idx}}" bindtap="switchTab">
+      <view class="dot {{selected === idx ? 'on' : ''}}"></view>
+      <text class="lbl {{selected === idx ? 'on' : ''}}">{{item.label}}</text>
+    </view>
+  </view>
+</view>

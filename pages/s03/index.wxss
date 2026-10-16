@@ -1,0 +1,45 @@
+/* 03 共创 · sowii 版：整页一张纸。
+   刻意没有 top-bar / 标准标题栏 —— 那是"通用 App 骨架"的来源 */
+
+.root { display: flex; flex-direction: column; height: 100vh; }
+
+/* —— 页首：只有大标题浮在纸上（右上角不放按钮，避免与胶囊定位纠缠） —— */
+.head { display: flex; flex-direction: row; align-items: center;
+  padding-left: 36rpx; padding-bottom: 6rpx; }
+.head-title { font-family: var(--font-display); font-size: 52rpx; color: var(--ink); letter-spacing: 2rpx; }
+
+/* min-height:0 是防止「内容顶穿 100vh 根节点」的关键：flex 子项默认 min-height:auto，
+   内容一高就把容器撑爆，页面级滚动取代 scroll-view 内滚，内容漏到 tabBar 下面 */
+.sheet { flex: 1; min-height: 0; padding: 8rpx 36rpx calc(env(safe-area-inset-bottom) + 130rpx); }
+
+.intro { display: block; font-family: var(--font-hand); font-size: 26rpx; color: var(--ink2);
+  line-height: 40rpx; margin: 6rpx 4rpx 20rpx; }
+
+/* —— 主实物：无图时的「苔米邀请信」（零空态：大角色 + 手写信纸，替掉原来的空槽插图） —— */
+.invite { position: relative; display: flex; flex-direction: column; align-items: center; margin: 4rpx 12rpx 8rpx; }
+.invite-char { position: relative; z-index: 1; margin-bottom: -96rpx; animation: drift 5.6s ease-in-out infinite; }
+.letter { position: relative; width: 100%; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: flex-start;
+  padding: 132rpx 48rpx 40rpx; background: var(--note);
+  border: 1rpx solid var(--paper-edge); border-radius: 8rpx;
+  box-shadow: var(--shadow-card); transform: rotate(-1.2deg); }
+.letter-tape { top: -18rpx; left: 50%; margin-left: -66rpx; }
+.letter-hand { display: block; font-family: var(--font-hand); font-size: 29rpx; color: var(--ink); line-height: 48rpx; }
+.letter-gap { height: 12rpx; }
+.letter-sign { align-self: flex-end; font-family: var(--font-hand); font-size: 26rpx; color: var(--ink2); }
+.demo-note { display: block; text-align: center; margin: 4rpx 0 10rpx; }
+
+/* —— 主实物：斜贴的相纸 —— */
+.shot { position: relative; display: flex; justify-content: center; padding: 14rpx 0 10rpx; }
+.shot-tilt { transform: rotate(-2.4deg); }
+.sticker { position: absolute; right: 40rpx; bottom: 48rpx; animation: drift 5.4s ease-in-out infinite; }
+
+.say { display: block; text-align: center; font-family: var(--font-hand); font-size: 28rpx; color: var(--moss-deep); margin: 12rpx 0; }
+
+/* —— 主操作：块级 pill + 次级文字入口 —— */
+.cta-wrap { margin: 24rpx 0 8rpx; }
+.link { margin-top: 16rpx; text-align: center; font-family: var(--font-hand); font-size: 25rpx; color: var(--ink3); }
+
+/* —— 最近的共创：微旋散贴 —— */
+.co-scroll { display: flex; flex-direction: row; margin-top: 10rpx; white-space: nowrap; padding: 8rpx 4rpx 16rpx; }
+.co-cell { width: 300rpx; margin-right: 24rpx; }

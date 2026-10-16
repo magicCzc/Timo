@@ -1,0 +1,11 @@
+/* sowii 相纸：更厚的白边 + 更大的落地投影 + 手写体说明 */
+.polaroid {
+  position: relative; background: var(--paper-hi);
+  border: 1rpx solid var(--paper-edge); border-radius: 18rpx;
+  padding: 14rpx 14rpx 0; box-shadow: var(--shadow-2);
+}
+.photo { width: 100%; border-radius: 10rpx; display: block; }
+/* live 视频与照片同尺寸，背景垫深色避免首帧白闪；触摸穿透不拦手势 */
+.photo.live { background: var(--surface); pointer-events: none; }
+.cap { display: block; text-align: center; font-family: var(--font-hand); font-size: 25rpx; color: var(--ink2); padding: 16rpx 8rpx 20rpx; }
+.tape { position: absolute; width: 132rpx; height: 40rpx; background: var(--tape); border-radius: 4rpx; transform: rotate(-5deg); opacity: 0.9; }

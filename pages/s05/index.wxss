@@ -1,0 +1,12 @@
+.root { display: flex; flex-direction: column; height: 100vh; }
+.sheet { flex: 1; min-height: 0; padding: 24rpx 36rpx calc(env(safe-area-inset-bottom) + 40rpx); }
+
+.ser { margin-bottom: 20rpx; }
+
+.meta { display: flex; flex-direction: column; gap: 16rpx; margin-top: 8rpx; }
+.right { display: flex; align-items: center; }
+.soon { font-size: 26rpx; color: var(--ink3); }
+
+.progress { display: flex; flex-direction: column; align-items: flex-start; gap: 14rpx; margin-top: 22rpx; }
+
+.foot { display: block; margin-top: 16rpx; }

@@ -1,0 +1,42 @@
+<view class="scene" style="background:{{base}}">
+  <image class="scene-img" src="{{scene}}" mode="aspectFill" />
+  <view class="glow" style="background:{{glow}}" />
+  <view class="vig" style="background:{{vignette}}" />
+
+  <page-head dark back />
+
+  <scroll-view scroll-y class="scroll">
+    <view class="head">
+      <timo-character mood="good" size="108" rotate="-4" />
+      <text class="whisper">{{whisper}}</text>
+    </view>
+
+    <scroll-view wx:if="{{!trip && pills.length > 1}}" scroll-x class="pills" enable-flex>
+      <view wx:for="{{pills}}" wx:key="key" class="pill {{item.on ? 'pill-on' : ''}}" bindtap="selectPlace" data-p="{{item.p}}">
+        <text class="pill-txt">{{item.label}}</text>
+      </view>
+    </scroll-view>
+
+    <block wx:if="{{trip}}">
+      <view class="glass away">
+        <text class="away-t">苔米出门了</text>
+        <text class="away-s">{{tripReturn}}回来 · 生活流要等它回家才继续</text>
+      </view>
+    </block>
+
+    <block wx:elif="{{items.length === 0}}">
+      <text class="whisper empty">今天的一段还没发生，到点再来看</text>
+    </block>
+
+    <block wx:else>
+      <view wx:for="{{items}}" wx:key="id" class="item">
+        <photo-tile seed="{{item.id}}" clip="" uri="{{item.scene}}" caption="" h="320" />
+        <text class="cap-title">{{item.caption}}</text>
+        <text class="cap-sub">{{item.place}} · {{item.moodLabel}}</text>
+      </view>
+      <view wx:if="{{hidden > 0}}" class="more" bindtap="expand">
+        <text class="more-txt">再看 {{hidden}} 帧</text>
+      </view>
+    </block>
+  </scroll-view>
+</view>

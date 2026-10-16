@@ -1,0 +1,339 @@
+/* 苔米 Timo · 全局设计系统（小程序版 · sowii 美术语法对齐）
+   两套色板并存：
+   · 深色(C) —— 铺满画面的 live 实况 / 全屏场景浮层
+   · 奶油纸(PAPER) —— 所有内容页（记录/纸条/装扮/功能面板）
+   两条线不混用在同一屏。
+   圆体：标题用 ZCOOL KuaiLe（本地 /assets/fonts，OFL 授权），回退华文圆体/苹方；
+   正文用华文圆体回退，整体偏圆润手写感，对齐 sowii。 */
+
+/* 圆体标题字：微信小程序不支持本地 ttf 的 @font-face（会触发「do-not-use-local-path」渲染层报错）。
+   已接线：app.js onLaunch 调 wx.loadFontFace(网络URL)，地址见 config.ASSETS.fontUrl；
+   family 名必须与下方 --font-display 首位一致（"ZCOOL KuaiLe"）。
+   未配置 fontUrl 时静默回退系统字体栈（不报错），tTF 本体在 assets/fonts（已 ignore，不占包体）。 */
+
+page {
+  /* —— 深色在场色板 —— */
+  --bg-app: #131710; --surface: #1D2317; --surface-hi: #252D1D;
+  --brand: #9CBE79; --brand-deep: #5C7B4A; --accent-orange: #E08B4F; --accent-yellow: #F6C96A;
+  --t1: #F2F4EC; --t2: #A3AD98; --t3: #6E7A65;
+  --glass: rgba(26,32,22,0.5); --glass-strong: rgba(20,25,17,0.74); --glass-border: rgba(242,244,236,0.16);
+  --white: #F6F8F0;
+  /* —— 奶油纸台账色板（已用 Pillow 实测 sowii 参考图校准） ——
+     sowii 纸底实测 #F7F3E9（暖奶油，比旧 #F5EFE0 更轻更中性），
+     深米色 #E5D0B3 / #E5CFB1（次级面板 / 牛皮纸），
+     暖棕 #986D51 / #96785C（角色与暖点缀，sowii 的主暖调）。 */
+  --paper-bg: #F7F3E9; --paper-hi: #FFFBF2; --paper-card: #FFFBF2; --paper-sunken: #EFE6D2; --paper-edge: #E6D9BE;
+  --paper-warm: #E5D0B3; --paper-warm-2: #E5CFB1;
+  --ink: #3B352B; --ink2: #6E6656; --ink3: #9C9383;
+  --moss: #6B7B4F; --moss-deep: #4C5A38; --moss-soft: #DEE3C7; --moss-wash: rgba(107,123,79,0.12);
+  --clay: #C97B4A; --clay-soft: #F3DCC6; --clay-wash: rgba(201,123,74,0.12);
+  --sowii-brown: #986D51; --sowii-brown-soft: #F2E4D2; --sowii-brown-wash: rgba(152,109,81,0.14);
+  --tape: rgba(229,208,179,0.9); --note: #F9F1DC; --hairline: rgba(59,53,43,0.12);
+  --dashline: rgba(59,53,43,0.22);
+  --ink-deep: #26231C;
+  /* —— sowii 暖调：奶油渐变 / 牛皮纸故事底 / 暖棕点缀 —— */
+  --paper-grad: linear-gradient(168deg, #FBF6EA 0%, #F5EAD4 54%, #EEDFC4 100%);
+  --paper-glow: radial-gradient(125% 78% at 50% -8%, rgba(255,250,236,0.95), rgba(245,234,212,0) 62%);
+  --kraft-bg: #E7D7BB; --kraft-grad: linear-gradient(168deg, #EFE2C8 0%, #E2D1B0 100%);
+  --warm: #E0925A; --warm-soft: #F6DCC2; --warm-wash: rgba(224,146,90,0.14);
+  --ink-warm: #4A3B2A;
+  /* —— 字体栈 —— */
+  --font-display: "ZCOOL KuaiLe", "Yuanti SC", "PingFang SC", sans-serif;
+  --font-body: "Yuanti SC", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+  --font-hand: "Yuanti SC", "Xingkai SC", "STKaiti", "KaiTi", cursive, sans-serif;
+
+  /* —— 层级与圆角（sowii 的软 handwriting 质感来源：厚纸 + 大阴影 + 大圆角） —— */
+  --shadow-1: 0 8rpx 22rpx rgba(59,53,43,0.10);
+  --shadow-2: 0 16rpx 38rpx rgba(59,53,43,0.18);
+  --shadow-card: 0 10rpx 26rpx rgba(59,53,43,0.12);
+  --r-card: 20rpx;
+  --r-tile: 18rpx;
+
+  background: var(--bg-app);
+  color: var(--t1);
+  font-family: var(--font-body);
+  font-size: 28rpx;
+  line-height: 1.5;
+}
+
+view, text, scroll-view, image { box-sizing: border-box; }
+
+/* —— 页面底 —— */
+.bg-dark { background: var(--bg-app); }
+/* 纸页底：暖奶油渐变 + 极淡纸纹（30KB 透明 PNG, tile 拼接）。
+   纸纹只给 "有纸" 的内容屏，live 全屏场景保持纯色不打扰。 */
+/* 纸页底：暖奶油渐变 + 顶部柔光（sowii 每张纸都有一层从上方打下来的暖光）+ 极淡纸纹 */
+.bg-paper {
+  background-color: var(--paper-bg);
+  background-image:
+    radial-gradient(120% 62% at 50% -14%, rgba(255,250,236,0.92), rgba(245,234,212,0) 64%),
+    url('/assets/grain/paper-grain.png'), linear-gradient(168deg, #FBF5E8 0%, #F5EAD4 54%, #EEDFC4 100%);
+  background-repeat: no-repeat, repeat, no-repeat;
+  background-size: 100% 100%, 320rpx 320rpx, 100% 100%;
+}
+/* 牛皮纸故事底：给日记 / 长文 / 装扮等"手账本"屏 */
+.bg-kraft {
+  background-color: var(--kraft-bg);
+  background-image: url('/assets/grain/kraft-grain.png'), linear-gradient(168deg, #EFE2C8 0%, #E2D1B0 100%);
+  background-repeat: repeat, no-repeat;
+  background-size: 340rpx 340rpx, 100% 100%;
+}
+/* 纸页内容屏根节点必须撑满一屏：height:100% 在 page 高度为 auto 时撑不满，
+   内容不够高时下半屏会露出深色 page 底（看起来像「下面一堆空白/黑的」）。 */
+.fill-page { height: 100vh; display: flex; flex-direction: column; }
+
+/* —— 排版（圆体阶梯） —— */
+.t1 { color: var(--t1); }
+.t2 { color: var(--t2); }
+.t3 { color: var(--t3); }
+.ink { color: var(--ink); }
+.ink2 { color: var(--ink2); }
+.ink3 { color: var(--ink3); }
+.brand { color: var(--brand); }
+.moss { color: var(--moss); }
+.clay { color: var(--clay); }
+.warm { color: var(--warm); }
+.w { color: #fff; }
+/* 大标题：圆体、带星点装饰空间 */
+.display { font-family: var(--font-display); font-size: 64rpx; font-weight: 400; color: var(--ink); line-height: 76rpx; letter-spacing: 1rpx; }
+.title { font-family: var(--font-display); font-size: 40rpx; font-weight: 400; color: var(--ink); line-height: 54rpx; letter-spacing: 1rpx; }
+.section { font-family: var(--font-display); font-size: 32rpx; font-weight: 400; color: var(--ink); line-height: 44rpx; }
+.big { font-family: var(--font-display); font-size: 60rpx; font-weight: 400; color: var(--t1); }
+.kicker { font-family: var(--font-display); font-size: 22rpx; letter-spacing: 2rpx; color: rgba(242,244,236,0.72); }
+.hand { font-family: var(--font-hand); font-size: 28rpx; color: var(--ink2); line-height: 44rpx; }
+.caption { font-size: 25rpx; color: var(--ink2); line-height: 36rpx; }
+.micro { font-size: 22rpx; color: var(--ink3); line-height: 32rpx; }
+.center { text-align: center; }
+.bold { font-weight: 700; }
+/* 标题旁的小星点（sowii 风） */
+.star-mark { display: inline-block; width: 30rpx; height: 30rpx; margin-left: 10rpx; vertical-align: middle;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l2.4 6.6L21 9l-5.2 4.2L17.5 21 12 17l-5.5 4 1.7-7.8L3 9l6.6-.4z' fill='%23E08B4F'/%3E%3C/svg%3E") no-repeat center / contain; }
+
+/* —— 布局 —— */
+.col { display: flex; flex-direction: column; }
+.row { display: flex; flex-direction: row; }
+.between { justify-content: space-between; }
+.center-x { justify-content: center; }
+.center-y { align-items: center; }
+.wrap { flex-wrap: wrap; }
+.full { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+.gap-s { gap: 8rpx; } .gap { gap: 16rpx; } .gap-l { gap: 24rpx; } .gap-xl { gap: 32rpx; }
+.pad { padding: 32rpx; }
+.pad-x { padding-left: 36rpx; padding-right: 36rpx; }
+.flex1 { flex: 1; }
+.rel { position: relative; }
+
+/* 顶部安全区（自定义导航） */
+.safe-top { padding-top: calc(env(safe-area-inset-top) + 36rpx); }
+.safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 40rpx); }
+
+/* —— 玻璃面（浮在场景上） —— */
+.glass {
+  background: var(--glass); border: 1rpx solid var(--glass-border);
+  border-radius: 28rpx; backdrop-filter: blur(12rpx);
+}
+.glass-strong {
+  background: var(--glass-strong); border: 1rpx solid var(--glass-border);
+  border-radius: 28rpx; backdrop-filter: blur(12rpx);
+}
+
+/* —— 按钮（圆体） —— */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8rpx;
+  padding: 22rpx 32rpx; border-radius: 999rpx; font-family: var(--font-display); font-size: 28rpx;
+  background: var(--brand-deep); color: #fff; border: none; line-height: 1.2;
+}
+.btn-clay { background: var(--clay); color: #fff; }
+.btn-warm { background: var(--warm); color: #fff; }
+.btn-paper { background: var(--paper-sunken); color: var(--ink); border: 1rpx solid var(--paper-edge); }
+.btn-block { width: 100%; }
+.btn[disabled] { opacity: 0.45; }
+.btn-row { display: flex; gap: 16rpx; }
+
+/* —— 药丸 / 标签 —— */
+.pill {
+  padding: 12rpx 26rpx; border-radius: 999rpx;
+  background: var(--glass); border: 1rpx solid var(--glass-border); font-size: 24rpx; color: rgba(242,244,236,0.78);
+}
+.pill-on { background: rgba(156,190,121,0.30); border-color: rgba(156,190,121,0.55); color: var(--t1); }
+
+.tag {
+  display: inline-flex; align-items: center; gap: 12rpx;
+  background: var(--paper-card); border: 1rpx solid var(--paper-edge);
+  border-radius: 18rpx; padding: 16rpx 24rpx;
+}
+.tag-ico { width: 52rpx; height: 52rpx; border-radius: 26rpx; background: var(--moss-wash);
+  display: flex; align-items: center; justify-content: center; }
+.tag-lbl { font-family: var(--font-display); font-size: 28rpx; color: var(--ink); }
+
+/* 纸页描边卡片 */
+.card-paper { background: var(--paper-card); border: 1rpx solid var(--paper-edge); border-radius: 24rpx; }
+.dash { border: 1rpx dashed var(--dashline); }
+
+/* —— 沉浸式场景底 —— */
+.scene { position: absolute; left: 0; right: 0; top: 0; bottom: 0; overflow: hidden; }
+.scene-img { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: 100%; height: 100%; }
+.glow { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.vig { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+
+/* —— 呼吸光环（让苔米"活着"） —— */
+.aura {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(156,190,121,0.55) 0%, rgba(156,190,121,0.12) 45%, rgba(156,190,121,0) 70%);
+  animation: breathe 4.2s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.12); opacity: 1; }
+}
+@keyframes drift {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-18rpx); }
+  100% { transform: translateY(0); }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.5; } 50% { opacity: 1; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* —— 装饰：胶带 —— */
+.tape {
+  position: absolute; width: 132rpx; height: 40rpx; background: var(--tape);
+  border-radius: 4rpx; transform: rotate(-5deg); opacity: 0.9; z-index: 2;
+}
+
+/* —— 手账拼贴原语 —— */
+/* 便签：微旋 + 投影，像随手贴的纸条 */
+.slip {
+  background: var(--note); border-radius: 10rpx; padding: 24rpx 26rpx;
+  box-shadow: 0 10rpx 24rpx rgba(59,53,43,0.14); transform: rotate(-2deg);
+}
+.slip--r { transform: rotate(2deg); }
+/* 拍立得相纸框：白边 + 厚投影，内嵌图片 */
+.polaroid {
+  background: #fff; padding: 16rpx 16rpx 52rpx; border-radius: 6rpx;
+  box-shadow: 0 16rpx 34rpx rgba(59,53,43,0.22);
+}
+.polaroid--tilt { transform: rotate(-3deg); }
+.polaroid--tilt-r { transform: rotate(3deg); }
+/* 图钉（纯 CSS 红点） */
+.pin {
+  position: absolute; width: 30rpx; height: 30rpx; border-radius: 50%; z-index: 3;
+  background: radial-gradient(circle at 34% 30%, #ff8a6a, #d6452f 58%, #a82e1c);
+  box-shadow: 0 6rpx 10rpx rgba(0,0,0,0.28);
+}
+
+/* —— LIVE 实况场景 UI（sowii 风） —— */
+.live-badge {
+  display: inline-flex; align-items: center; gap: 8rpx; padding: 8rpx 18rpx;
+  border-radius: 999rpx; background: rgba(214,69,47,0.92); color: #fff;
+  font-size: 22rpx; font-weight: 700; letter-spacing: 1rpx;
+}
+.live-badge .dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #fff; animation: pulse 1.4s infinite; }
+/* 底部叠层字幕（时间 + 一句话），向上渐隐压暗 */
+.scene-sub {
+  position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none;
+  padding: 56rpx 36rpx calc(env(safe-area-inset-bottom) + 150rpx);
+  background: linear-gradient(to top, rgba(19,23,16,0.72), rgba(19,23,16,0));
+}
+.scene-sub .ln1 { font-family: var(--font-display); font-size: 32rpx; color: #fff; line-height: 44rpx; }
+.scene-sub .ln2 { margin-top: 6rpx; font-size: 24rpx; color: rgba(255,255,255,0.82); line-height: 34rpx; }
+/* 静音钮（圆形玻璃） */
+.mute-btn {
+  position: absolute; width: 72rpx; height: 72rpx; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--glass-strong); border: 1rpx solid var(--glass-border); backdrop-filter: blur(10rpx);
+}
+
+/* —— 纸页裁切虚线 —— */
+.divider { height: 1rpx; background: var(--dashline); }
+
+/* 通用滚动容器（纸页） */
+.sheet {
+  display: flex; flex-direction: column; height: 100%;
+}
+.sheet-scroll { flex: 1; }
+
+/* ============================================================
+   sowii 手账原语（第二批）
+   1. 纸卡片 sowii-card      厚白相纸 + 大圆角 + 软投影
+   2. 虚线槽   dash-frame    「等着贴东西的空位」
+   3. 时间轴   timeline      sowii 奇遇日志：左侧竖虚线 + 圆点日期节点
+   4. 下划线页内 tab  tabline  取代等权药丸 tab（sowii 用的是文字+下划线）
+   5. 星星标题 star-title    圆体标题 + 小星点，左对齐（取代居中标准标题栏感）
+   ============================================================ */
+
+/* 1 · 纸卡片 */
+.sowii-card {
+  position: relative;
+  background: var(--paper-card);
+  border: 1rpx solid var(--paper-edge);
+  border-radius: var(--r-card);
+  box-shadow: var(--shadow-card);
+  padding: 24rpx 26rpx;
+}
+.sowii-card--tape::before {
+  content: ""; position: absolute; top: -10rpx; left: 50%; margin-left: -56rpx;
+  width: 112rpx; height: 22rpx; border-radius: 4rpx; transform: rotate(-3deg);
+  background: var(--tape); opacity: 0.9;
+}
+
+/* 2 · 虚线槽（空位 / 待解锁） */
+.dash-frame {
+  border: 2rpx dashed var(--dashline);
+  border-radius: var(--r-card);
+  background: rgba(255,251,242,0.55);
+}
+
+/* 3 · 时间轴：左侧竖虚线 + 圆形节点 */
+.timeline { position: relative; padding-left: 44rpx; }
+.timeline::before {
+  content: ""; position: absolute; left: 13rpx; top: 10rpx; bottom: 10rpx;
+  width: 1rpx; background: var(--dashline);
+}
+.tl-node {
+  position: absolute; left: 0; top: 16rpx;
+  width: 26rpx; height: 26rpx; border-radius: 50%;
+  background: var(--paper-card); border: 2rpx solid var(--moss);
+}
+.tl-node--fill { background: var(--moss); }
+.tl-date { font-family: var(--font-display); font-size: 26rpx; color: var(--ink); letter-spacing: 1rpx; }
+.tl-sub  { font-size: 21rpx; color: var(--ink3); }
+
+/* 4 · 下划线型页内 tab（sowii 同款） */
+.tabline { display: flex; flex-direction: row; gap: 44rpx; padding: 0 4rpx; }
+.tabline .tb {
+  position: relative; padding-bottom: 14rpx;
+  font-family: var(--font-display); font-size: 28rpx; color: var(--ink3);
+}
+.tabline .tb.on { color: var(--ink); }
+.tabline .tb.on::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+  height: 6rpx; border-radius: 3rpx; background: var(--moss);
+}
+
+/* 5 · 星星标题（左对齐，代替居中标准标题） */
+.star-title {
+  display: flex; flex-direction: row; align-items: center; gap: 8rpx;
+  font-family: var(--font-display); font-size: 36rpx; color: var(--ink);
+}
+
+/* 6 · 纸条款 —— 用来替换 iOS 设置行（paper-row）
+   结构：圆形图标片 + 圆体标题 + 手写副标 + 右侧插槽（开关/按钮/徽章）
+   用法：<view class="paper-item"><view class="ic"><icon …/></view>
+         <view class="bd"><text class="ti">…</text><text class="su">…</text></view>
+         <view class="rt">…</view></view> */
+.paper-item {
+  display: flex; flex-direction: row; align-items: center; gap: 18rpx;
+  background: var(--paper-hi); border: 1rpx solid var(--paper-edge);
+  border-radius: var(--r-card); box-shadow: var(--shadow-card);
+  padding: 24rpx 26rpx; margin-bottom: 16rpx;
+}
+.paper-item .ic {
+  width: 64rpx; height: 64rpx; border-radius: 18rpx; flex-shrink: 0;
+  background: var(--moss-wash); display: flex; align-items: center; justify-content: center;
+}
+.paper-item .bd { flex: 1; display: flex; flex-direction: column; gap: 4rpx; overflow: hidden; }
+.paper-item .ti { font-family: var(--font-display); font-size: 30rpx; color: var(--ink); line-height: 40rpx; }
+.paper-item .su { font-size: 23rpx; color: var(--ink2); line-height: 32rpx; }
+.paper-item .rt { display: flex; align-items: center; flex-shrink: 0; }

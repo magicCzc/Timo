@@ -1,0 +1,14 @@
+<view class="pg bg-paper">
+  <page-head title="灵动岛与锁屏" back />
+  <scroll-view scroll-y class="scroll pad-x">
+    <note-card text="只有这四类事件能上岛。都需要 ActivityKit，属于待接的原生能力。" />
+    <view class="col">
+      <view class="paper-item" wx:for="{{events}}" wx:key="title">
+        <view class="ic"><icon name="bolt" color="#4C5A38" size="34" /></view>
+        <view class="bd"><text class="ti">{{item.title}}</text><text class="su">{{item.sub}}</text></view>
+      </view>
+    </view>
+    <text class="micro block">仅 iPhone 14 Pro 及后续 Pro 系列；其他机型回落为横幅通知</text>
+    <view class="safe-bottom"></view>
+  </scroll-view>
+</view>

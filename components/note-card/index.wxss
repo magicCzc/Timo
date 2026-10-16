@@ -1,0 +1,10 @@
+/* sowii 便签：便签纸色 + 虚线边 + 微旋 + 落地投影（像随手贴上去的纸条） */
+.note {
+  position: relative;
+  background: var(--note); border: 1rpx dashed var(--dashline);
+  border-radius: 12rpx; padding: 20rpx 22rpx;
+  box-shadow: var(--shadow-card); transform: rotate(-0.8deg);
+}
+.txt { font-size: 26rpx; color: var(--ink); line-height: 38rpx; }
+.at { display: block; margin-top: 8rpx; font-family: var(--font-hand); font-size: 20rpx; color: var(--ink3); }
+.pinned { border-color: var(--moss); }

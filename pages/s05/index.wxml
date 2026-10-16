@@ -1,0 +1,32 @@
+<view class="root bg-paper">
+  <page-head title="潮玩系列" back />
+
+  <scroll-view scroll-y class="sheet">
+    <!-- 主视觉：只放第一张作为系列海报（原来每张都堆一张大相纸 = 信息重复） -->
+    <view class="hero" wx:for="{{series}}" wx:key="id">
+      <polaroid wx:if="{{index === 0}}" seed="series-{{item.id}}" mood="{{item.mood}}" caption="{{item.caption}}" tape h="240" w="500" />
+      <view wx:else></view>
+    </view>
+
+    <view class="meta">
+      <view class="paper-item" wx:for="{{series}}" wx:key="id">
+        <view class="thumb"><polaroid seed="series-{{item.id}}" mood="{{item.mood}}" h="150" w="150" tape="{{false}}" /></view>
+        <view class="bd"><text class="ti">{{item.name}}</text><text class="su">解锁场景：{{item.scenes}}</text></view>
+        <view class="rt right">
+          <paper-button wx:if="{{item.owned}}" title="去装扮" tone="paper" bind:tap="goDress" />
+          <paper-button wx:elif="{{item.payable}}" title="¥{{item.price}}" bind:tap="unlock" data-id="{{item.id}}" />
+          <paper-button wx:elif="{{item.canUnlock}}" title="用 {{item.need}} 条收藏解锁" tone="paper" bind:tap="onUnlockLocal" data-id="{{item.id}}" />
+          <text wx:elif="{{platform === 'ios' && !item.owned}}" class="soon">iOS 端即将开放</text>
+          <text wx:else class="soon">还差 {{item.left}} 条收藏</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="progress">
+      <text class="micro">记忆盒已收藏 {{kept}} 条 · 收藏满对应数量即可解锁新系列</text>
+      <paper-button title="去记忆盒收藏" tone="paper" bind:tap="goMemory" />
+    </view>
+
+    <text class="micro foot">解锁只影响苔米的世界，不会读取你的任何数据。</text>
+  </scroll-view>
+</view>

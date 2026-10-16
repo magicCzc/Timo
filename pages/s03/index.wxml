@@ -1,0 +1,69 @@
+<!-- 03 共创 · sowii 版：整页就是一张纸，没有"标题栏+卡片列表"的壳。
+     内容是直接摆在纸上的实物：页首大标题 / 斜贴的相纸槽 / 单一主 CTA / 最近的共创散贴 -->
+<view class="bg-paper root">
+
+  <!-- 页首：只有大标题浮在纸上。右上角不放按钮——
+       实时合拍有 s01 的「邀请」CTA 和下面的次级入口，页首再放一颗就是第三个重复入口，
+       而且它依赖胶囊定位，正是「没靠右」问题的来源 -->
+  <view class="head" style="padding-top:{{topPad}}px">
+    <text class="head-title">共创</text>
+  </view>
+
+  <scroll-view scroll-y class="sheet">
+    <text class="intro">选一张你的照片当背景，它负责走进画面。</text>
+
+    <!-- 主实物：倾斜的相纸（有图）/ 苔米的邀请信（无图，零空态：大角色+手写信+示例带） -->
+    <view wx:if="{{photo}}" class="shot">
+      <view class="shot-tilt">
+        <polaroid uri="{{photo}}" tape caption="{{phase === 'done' ? '它已经站进去了' : '它站在画面门口'}}" h="420" w="560" />
+      </view>
+      <view class="sticker"><timo-character mood="good" size="130" rotate="8" /></view>
+    </view>
+    <view wx:else class="invite">
+      <!-- 角色压在信纸上沿：≥35% 屏宽（390 屏宽 ≈ 272rpx），功能页角色禁止缩成小插图 -->
+      <view class="invite-char"><timo-character style="position: relative; left: 0rpx; top: 45rpx" mood="great" size="300" rotate="-2" /></view>
+      <view class="letter" style="position: relative; left: 4rpx; top: -49rpx; height: 277rpx; display: flex; box-sizing: border-box">
+        <view class="tape letter-tape"></view>
+        <text class="letter-hand">挑一张你今天拍到的画面，</text>
+        <text class="letter-hand">我会走进去找一个角落站好。</text>
+        <view class="letter-gap"></view>
+        <text class="letter-sign">—— 苔米</text>
+      </view>
+    </view>
+
+    <text wx:if="{{phase === 'gen'}}" class="say">苔米正在走进你的照片…</text>
+    <note-card wx:if="{{msg}}" text="{{msg}}" />
+
+    <!-- 主操作：两类选择 —— 相册上传（本页主场）/ 拍照合拍（跳 s21 实时相机） -->
+    <view class="cta-wrap">
+      <paper-button wx:if="{{!photo}}" title="从相册选一张" icon="camera" block bind:tap="pickPhoto" />
+      <block wx:else>
+        <paper-button title="开始共创" icon="sparkle" block bind:tap="run" />
+        <view class="link" bindtap="pickPhoto">换一张</view>
+      </block>
+    </view>
+    <view wx:if="{{!photo}}" class="link" bindtap="goCam">想举着手机跟它一起拍？去合拍</view>
+    <paper-button wx:if="{{phase === 'done'}}" title="去记录里看看" tone="clay" block bind:tap="goRecords" />
+
+    <!-- 示例带：共创没有后端合成管线前的「玩法示意」——让空态页也有真实影像可看 -->
+    <block wx:if="{{!photo && demos.length}}">
+      <day-divider label="它怎么走进照片" />
+      <scroll-view scroll-x class="co-scroll" enable-flex>
+        <view wx:for="{{demos}}" wx:key="seed" class="co-cell" style="transform:rotate({{index % 2 === 0 ? -2 : 2}}deg)">
+          <photo-tile seed="{{item.seed}}" clip="{{item.clip}}" mood="good" caption="{{item.caption}}" h="200" />
+        </view>
+      </scroll-view>
+      <text class="micro demo-note">示意画面 · 真合成版本正在路上</text>
+    </block>
+
+    <!-- 最近的共创：微旋散贴（不是等宽网格） -->
+    <block wx:if="{{co.length}}">
+      <day-divider label="最近的共创" />
+      <scroll-view scroll-x class="co-scroll" enable-flex>
+        <view wx:for="{{co}}" wx:key="id" class="co-cell" style="transform:rotate({{index % 2 === 0 ? -2 : 2}}deg)">
+          <photo-tile seed="{{item.seed}}" uri="{{item.uri}}" mood="{{item.mood}}" caption="{{item.caption}}" h="200" />
+        </view>
+      </scroll-view>
+    </block>
+  </scroll-view>
+</view>

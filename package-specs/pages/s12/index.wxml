@@ -1,0 +1,29 @@
+<view class="pg bg-paper">
+  <page-head title="桌面小组件" back />
+  <scroll-view scroll-y class="scroll pad-x">
+    <text class="title">systemSmall · 158×158</text>
+    <view class="dark">
+      <text class="dark-t">{{cap}}</text>
+      <text class="dark-s">{{updatedAt}}</text>
+    </view>
+
+    <text class="title mt">systemMedium · 350×170</text>
+    <view class="dark">
+      <text class="dark-t">{{cap}}</text>
+      <text class="dark-s">今天滚了 {{stepCount}} 步 · {{moodLabel}}</text>
+    </view>
+
+    <text class="title mt">systemLarge · 350×300</text>
+    <view class="dark">
+      <text class="dark-t">{{cap}}</text>
+      <view class="dark-row">
+        <text class="dark-s">记忆 {{keeps}}</text>
+        <text class="dark-s">来访 {{visits}}</text>
+        <text class="dark-s">{{stepCount}} 步</text>
+      </view>
+    </view>
+
+    <note-card text="小组件还没接进 Xcode target，这里只做规格说明。iOS 的桌面小组件由系统添加，不做应用内按钮。" />
+    <view class="safe-bottom"></view>
+  </scroll-view>
+</view>

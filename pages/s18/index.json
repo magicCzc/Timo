@@ -1,0 +1,11 @@
+{
+  "navigationStyle": "custom",
+  "backgroundColor": "#F5EFE0",
+  "usingComponents": {
+    "page-head": "../../components/page-head/index",
+    "paper-button": "../../components/paper-button/index",
+    "day-divider": "../../components/day-divider/index",
+    "note-card": "../../components/note-card/index",
+    "icon": "../../components/icon/index"
+  }
+}

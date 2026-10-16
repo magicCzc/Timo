@@ -1,0 +1,8 @@
+.pg { height: 100vh; display: flex; flex-direction: column; }
+.scroll { flex: 1; padding-top: 24rpx; }
+.mt { margin-top: 28rpx; }
+.block { display: block; margin-top: 20rpx; }
+
+/* 心情网格 2×2 */
+.mood-grid { display: flex; flex-direction: row; flex-wrap: wrap; gap: 16rpx; }
+.mood-cell { width: calc(50% - 8rpx); }

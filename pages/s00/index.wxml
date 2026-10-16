@@ -1,0 +1,28 @@
+<view class="scene" style="background:{{base}}">
+  <!-- 静态海报兜底 + 时段 live 视频（同层渲染，可被文字浮层覆盖） -->
+  <image class="scene-img" src="{{poster}}" mode="aspectFill" />
+  <video wx:if="{{videoOk}}" class="scene-video" src="{{video}}"
+    autoplay="{{true}}" loop="{{true}}" muted="{{true}}" controls="{{false}}"
+    show-center-play-btn="{{false}}" show-play-btn="{{false}}" show-fullscreen-btn="{{false}}"
+    show-progress="{{false}}" show-mute-btn="{{false}}" enable-progress-gesture="{{false}}"
+    object-fit="cover" bindrendererror="onVideoErr" binderror="onVideoErr"></video>
+
+  <view class="glow" style="background:{{glow}}" />
+  <view class="vig" style="background:{{vignette}}" />
+
+  <view class="top" style="padding-top:{{topPad}}px;padding-right:{{rightPad}}px">
+    <!-- 从「我的-关于」进来时给返回钮；作为分享落地页/首屏时不显示（没有上一页可回） -->
+    <view wx:if="{{canBack}}" class="back" bindtap="goBack">‹</view>
+    <view class="live-line"><view class="live-badge"><view class="dot"></view><text>LIVE · 此刻</text></view></view>
+    <text class="kicker">数字生命 · 观察型陪伴</text>
+    <text class="title">苔米 Timo</text>
+    <text class="desc">它住在自己的一片苔原里，有自己的天气、季节和邻居。你不是它的操纵者，只是被允许旁观的一个人。</text>
+  </view>
+
+  <view class="bottom">
+    <view class="glass fact">
+      <text class="fact-txt">欢迎来到苔米的小苔原</text>
+    </view>
+    <view class="btn enter" bindtap="enter">进入</view>
+  </view>
+</view>

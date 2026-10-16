@@ -1,0 +1,10 @@
+<!-- catchtap（非 bindtap）：组件内部 triggerEvent('tap') 已把事件交给父级，
+     若这里用 bindtap，原生 tap 会再冒泡一次 → 父级 handler 触发两次（页面被 push 两次/重复执行）。 -->
+<view class="row" catchtap="onTap">
+  <view class="ico"><icon name="{{icon}}" color="#4C5A38" size="36" /></view>
+  <view class="body">
+    <text class="t">{{title}}</text>
+    <text wx:if="{{sub}}" class="s">{{sub}}</text>
+  </view>
+  <view class="right"><slot name="right"></slot></view>
+</view>

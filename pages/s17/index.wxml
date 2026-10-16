@@ -1,0 +1,17 @@
+<view class="bg-paper fill-page">
+  <page-head title="我的数字生命" back />
+
+  <scroll-view scroll-y class="pad-x sheet-body">
+    <view class="paper-item" wx:for="{{characters}}" wx:key="id" bindtap="onPick" data-id="{{item.id}}">
+      <view class="ic"><icon name="leaf" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">{{item.name}}</text><text class="su">{{item.sub}}</text></view>
+      <view class="rt" wx:if="{{item.on}}"><text class="on-tag">当前</text></view>
+    </view>
+
+    <view class="claim-wrap">
+      <paper-button title="再认领一只" icon="plus" tone="paper" bindtap="onClaim" />
+    </view>
+
+    <text class="micro">上限 {{maxCharacters}} 只；可在「我的苔米」顶部或本页快速切换</text>
+  </scroll-view>
+</view>

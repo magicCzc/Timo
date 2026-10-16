@@ -1,0 +1,3 @@
+.sheet-body { flex: 1; min-height: 0; box-sizing: border-box; padding-bottom: calc(env(safe-area-inset-bottom) + 40rpx); display: flex; flex-direction: column; gap: 16rpx; }
+.on-tag { font-size: 22rpx; color: var(--moss-deep); font-weight: 700; }
+.claim-wrap { margin-top: 8rpx; }

@@ -1,0 +1,21 @@
+.pg { height: 100vh; display: flex; flex-direction: column; }
+.scroll { flex: 1; padding-top: 24rpx; }
+.mt { margin-top: 28rpx; }
+.block { display: block; margin-top: 24rpx; }
+
+/* 颜色令牌色块行 */
+.token-box { padding: 16rpx 20rpx; display: flex; flex-direction: column; gap: 10rpx; }
+.token-row { display: flex; flex-direction: row; align-items: center; gap: 16rpx; }
+.swatch { width: 40rpx; height: 40rpx; border-radius: 10rpx; border: 1rpx solid var(--paper-edge); flex: none; }
+.token-name { flex: 1; font-size: 25rpx; color: var(--ink); }
+.token-val { font-size: 22rpx; color: var(--ink3); }
+
+/* 四态药丸 */
+.states { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14rpx; }
+.state {
+  padding: 14rpx 30rpx; border-radius: 999rpx;
+  background: var(--paper-sunken); border: 1rpx solid var(--paper-edge);
+}
+.state-on { background: var(--moss); border-color: var(--moss-deep); }
+.state-txt { font-size: 26rpx; color: var(--ink2); }
+.state-txt-on { color: #F6F8F0; font-weight: 600; }

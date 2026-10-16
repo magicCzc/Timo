@@ -1,0 +1,12 @@
+.pg { height: 100vh; display: flex; flex-direction: column; }
+.scroll { flex: 1; padding-top: 24rpx; }
+.mt { margin-top: 28rpx; }
+
+/* 深色卡：模拟 iOS 桌面小组件本体（背景 #1D2317，白字） */
+.dark {
+  background: #1D2317; border: 1rpx solid rgba(242,244,236,0.12);
+  border-radius: 24rpx; padding: 26rpx 28rpx;
+}
+.dark-t { display: block; color: #F2F4EC; font-size: 30rpx; font-weight: 600; line-height: 44rpx; }
+.dark-s { display: block; color: rgba(242,244,236,0.72); font-size: 24rpx; line-height: 36rpx; margin-top: 10rpx; }
+.dark-row { display: flex; flex-direction: row; gap: 28rpx; margin-top: 14rpx; }

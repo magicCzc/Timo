@@ -1,0 +1,36 @@
+<view class="pg bg-paper">
+  <page-head title="设计规范" back />
+  <scroll-view scroll-y class="scroll pad-x">
+    <text class="title">颜色令牌</text>
+    <view class="token-box card-paper">
+      <view class="token-row" wx:for="{{tokens}}" wx:key="name">
+        <view class="swatch" style="background:{{item.val}}"></view>
+        <text class="token-name">{{item.name}}</text>
+        <text class="token-val">{{item.val}}</text>
+      </view>
+    </view>
+
+    <text class="title mt">刷新机制</text>
+    <view class="col">
+      <view class="paper-item" wx:for="{{refresh}}" wx:key="title">
+        <view class="ic"><icon name="refresh" color="#4C5A38" size="34" /></view>
+        <view class="bd"><text class="ti">{{item.title}}</text><text class="su">{{item.sub}}</text></view>
+      </view>
+    </view>
+
+    <text class="title mt">四态</text>
+    <view class="states">
+      <view
+        class="state {{feedState === item.st ? 'state-on' : ''}}"
+        wx:for="{{states}}"
+        wx:key="st"
+        data-st="{{item.st}}"
+        bindtap="setState"
+      >
+        <text class="state-txt {{feedState === item.st ? 'state-txt-on' : ''}}">{{item.label}}</text>
+      </view>
+    </view>
+    <text class="micro block">切换后回到「今天」看效果</text>
+    <view class="safe-bottom"></view>
+  </scroll-view>
+</view>

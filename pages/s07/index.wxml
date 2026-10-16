@@ -1,0 +1,23 @@
+<!-- 07 认领你的苔米 · 纸页 -->
+<view class="bg-paper root">
+  <page-head title="认领你的苔米" back />
+
+  <scroll-view scroll-y class="body pad-x">
+    <view class="pick rel">
+      <view class="tape tape-pick"></view>
+      <timo-character mood="flat" size="360" rotate="-2" />
+      <text class="pick-cap">还没有名字</text>
+    </view>
+
+    <text class="body-txt">给它起个名字，从今天起它就在那片苔原上过自己的日子。</text>
+
+    <input class="name-input" value="{{name}}" placeholder="给它起个名字（可留空）"
+      placeholder-class="ph" bindinput="onInput" />
+
+    <paper-button title="开始认领" icon="{{nfc ? 'nfc' : 'leaf'}}" block="{{true}}" bindtap="activate" />
+
+    <note-card text="{{noteText}}" />
+
+    <text class="micro">一个账号最多同时照料 {{maxChars}} 只数字生命。</text>
+  </scroll-view>
+</view>

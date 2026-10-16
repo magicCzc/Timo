@@ -1,0 +1,8 @@
+.wrap { position: relative; }
+/* 皮肤光晕：画在角色图下面，角色是抠图（透明底），于是光晕从边缘透出来，
+   换皮肤的观感差异由此产生。 */
+.halo {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+  border-radius: 50%; opacity: 0.55; z-index: 0;
+}
+.img { width: 100%; height: 100%; display: block; position: relative; z-index: 1; }

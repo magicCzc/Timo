@@ -1,0 +1,35 @@
+<!-- 09 好友来访 · 纸页 -->
+<view class="bg-paper root">
+  <page-head title="好友来访" back />
+
+  <scroll-view scroll-y class="body pad-x">
+    <polaroid seed="visit-{{visitId}}" mood="good" clip="{{coverClip}}" w="288" h="216" caption="{{caption}}" />
+
+    <text class="hand">{{relTxt}} · 主人是 {{ownerName}}</text>
+    <text class="body-txt">它俩在门口蹭了一会儿，然后一起滚下了山坡。</text>
+    <day-divider label="那几个瞬间" />
+
+    <!-- 聊天式记录流：访客在左分享瞬间，苔米在右手写回应（sowii 全部记录同款） -->
+    <view class="chat">
+      <block wx:for="{{moments}}" wx:key="index">
+        <view class="msg msg-l">
+          <view class="ava">{{visitorAva}}</view>
+          <view class="msg-b">
+            <view class="msg-meta">{{visitorName}} · {{item.timeLabel}}</view>
+            <photo-tile style="height: 218rpx; display: block; box-sizing: border-box" seed="{{visitId}}-{{index}}" clip="{{item.clip}}" mood="good" h="220" caption="{{item.caption}}" />
+          </view>
+        </view>
+        <view class="msg msg-r">
+          <view class="msg-b msg-bubble">
+            <text class="msg-hand">{{item.reply}}</text>
+          </view>
+          <view class="msg-char"><timo-character mood="good" size="72" rotate="4" /></view>
+        </view>
+      </block>
+    </view>
+
+    
+
+    <text class="micro">串门只共享苔米的虚拟世界，不共享你的位置</text>
+  </scroll-view>
+</view>

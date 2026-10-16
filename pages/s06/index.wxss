@@ -1,0 +1,59 @@
+/* 06 我的苔米 · sowii 版
+   结构自上而下：角色探头的告示牌 → 「它的手机」入口格
+   刻意没有 top-bar：标准标题栏是"通用 App 感"的来源 */
+
+.root { height: 100vh; display: flex; flex-direction: column; }
+.body { flex: 1; min-height: 0; padding-bottom: calc(env(safe-area-inset-bottom) + 130rpx); }
+
+/* —— 角色探头 —— */
+/* 角色是完整抠图，构图 = 站在卡片「前面」（贴纸溢出，sowii 同款），不是埋在卡后探头：
+   hero-char z3 压过卡片 z2，下半身叠在卡上；卡 padding-top 让文字避开角色的腿。
+   注意 PNG 是横图（宽高比 1.02~1.17），方盒 aspectFit 上下各留 ~25rpx 透明边，
+   叠压深度按实际图高(≈size/1.1) 算，不按 size 算 */
+.hero { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 56rpx; }
+.hero-char { position: relative; z-index: 3; margin-bottom: -118rpx; animation: drift 5.6s ease-in-out infinite; }
+.hero-card {
+  position: relative; z-index: 2; margin: 0 44rpx;
+  background: var(--paper-hi); border: 1rpx solid var(--paper-edge);
+  border-radius: 32rpx; box-shadow: var(--shadow-2);
+  padding: 122rpx 32rpx 30rpx; display: flex; flex-direction: column; align-items: center; gap: 8rpx;
+}
+/* 角色「探头」时上半身在卡片之上、下半身藏在卡后（sowii 小组件页同款）。
+   不在卡顶放胶带 —— 胶带会横在角色脸上（实测遮挡感很强），卡片自身的投影已够立体 */
+.hero-title { font-family: var(--font-display); font-size: 40rpx; color: var(--ink); letter-spacing: 1rpx; }
+.hero-sub { font-size: 26rpx; color: var(--ink2); }
+
+.chips { white-space: nowrap; margin-top: 14rpx; }
+.chip {
+  display: inline-block; margin-right: 12rpx; padding: 10rpx 26rpx;
+  border-radius: 999rpx; background: var(--paper-sunken); border: 1rpx solid var(--paper-edge);
+}
+.chip-on { background: var(--moss); border-color: var(--moss-deep); }
+.chip-txt { font-size: 25rpx; color: var(--ink2); }
+.chip-txt-on { color: #fff; }
+
+/* —— 它的手机：奶油色机身 + 屏幕内网格（sowii 的手机隐喻） ——
+   节奏：机身内边距收窄、屏幕呼吸感靠 grid 间距撑开；网格项在屏内不放阴影/斜贴，
+   避免「纸上手账」和「手机屏幕」两种材质语言打架 */
+.phone { position: relative; margin: 28rpx 30rpx 0; padding: 22rpx 18rpx 24rpx;
+  background: var(--paper-hi); border: 2rpx solid var(--paper-edge);
+  border-radius: 52rpx; box-shadow: var(--shadow-2); }
+.phone-notch { width: 100rpx; height: 10rpx; border-radius: 6rpx; background: var(--paper-sunken); margin: 0 auto 18rpx; }
+.phone-screen { background: rgba(239,230,210,0.5); border: 1rpx solid var(--paper-edge);
+  border-radius: 34rpx; padding: 22rpx 16rpx; }
+.phone-home { width: 130rpx; height: 8rpx; border-radius: 4rpx; background: var(--paper-edge); margin: 20rpx auto 0; }
+
+.menu-wrap { margin-top: 12rpx; padding: 0 30rpx; }
+.menu { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14rpx; }
+.menu-item {
+  width: calc((100% - 28rpx) / 3);
+  display: flex; flex-direction: column; align-items: center; gap: 10rpx;
+  padding: 18rpx 4rpx;
+  background: var(--paper-hi); border: 1rpx solid var(--paper-edge);
+  border-radius: 22rpx;
+}
+.menu-ic {
+  width: 76rpx; height: 76rpx; border-radius: 22rpx;
+  background: var(--moss-wash); display: flex; align-items: center; justify-content: center;
+}
+.menu-lbl { font-family: var(--font-display); font-size: 24rpx; color: var(--ink); text-align: center; }

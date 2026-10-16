@@ -1,0 +1,3 @@
+.sheet-body { flex: 1; min-height: 0; box-sizing: border-box; padding-bottom: calc(env(safe-area-inset-bottom) + 40rpx); display: flex; flex-direction: column; gap: 16rpx; }
+.found { display: flex; flex-direction: column; align-items: center; gap: 12rpx; }
+.code-row { display: flex; flex-direction: row; gap: 16rpx; margin-top: 4rpx; }

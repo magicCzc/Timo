@@ -1,0 +1,1 @@
+<view class="div"><view class="line"></view><view class="node"></view><text class="lbl">{{label}}</text><view class="line"></view></view>

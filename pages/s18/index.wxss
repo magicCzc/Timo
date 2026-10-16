@@ -1,0 +1,14 @@
+.sheet-body { flex: 1; min-height: 0; box-sizing: border-box; padding-bottom: calc(env(safe-area-inset-bottom) + 40rpx); display: flex; flex-direction: column; gap: 16rpx; }
+
+.code-card { display: flex; flex-direction: column; align-items: center; gap: 8rpx; background: var(--paper-card); border: 1rpx solid var(--paper-edge); border-radius: 24rpx; padding: 32rpx; }
+.code-txt { font-size: 52rpx; font-weight: 800; letter-spacing: 4rpx; color: var(--ink); }
+.code-row { display: flex; flex-direction: row; gap: 16rpx; margin-top: 8rpx; }
+
+.code-input { display: flex; flex-direction: column; gap: 16rpx; }
+.input {
+  font-size: 28rpx; color: var(--ink); background: var(--note); border-radius: 12rpx; padding: 20rpx;
+  border: 1rpx dashed var(--dashline); text-align: center; letter-spacing: 4rpx;
+}
+.ph { color: var(--ink3); }
+
+.series { font-size: 22rpx; color: var(--ink3); }

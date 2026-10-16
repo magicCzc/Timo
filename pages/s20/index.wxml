@@ -1,0 +1,54 @@
+<view class="bg-paper page-col">
+  <!-- 浮层页首：回退 + 大标题，右上角相机钮跳 s21（原顶栏 right 槽位） -->
+  <page-head title="全部记录" back>
+    <view slot="right" class="bar-btn" bindtap="onGoS21"><icon name="camera" color="#4C5A38" size="38" /></view>
+  </page-head>
+
+  <scroll-view scroll-y class="pad-x flex1">
+    <view wx:if="{{days.length === 0}}" class="empty">
+      <view class="empty-char">
+        <view class="empty-aura"></view>
+        <view class="empty-crow"><timo-character mood="good" size="150" rotate="-3" /></view>
+      </view>
+      <text class="empty-title">还没有和苔米的往来</text>
+      <text class="empty-sub">用相机召唤它出镜，或者给它贴张小纸条。它看到就会回你。</text>
+    </view>
+
+    <block wx:else>
+      <view wx:for="{{days}}" wx:key="key" wx:for-item="day">
+        <day-divider label="{{day.label}}" />
+        <view wx:for="{{day.items}}" wx:key="id" wx:for-item="it" class="pair">
+          <!-- 你的话 -->
+          <view class="mine">
+            <image wx:if="{{it.mineUri}}" class="mine-img" src="{{it.mineUri}}" mode="aspectFill" />
+            <view class="bubble"><text class="bubble-txt">{{it.mineText}}</text></view>
+          </view>
+          <!-- 它的回应 -->
+          <view class="reply">
+            <timo-character mood="{{it.replyMood}}" size="80" />
+            <view class="reply-bubble"><text class="reply-txt">{{it.replyText}}</text></view>
+          </view>
+          <view class="pair-line" />
+        </view>
+      </view>
+    </block>
+
+    <view wx:if="{{pending.length}}" class="pending">
+      <day-divider label="等着回的 {{pending.length}} 张纸条" />
+      <text class="hint">它还在忙自己的事，等下一段生活发生时会回你</text>
+      <note-card wx:for="{{pending}}" wx:key="id" text="{{item.text}}" at="{{item.at}}" pinned />
+    </view>
+  </scroll-view>
+
+  <!-- 贴纸条 -->
+  <view class="composer">
+    <block wx:if="{{writing}}">
+      <textarea class="ta" value="{{note}}" bindinput="onNote" placeholder="想跟它说点什么…" placeholder-class="ph" maxlength="200" />
+      <view class="composer-row">
+        <paper-button title="取消" tone="paper" bindtap="onCancelWrite" />
+        <paper-button title="贴上去" icon="check" bindtap="onSend" />
+      </view>
+    </block>
+    <paper-button wx:else title="给苔米贴张纸条" icon="leaf" bindtap="onStartWrite" block />
+  </view>
+</view>

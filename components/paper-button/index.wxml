@@ -1,0 +1,6 @@
+<!-- catchtap（非 bindtap）：组件内部 triggerEvent('tap') 已把事件交给父级，
+     若用 bindtap，原生 tap 会再冒泡一次 → 父级 handler 触发两次（如「开始共创」跑两遍）。 -->
+<view class="pb {{tone}} {{block ? 'block' : ''}} {{disabled ? 'dis' : ''}}" catchtap="onTap">
+  <icon wx:if="{{icon}}" name="{{icon}}" color="{{iconColor}}" size="26" />
+  <text class="lbl">{{title}}</text>
+</view>

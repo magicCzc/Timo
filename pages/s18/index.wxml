@@ -1,0 +1,50 @@
+<view class="bg-paper fill-page">
+  <page-head title="添加好友" back />
+
+  <scroll-view scroll-y class="pad-x sheet-body">
+    <view class="code-card">
+      <text class="code-txt">{{friendCode}}</text>
+      <text class="micro">把这个码给朋友，两台手机就能互相串门</text>
+      <view class="code-row">
+        <paper-button title="{{copied ? '已复制' : '复制'}}" tone="paper" bindtap="onCopy" />
+        <paper-button title="随机串门" icon="dice" bindtap="onVisit" />
+      </view>
+    </view>
+
+    <day-divider label="加好友的方式" />
+
+    <view class="paper-item" bindtap="onScan">
+      <view class="ic"><icon name="scan" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">扫一扫</text><text class="su">扫好友的码，直接加为朋友</text></view>
+      <view class="rt"><icon name="chevron" color="#9C9383" size="28" /></view>
+    </view>
+    <view class="paper-item" bindtap="onToggleCode">
+      <view class="ic"><icon name="user" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">输入好友码</text><text class="su">格式 XXXX-####</text></view>
+      <view class="rt"><icon name="chevron" color="#9C9383" size="28" /></view>
+    </view>
+    <view class="paper-item" bindtap="onVisit">
+      <view class="ic"><icon name="dice" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">随机串门</text><text class="su">同系列或同城，每日 {{maxDailyVisits}} 次</text></view>
+      <view class="rt"><icon name="chevron" color="#9C9383" size="28" /></view>
+    </view>
+
+    <view wx:if="{{showCode}}" class="code-input">
+      <input class="input" value="{{code}}" bindinput="onCodeInput" placeholder="XXXX-####" placeholder-class="ph" maxlength="9" />
+      <view class="code-row">
+        <paper-button title="添加" icon="check" bindtap="onAdd" />
+        <paper-button title="取消" tone="paper" bindtap="onCancelCode" />
+      </view>
+    </view>
+
+    <note-card wx:if="{{msg}}" text="{{msg}}" />
+
+    <day-divider label="朋友 {{friends.length}}" />
+
+    <view class="paper-item" wx:for="{{friends}}" wx:key="id">
+      <view class="ic"><icon name="leaf" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">{{item.name}}</text><text class="su">{{item.owner}} · {{item.src}}</text></view>
+      <view class="rt"><text class="series">{{item.series}}</text></view>
+    </view>
+  </scroll-view>
+</view>
