@@ -72,7 +72,11 @@ function backdropOf(period) { return assetUrl(backdrops[period] || backdrops.day
 // 流程：先用上次缓存热身（离线也能用最近一次拉到的内容）→ 调云函数（带本地版本号）→
 //       有新版本则重装 + 写回 wx.storage；unchanged / 失败 / 未配云 全部静默回落本地。
 function load() {
-  if (!FEATURES.cloud || typeof wx === 'undefined' || !wx.cloud || !wx.cloud.callFunction) {
+  // v0.3 修复：必须先过 api.ready()（内部 wx.cloud.init）—— 否则报
+  // "Cloud API isn't enabled, please call wx.cloud.init first"。
+  // 未配云 / init 失败 → 静默回落本地 seed（与全项目"断网照常"纪律一致）。
+  const api = require('./api');
+  if (!api.ready() || typeof wx === 'undefined' || !wx.cloud || !wx.cloud.callFunction) {
     return Promise.resolve(false);
   }
   try {

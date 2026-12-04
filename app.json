@@ -51,16 +51,5 @@
       "network": "all",
       "packages": ["specs"]
     }
-  },
-  "packOptions": {
-    "ignore": [
-      { "type": "folder", "value": "assets/fonts" },
-      { "type": "folder", "value": "scripts" },
-      { "type": "file", "value": "_spec.js" },
-      { "type": "file", "value": "_validate.js" },
-      { "type": "file", "value": "_audit.js" },
-      { "type": "file", "value": "BACKEND.md" },
-      { "type": "file", "value": "DESIGN-SOWII.md" }
-    ]
   }
 }

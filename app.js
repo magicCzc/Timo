@@ -36,6 +36,9 @@ App({
     bootSynced: false,
   },
   onLaunch() {
+    // v4：云环境初始化（wx.cloud.init）必须发生在任何云 API 调用之前 ——
+    // content.load / cloudFeed.warm / api.call 全部经由 api.ready() 的初始化闸门。
+    api.ready();
     // v2：优先还原本地存档，首次启动则用种子数据并落盘
     data.initData();
     // v4：圆体标题字接线。微信禁用本地 @font-face，必须走网络字体；
