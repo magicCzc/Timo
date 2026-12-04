@@ -14,6 +14,9 @@ timo-mp/
 # ===== 过程草稿 =====
 outputs/_tmp/
 
+# ===== v0.1 可交互 HTML 原型（已被两端正式实现取代，仅本地留存）=====
+app/
+
 # 通用
 Thumbs.db
 .DS_Store
