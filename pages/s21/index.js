@@ -1,6 +1,7 @@
 const data = require('../../utils/data');
 const config = require('../../utils/config');
 const art = require('../../utils/art');
+const share = require('../../utils/share');
 
 // 被邀请出镜时的邀请文案（按当前这一帧的场景）
 const CTA = {
@@ -39,6 +40,7 @@ Page({
     safeBottom: 40,
     saving: false,
     saved: false,
+    savedShot: false,
     shared: false,
     sayText: '它已经站进去了',
   },
@@ -102,12 +104,19 @@ Page({
     this.setData({ saving: true });
     ctx.takePhoto({
       quality: 'high',
-      success: (r) => { this.setData({ shot: r.tempImagePath, saved: false, shared: false }); },
+      success: (r) => { this.setData({ shot: r.tempImagePath, saved: false, savedShot: false, shared: false }); },
       fail: () => { wx.showToast({ title: '拍照失败', icon: 'none' }); },
       complete: () => { this.setData({ saving: false }); },
     });
   },
-  retake() { this.setData({ shot: '', saved: false, shared: false }); },
+  retake() { this.setData({ shot: '', saved: false, savedShot: false, shared: false }); },
+  // v0.3（3.1）：合照存进系统相册 —— 相机/共创的产出必须真的能带回家
+  saveShot() {
+    if (!this.data.shot || this.data.savedShot) return;
+    share.saveToAlbum(this.data.shot).then((ok) => {
+      if (ok) this.setData({ savedShot: true });
+    });
+  },
   saveRecord() {
     if (!this.data.shot || this.data.saved) return;
     this.data.saved = true;
@@ -120,9 +129,10 @@ Page({
       stage: { x: this.data.x, y: this.data.y, scale: this.data.scale },
     });
   },
+  // v0.2：原跳 s20（纸条往来）已砍。合照的去处就是记忆盒，没有"往来"这一层。
   keep() {
     this.saveRecord();
-    wx.navigateTo({ url: '/pages/s20/index' });
+    wx.switchTab({ url: '/pages/s04/index' });
   },
   share() {
     if (!this.data.shot) return;

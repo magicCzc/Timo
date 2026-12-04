@@ -36,8 +36,6 @@
 .mast-char { animation: drift 6s ease-in-out infinite; }
 .masthead-txt { font-size: 26rpx; color: var(--ink2); line-height: 38rpx; flex: 1; }
 
-.grid { display: flex; flex-direction: row; flex-wrap: wrap; gap: 16rpx; }
-.cell { width: calc(50% - 8rpx); }
 
 /* 详情相纸：居中，不再左对齐留一大片空白 */
 .big { display: flex; flex-direction: column; align-items: center; gap: 16rpx; margin-bottom: 24rpx; }
@@ -51,9 +49,20 @@
 /* visit tab 空态：苔米在场（角色 + 光晕）——来访列表没有示例数据可放，保留场景化空态 */
 .empty { display: flex; flex-direction: column; align-items: center; gap: 14rpx; padding: 60rpx 40rpx; }
 .empty-char { position: relative; margin-bottom: 8rpx; }
-.empty-aura { position: absolute; left: -44rpx; top: -44rpx; width: 238rpx; height: 238rpx; border-radius: 50%;
+.empty-aura { position: absolute; left: -24rpx; top: -24rpx; width: 320rpx; height: 320rpx; border-radius: 50%;
   background: radial-gradient(circle, rgba(107,123,79,0.18), rgba(107,123,79,0) 68%);
   animation: breathe 4.4s ease-in-out infinite; }
 .empty-crow { position: relative; z-index: 1; }
 .empty-t { font-family: var(--font-display); font-size: 32rpx; color: var(--ink); }
 .empty-s { font-size: 24rpx; color: var(--ink3); text-align: center; line-height: 36rpx; max-width: 480rpx; }
+
+/* 导出提示：live 替代方案的诚实说明（一行弱提示，不占构图） */
+.big-hint { display: block; text-align: center; margin-top: 14rpx; color: #9C9383; }
+
+/* 纪念日：一摊斜叠的小相纸（sowii 拼贴语法）。
+   不做弹窗、不做徽章、不给数值 —— 它只是把东西摆开了，摆在记忆盒最上面。 */
+.spread { display: flex; flex-direction: column; align-items: center; gap: 14rpx; margin: 8rpx 0 40rpx; }
+.spread-pile { display: flex; flex-direction: row; justify-content: center; padding-left: 18rpx; }
+.spread-card { flex-shrink: 0; filter: drop-shadow(0 8rpx 16rpx rgba(80,70,50,0.18)); }
+.spread-t { font-size: 30rpx; color: var(--moss-deep); font-weight: 600; text-align: center; padding: 0 40rpx; line-height: 44rpx; }
+.spread-s { font-size: 22rpx; color: var(--ink3); text-align: center; }

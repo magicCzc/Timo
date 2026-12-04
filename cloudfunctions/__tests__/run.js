@@ -29,6 +29,7 @@ const command = {
   neq: (v) => ({ __op: 'neq', v }),
   set: (v) => ({ __op: 'set', v }),
   inc: (v) => ({ __op: 'inc', v }),
+  gt: (v) => ({ __op: 'gt', v }),
 };
 
 // 把更新对象（可能含点路径 / 指令）应用到 doc
@@ -59,6 +60,7 @@ function applyWhereMatch(doc, query) {
   return Object.keys(query).every((k) => {
     const q = query[k];
     if (q && q.__op === 'neq') return doc[k] !== q.v;
+    if (q && q.__op === 'gt') return (doc[k] === undefined ? false : doc[k] > q.v);
     return doc[k] === q;
   });
 }
@@ -94,7 +96,12 @@ function makeCollection(name) {
       };
     },
     add(arg) {
-      const payload = arg.data || arg;
+      // 与真实 wx-server-sdk 严格一致：add 只认 arg.data，顶层字段一律忽略
+      // （login 曾因漏包 data 导致云端写入空文档，桩件回退 arg 太宽松把 bug 漏过了）。
+      if (!arg || typeof arg.data !== 'object' || arg.data === null) {
+        throw new Error(`add() 必须传 { data: {...} }（got ${JSON.stringify(arg) && Object.keys(arg || {})}）`);
+      }
+      const payload = arg.data;
       const id = payload._id || genId('auto');
       store[name][id] = Object.assign({ _id: id }, clone(payload));
       return Promise.resolve({ _id: id });
@@ -166,6 +173,9 @@ function loadFn(name, patch) {
   const srcPath = path.join(CF_DIR, name, 'index.js');
   let src = fs.readFileSync(srcPath, 'utf8');
   if (patch) src = src.replace(patch.re, patch.sub);
+  // 同目录 provider.js 等相对 require：临时文件在系统 Temp 目录，重写成绝对路径
+  src = src.replace(/require\(\s*'(\.\/[^']+)'\s*\)/g,
+    (all, rel) => `require(${JSON.stringify(path.join(CF_DIR, name, rel))})`);
   const tmp = path.join(os.tmpdir(), `timo-cf-${name}-${Date.now()}.js`);
   fs.writeFileSync(tmp, src);
   delete require.cache[require.resolve(tmp)];
@@ -203,6 +213,7 @@ const setOpenid = (o) => { currentOpenid = o; };
   const socialMatch = loadFn('socialMatch');
   const noteReply = loadFn('noteReply');
   const coCreate = loadFn('coCreate');
+  const genPoll = loadFn('genPoll');
   const payCreate = loadFn('payCreate');
   const payQuery = loadFn('payQuery');
   const payNotify = loadFn('payNotify');
@@ -227,12 +238,12 @@ const setOpenid = (o) => { currentOpenid = o; };
   /* ---- syncSave / syncLoad ---- */
   section('syncSave / syncLoad');
   setOpenid('o_a');
-  const sv = await syncSave.main({ db: { schemaVersion: 4, user: { nickname: 'x' }, runtime: { subQuota: { place_change: 2 } } }, schemaVersion: 4 });
+  const sv = await syncSave.main({ db: { schemaVersion: 5, user: { nickname: 'x' }, runtime: { subQuota: { place_change: 2 } } }, schemaVersion: 5 });
   check('syncSave 成功返回 savedAt', sv.ok && typeof sv.savedAt === 'number');
   check('saves 集合落库', !!store.saves && !!store.saves.o_a);
   const ld = await syncLoad.main({});
-  check('syncLoad 取回存档且 schemaVersion 一致', ld.ok && ld.db && ld.db.schemaVersion === 4);
-  const bad = await syncSave.main({ db: { schemaVersion: 3 }, schemaVersion: 3 });
+  check('syncLoad 取回存档且 schemaVersion 一致', ld.ok && ld.db && ld.db.schemaVersion === 5);
+  const bad = await syncSave.main({ db: { schemaVersion: 4 }, schemaVersion: 4 });
   check('版本不符返回 SCHEMA_MISMATCH', bad.ok === false && bad.code === 'SCHEMA_MISMATCH');
 
   /* ---- friendAdd ---- */
@@ -298,13 +309,43 @@ const setOpenid = (o) => { currentOpenid = o; };
   check('配额耗尽返回 QUOTA_EMPTY', ss0.ok === false && ss0.code === 'QUOTA_EMPTY');
 
   /* ---- coCreate ---- */
-  section('coCreate');
+  section('coCreate / genPoll（生成管线 · mock provider）');
   setOpenid('o_a');
   const co = await coCreate.main({ caption: '和你的照片共创', place: '相册', fileID: 'cloud://x/y.jpg', characterId: 'c1' });
   check('coCreate 成功并带 fileID', co.ok && co.fragment.thumbUrl === 'cloud://x/y.jpg' && co.fragment.coCreated === true);
+  check('coCreate 返回 jobId 与 running 态', co.ok && !!co.jobId && co.status === 'running');
   check('co_fragments 集合落地 1 条', Object.keys(store.co_fragments || {}).length === 1);
   const coBad = await coCreate.main({ caption: '', place: '相册' });
   check('空 caption 返回 BAD_CAPTION', coBad.ok === false && coBad.code === 'BAD_CAPTION');
+  const coNoPhoto = await coCreate.main({ caption: 'x' });
+  check('缺照片返回 BAD_PHOTO', coNoPhoto.ok === false && coNoPhoto.code === 'BAD_PHOTO');
+
+  // 轮询生命周期：第 1 次 running，第 2 次 done 且回显原图（mock 语义）
+  const p1 = await genPoll.main({ jobId: co.jobId });
+  check('genPoll 首次 running', p1.ok && p1.status === 'running');
+  const p2 = await genPoll.main({ jobId: co.jobId });
+  check('genPoll 二次 done 且卡片同构', p2.ok && p2.status === 'done'
+    && p2.fragment.thumbUrl === 'cloud://x/y.jpg' && p2.fragment.making === false);
+  setOpenid('o_b');
+  const pX = await genPoll.main({ jobId: co.jobId });
+  check('他人任务返回 FORBIDDEN', pX.ok === false && pX.code === 'FORBIDDEN');
+  setOpenid('o_a');
+  const p404 = await genPoll.main({ jobId: 'no_such_job' });
+  check('不存在任务返回 NOT_FOUND', p404.ok === false && p404.code === 'NOT_FOUND');
+  const pNoId = await genPoll.main({});
+  check('缺 jobId 返回 BAD_JOB', pNoId.ok === false && pNoId.code === 'BAD_JOB');
+
+  // syncLoad 兜底 merge：只回传「本人 + 已 done + 未过期」的共创成品
+  // （验证 _.gt 过期过滤真的生效，新增 co_fragments 查询不会污染主存档契约）
+  setOpenid('o_a');
+  store.co_fragments = store.co_fragments || {};
+  store.co_fragments['f_valid'] = { _id: 'f_valid', openid: 'o_a', coCreated: true, status: 'done', expiresAt: Date.now() + 86400000, thumbUrl: 'cloud://a/v.jpg', making: false };
+  store.co_fragments['f_expired'] = { _id: 'f_expired', openid: 'o_a', coCreated: true, status: 'done', expiresAt: Date.now() - 1000, thumbUrl: 'cloud://a/old.jpg', making: false };
+  store.co_fragments['f_other'] = { _id: 'f_other', openid: 'o_b', coCreated: true, status: 'done', expiresAt: Date.now() + 86400000, thumbUrl: 'cloud://b/v.jpg', making: false };
+  store.co_fragments['f_making'] = { _id: 'f_making', openid: 'o_a', coCreated: true, status: 'running', expiresAt: Date.now() + 86400000, thumbUrl: 'cloud://a/m.jpg', making: true };
+  const ldF = await syncLoad.main({});
+  check('syncLoad 只回传本人未过期的 done 成品', ldF.ok && Array.isArray(ldF.coFragments)
+    && ldF.coFragments.length === 1 && ldF.coFragments[0]._id === 'f_valid');
 
   /* ---- payCreate / payQuery / payNotify ---- */
   section('payCreate / payQuery / payNotify');

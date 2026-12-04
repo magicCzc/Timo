@@ -5,16 +5,11 @@
     "pages/s02/index",
     "pages/s03/index",
     "pages/s04/index",
-    "pages/s05/index",
     "pages/s06/index",
     "pages/s07/index",
     "pages/s08/index",
     "pages/s09/index",
     "pages/s16/index",
-    "pages/s17/index",
-    "pages/s18/index",
-    "pages/s19/index",
-    "pages/s20/index",
     "pages/s21/index",
     "pages/s22/index"
   ],
@@ -56,5 +51,16 @@
       "network": "all",
       "packages": ["specs"]
     }
+  },
+  "packOptions": {
+    "ignore": [
+      { "type": "folder", "value": "assets/fonts" },
+      { "type": "folder", "value": "scripts" },
+      { "type": "file", "value": "_spec.js" },
+      { "type": "file", "value": "_validate.js" },
+      { "type": "file", "value": "_audit.js" },
+      { "type": "file", "value": "BACKEND.md" },
+      { "type": "file", "value": "DESIGN-SOWII.md" }
+    ]
   }
 }

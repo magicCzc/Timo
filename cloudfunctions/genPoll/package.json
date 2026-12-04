@@ -1,0 +1,11 @@
+{
+  "name": "genPoll",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "description": "苔米 Timo 云函数",
+  "dependencies": {
+    "jimp": "^0.22.12",
+    "wx-server-sdk": "~2.6.3"
+  }
+}

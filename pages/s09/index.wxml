@@ -1,35 +1,34 @@
-<!-- 09 好友来访 · 纸页 -->
+<!-- 09 串门 · 事件回放 · 纸页 -->
 <view class="bg-paper root">
-  <page-head title="好友来访" back />
+  <page-head title="串门" back />
 
   <scroll-view scroll-y class="body pad-x">
-    <polaroid seed="visit-{{visitId}}" mood="good" clip="{{coverClip}}" w="288" h="216" caption="{{caption}}" />
+    <block wx:if="{{!empty}}">
+      <polaroid seed="visit-{{dayISO}}" mood="great" clip="{{coverClip}}" w="288" h="216" caption="{{title}}" />
 
-    <text class="hand">{{relTxt}} · 主人是 {{ownerName}}</text>
-    <text class="body-txt">它俩在门口蹭了一会儿，然后一起滚下了山坡。</text>
-    <day-divider label="那几个瞬间" />
+      <text class="hand">{{dayLabel}}</text>
+      <text class="body-txt">有别的苔米路过，在门口停了一会儿。</text>
+      <day-divider label="那几个瞬间" />
 
-    <!-- 聊天式记录流：访客在左分享瞬间，苔米在右手写回应（sowii 全部记录同款） -->
-    <view class="chat">
-      <block wx:for="{{moments}}" wx:key="index">
-        <view class="msg msg-l">
-          <view class="ava">{{visitorAva}}</view>
-          <view class="msg-b">
-            <view class="msg-meta">{{visitorName}} · {{item.timeLabel}}</view>
-            <photo-tile style="height: 218rpx; display: block; box-sizing: border-box" seed="{{visitId}}-{{index}}" clip="{{item.clip}}" mood="good" h="220" caption="{{item.caption}}" />
+      <view class="chat">
+        <block wx:for="{{moments}}" wx:key="index" wx:for-index="idx">
+          <view class="msg msg-l">
+            <view class="msg-b">
+              <view class="msg-meta">{{item.timeLabel}}</view>
+              <photo-tile style="height: 218rpx; display: block; box-sizing: border-box" seed="{{dayISO}}-{{idx}}" clip="{{item.clip}}" mood="great" h="220" caption="{{item.caption}}" />
+            </view>
           </view>
-        </view>
-        <view class="msg msg-r">
-          <view class="msg-b msg-bubble">
-            <text class="msg-hand">{{item.reply}}</text>
-          </view>
-          <view class="msg-char"><timo-character mood="good" size="72" rotate="4" /></view>
-        </view>
-      </block>
-    </view>
+        </block>
+      </view>
 
-    
+      <text class="micro">串门是它世界里自己发生的事，不是谁安排的</text>
+    </block>
 
-    <text class="micro">串门只共享苔米的虚拟世界，不共享你的位置</text>
+    <block wx:else>
+      <view class="empty">
+        <text class="body-txt">还没有别的苔米来过。</text>
+        <text class="micro">这件事什么时候发生，说不准。</text>
+      </view>
+    </block>
   </scroll-view>
 </view>

@@ -1,0 +1,9 @@
+{
+  "name": "accountDelete",
+  "version": "1.0.0",
+  "description": "账号删除（合规）：按 openid 清除该用户全部业务数据，幂等，无恢复接口",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

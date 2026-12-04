@@ -9,7 +9,7 @@
     </view>
     <text class="micro">皮肤会给苔米换一层气色，只影响静态展示与装扮页，不改变 AI 生成片段</text>
 
-    <day-divider label="皮肤 {{unlockedCount}}/{{skins.length}} · 收藏 {{kept}} 条" />
+    <day-divider label="它的皮肤" />
 
     <view class="skin-grid">
       <view
@@ -17,13 +17,9 @@
         class="skin-cell"
         bindtap="onPick" data-id="{{item.id}}"
       >
-        <view class="skin-card {{item.equipped ? 'skin-card-on' : ''}} {{item.unlocked ? '' : 'skin-card-locked'}}"
-              style="{{item.unlocked ? '' : 'opacity:0.55;'}}">
+        <view class="skin-card {{item.equipped ? 'skin-card-on' : ''}}">
           <view class="skin-art">
             <timo-character mood="{{item.unlocked ? 'great' : 'flat'}}" skin="{{item.unlocked ? item.name : ''}}" size="176" />
-            <view wx:if="{{!item.unlocked}}" class="skin-lock-badge">
-              <icon name="lock" color="#9C9383" size="30" />
-            </view>
           </view>
           <text class="skin-name {{item.unlocked ? '' : 'skin-name-locked'}}">{{item.name}}</text>
           <text wx:if="{{!item.unlocked}}" class="skin-lock">{{item.lockedHint}}</text>

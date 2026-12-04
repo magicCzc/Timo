@@ -33,6 +33,7 @@ const ICONS = {
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  save: '<path d="M12 4v10M8 11l4 4 4-4"/><path d="M4 17v3h16v-3"/>',
 };
 
 function iconSvg(name, color) {

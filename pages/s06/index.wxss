@@ -23,15 +23,6 @@
 .hero-title { font-family: var(--font-display); font-size: 40rpx; color: var(--ink); letter-spacing: 1rpx; }
 .hero-sub { font-size: 26rpx; color: var(--ink2); }
 
-.chips { white-space: nowrap; margin-top: 14rpx; }
-.chip {
-  display: inline-block; margin-right: 12rpx; padding: 10rpx 26rpx;
-  border-radius: 999rpx; background: var(--paper-sunken); border: 1rpx solid var(--paper-edge);
-}
-.chip-on { background: var(--moss); border-color: var(--moss-deep); }
-.chip-txt { font-size: 25rpx; color: var(--ink2); }
-.chip-txt-on { color: #fff; }
-
 /* —— 它的手机：奶油色机身 + 屏幕内网格（sowii 的手机隐喻） ——
    节奏：机身内边距收窄、屏幕呼吸感靠 grid 间距撑开；网格项在屏内不放阴影/斜贴，
    避免「纸上手账」和「手机屏幕」两种材质语言打架 */
@@ -43,17 +34,22 @@
   border-radius: 34rpx; padding: 22rpx 16rpx; }
 .phone-home { width: 130rpx; height: 8rpx; border-radius: 4rpx; background: var(--paper-edge); margin: 20rpx auto 0; }
 
-.menu-wrap { margin-top: 12rpx; padding: 0 30rpx; }
-.menu { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14rpx; }
-.menu-item {
-  width: calc((100% - 28rpx) / 3);
-  display: flex; flex-direction: column; align-items: center; gap: 10rpx;
-  padding: 18rpx 4rpx;
-  background: var(--paper-hi); border: 1rpx solid var(--paper-edge);
-  border-radius: 22rpx;
-}
-.menu-ic {
-  width: 76rpx; height: 76rpx; border-radius: 22rpx;
-  background: var(--moss-wash); display: flex; align-items: center; justify-content: center;
-}
-.menu-lbl { font-family: var(--font-display); font-size: 24rpx; color: var(--ink); text-align: center; }
+/* 册子三行：它经历过什么（不是你能按什么）。
+   数字是痕迹，不是成就 —— 不配进度条、不加"已达成"、不给目标值 */
+.ledger { display: flex; flex-direction: column; }
+.ledger-row { display: flex; flex-direction: row; align-items: center; gap: 20rpx;
+  padding: 26rpx 22rpx; border-bottom: 1rpx solid var(--hairline); }
+.ledger-row:last-child { border-bottom: none; }
+.ledger-ic { width: 60rpx; height: 60rpx; border-radius: 30rpx; background: var(--moss-wash);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ledger-bd { flex: 1; display: flex; flex-direction: column; gap: 4rpx; min-width: 0; }
+.ledger-t { font-size: 28rpx; color: var(--ink); font-weight: 600; }
+.ledger-s { font-size: 22rpx; color: var(--ink3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ledger-n { font-size: 40rpx; color: var(--moss-deep); font-weight: 600; flex-shrink: 0; }
+
+/* 设置类入口收成一行小字，跟内容分开 */
+.phone-foot { display: flex; flex-direction: row; justify-content: space-around;
+  padding: 18rpx 12rpx 8rpx; border-top: 1rpx solid var(--hairline); }
+.foot-item { display: flex; flex-direction: column; align-items: center; gap: 6rpx; }
+.foot-t { font-size: 20rpx; color: var(--ink2); }
+.tail { display: block; text-align: center; padding: 40rpx 60rpx 60rpx; color: var(--ink3); }

@@ -9,7 +9,7 @@
 
     <view class="paper-item">
       <view class="ic"><icon name="map" color="#4C5A38" size="34" /></view>
-      <view class="bd"><text class="ti">换地点时告诉我</text><text class="su">苔米出门或回家</text></view>
+      <view class="bd"><text class="ti">换地点时告诉我</text><text class="su">它挪了地方</text></view>
       <view class="rt"><switch checked="{{settings.place}}" color="#6B7B4F" bindchange="flip" data-k="place" /></view>
     </view>
     <view class="paper-item">
@@ -17,17 +17,6 @@
       <view class="bd"><text class="ti">心情跨档时告诉我</text><text class="su">高兴或低落时才打扰</text></view>
       <view class="rt"><switch checked="{{settings.mood}}" color="#6B7B4F" bindchange="flip" data-k="mood" /></view>
     </view>
-    <view class="paper-item">
-      <view class="ic"><icon name="users" color="#4C5A38" size="34" /></view>
-      <view class="bd"><text class="ti">有朋友来访</text><text class="su">串门开始时提醒</text></view>
-      <view class="rt"><switch checked="{{settings.visit}}" color="#6B7B4F" bindchange="flip" data-k="visit" /></view>
-    </view>
-    <view class="paper-item">
-      <view class="ic"><icon name="clock" color="#4C5A38" size="34" /></view>
-      <view class="bd"><text class="ti">48 小时没打开时提醒</text><text class="su">怕你把它忘了</text></view>
-      <view class="rt"><switch checked="{{settings.idle}}" color="#6B7B4F" bindchange="flip" data-k="idle" /></view>
-    </view>
-
     <text class="micro">{{pushText}}</text>
 
     <day-divider label="允许它轻轻戳一下" />
@@ -35,5 +24,18 @@
     <paper-button title="{{subBtnText}}" icon="bell" bindtap="onSubscribe" />
 
     <text class="micro">{{subHintText}}</text>
+
+    <!-- v0.3（3.3）合规三件套：隐私政策 + 账号删除入口 -->
+    <day-divider label="账号与合规" />
+    <view class="paper-item" bindtap="openPrivacy">
+      <view class="ic"><icon name="settings" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">隐私政策</text><text class="su">我们收集什么、怎么保护</text></view>
+      <view class="rt"><icon name="arrow" color="#B8B09A" size="30" /></view>
+    </view>
+    <view class="paper-item" bindtap="onDelete">
+      <view class="ic"><icon name="user" color="#4C5A38" size="34" /></view>
+      <view class="bd"><text class="ti">{{deleteArmed ? '再点一次，确认删除' : '删除账号与数据'}}</text><text class="su">{{deleteArmed ? '不可恢复：苔米、记忆、短途档案全部清除' : '清空这台设备上的全部数据'}}</text></view>
+      <view class="rt"><icon name="arrow" color="#B8B09A" size="30" /></view>
+    </view>
   </scroll-view>
 </view>

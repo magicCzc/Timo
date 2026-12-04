@@ -1,13 +1,17 @@
 const art = require('../../utils/art');
 const share = require('../../utils/share');
+const { ASSETS } = require('../../utils/config');
+const insets = require('../../utils/insets');
+
+// 封面 live 视频：cdnBase 非空 = 走 CDN（发布态，ttf/视频已移出主包）；
+// 留空 = 走本地 assets/videos（开发/预览态）。poster 用本地 scene 图兜底。
+function coverVideoUrl(clip) {
+  const name = 'timo-cover-' + clip + '.mp4';
+  return ASSETS.cdnBase ? (ASSETS.cdnBase + 'videos/' + name) : ('/assets/videos/' + name);
+}
 
 // 时段 → 封面 live 片段（竖屏低码率循环）
 const COVER_CLIP = { dawn: 'wake', day: 'sun', dusk: 'leaf', night: 'sleep', rain: 'drink' };
-
-function winInfo() {
-  try { if (wx.getWindowInfo) return wx.getWindowInfo() || {}; } catch (e) {}
-  try { return wx.getSystemInfoSync() || {}; } catch (e2) { return {}; }
-}
 
 Page({
   data: {
@@ -26,20 +30,15 @@ Page({
     const p = art.periodOf();
     const clip = COVER_CLIP[p] || 'sun';
     const at = art.atmosFor(p);
-    const sys = winInfo();
-    const statusBar = sys.statusBarHeight || 20;
-    // 自定义导航：正文整体下移，避开状态栏；右侧留出胶囊按钮
-    let rightPad = 40;
-    try {
-      const m = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect();
-      if (m && m.left && sys.windowWidth) rightPad = (sys.windowWidth - m.left) + 10;
-    } catch (e) {}
+    // 自定义导航：正文整体下移避开状态栏，右侧留出胶囊。
+    // 统一走 utils/insets.js —— 原先这里既没做 m.left 失真校验（DevTools 常失真会算歪），
+    // 兜底 40 又小于胶囊实宽，内容会滑到胶囊底下。
     this.setData({
-      video: '/assets/videos/timo-cover-' + clip + '.mp4',
+      video: coverVideoUrl(clip),
       poster: art.sceneVFor(clip),
       base: at.base, glow: at.glow, vignette: at.vignette,
-      topPad: statusBar + 10,
-      rightPad,
+      topPad: insets.topPad(),
+      rightPad: insets.rightPad(),
     });
     // 封面页是最合适的「邀请」出口：这里是新用户的第一印象，也是老朋友回来的入口
     share.enable(['shareAppMessage', 'shareTimeline']);

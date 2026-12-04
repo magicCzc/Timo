@@ -140,7 +140,9 @@ if (app) {
         catch (e) { errors.push(`云函数 ${name} JS 语法错误: ` + e.stderr.toString().split('\n')[0]); }
         const src = fs.readFileSync(idx, 'utf8');
         const m = /require\(\s*['"](\.[^'"]+)['"]\s*\)/.exec(src);
-        if (m) errors.push(`云函数 ${name} 出现跨目录 require("${m[1]}")：上传粒度为单函数目录，部署后必失败`);
+        // 同目录相对 require 合法（随函数目录一起上传）；真跨目录（../ 或不存在的文件）才拦
+        const relOk = m && m[1].indexOf('..') !== 0 && fs.existsSync(path.join(dir, m[1]));
+        if (m && !relOk) errors.push(`云函数 ${name} 出现跨目录 require("${m[1]}")：上传粒度为单函数目录，部署后必失败`);
       }
       if (fs.existsSync(pkg)) {
         try {
@@ -154,25 +156,31 @@ if (app) {
   }
 
   /* ========== 6c) 发布就绪检查（v4：包体 / CDN / 字体） ==========
-     主包 ≤ 2MB 是微信硬上限。fonts 已进 packOptions.ignore；
-     videos（约 1.1MB）与 scene 需在配置 CDN 后一并 ignore，否则上传必被拒。 */
+     主包 ≤ 2MB 是微信硬上限。字体（1.48MB）必须走 CDN（微信禁用本地 @font-face），
+     已通过 assets/fonts 进 packOptions.ignore 解决；封面视频（约 0.5MB）默认留本地，
+     字体移出后主包 ≈ 1.83MB 仍 < 2MB，故视频不必上 CDN（离线也能播封面）。 */
   try {
     const cfg = require(path.join(ROOT, 'utils', 'config.js'));
-    // packOptions.ignore 在 project.config.json 里（不在 app.json）
-    let ignored = new Set();
-    try {
-      const pcfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'project.config.json'), 'utf8'));
-      ignored = new Set(((pcfg.packOptions && pcfg.packOptions.ignore) || []).map((x) => x.value));
-    } catch (e) { /* 读不到就不做 ignore 相关判断 */ }
-    if (!ignored.has('assets/fonts')) warns.push('发布就绪：assets/fonts 未加入 packOptions.ignore（本地 @font-face 被微信禁用，属无效体积）');
-    if (!cfg.ASSETS || !cfg.ASSETS.cdnBase) {
-      warns.push('发布就绪：ASSETS.cdnBase 未配置 —— 本地/预览可用，但含 videos 约 1.1MB，主包将超 2MB 上传上限；发布前填 CDN 基址并把 assets/videos 加入 packOptions.ignore（步骤见 BACKEND.md）');
-    } else if (!ignored.has('assets/videos')) {
-      warns.push('发布就绪：已配置 CDN 但 assets/videos 未加入 packOptions.ignore（远端已托管，无需再占主包）');
+    // packOptions.ignore 官方规范位置是 app.json（随代码仓库提交）；
+    // 老工程可能放在 project.config.json，两者合并，app.json 优先。
+    const ignored = new Set();
+    for (const f of ['app.json', 'project.config.json']) {
+      try {
+        const j = JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+        ((j.packOptions && j.packOptions.ignore) || []).forEach((x) => ignored.add(x.value));
+      } catch (e) { /* 读不到的配置文件忽略 */ }
     }
-    if (!cfg.ASSETS || !cfg.ASSETS.fontUrl) warns.push('发布就绪：ASSETS.fontUrl 未配置 —— 标题字回退系统字体（设计稿圆体未生效）');
+    if (!ignored.has('assets/fonts')) {
+      warns.push('发布就绪：assets/fonts 未加入 packOptions.ignore —— 微信禁用本地 @font-face，1.48MB 字体属无效体积且会撑爆主包；务必 ignore 并改用 ASSETS.fontUrl 网络字体');
+    }
+    if (!cfg.ASSETS || !cfg.ASSETS.fontUrl) {
+      warns.push('发布就绪：ASSETS.fontUrl 未配置 —— 标题字回退系统字体（设计稿圆体未生效，需托管 ZCOOLKuaiLe ttf 到 CDN）');
+    }
     if (cfg.PRODUCT && (cfg.PRODUCT.subscribeTmplIds || []).some((t) => /_TMPL_ID$/.test(t))) {
       warns.push('发布就绪：订阅消息模板 ID 仍为占位符 —— 云端下发会返回 TMPL_NOT_CONFIGURED（申请步骤见 BACKEND.md）');
+    }
+    if (cfg.FEATURES && cfg.FEATURES.debugLog) {
+      warns.push('发布就绪：FEATURES.debugLog 仍为 true —— 真机控制台会打印内部状态，发布前须置 false');
     }
   } catch (e) { warns.push('发布就绪检查跳过：config.js 读取失败 ' + e.message); }
 

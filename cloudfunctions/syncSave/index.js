@@ -13,12 +13,12 @@ exports.main = async (event) => {
   try {
     const db0 = event && event.db;
     if (!db0 || typeof db0 !== 'object') return fail('BAD_DB', '存档内容缺失');
-    if (event.schemaVersion !== 4) return fail('SCHEMA_MISMATCH', '存档结构版本不符，请更新到最新版本');
+    if (event.schemaVersion !== 5) return fail('SCHEMA_MISMATCH', '存档结构版本不符，请更新到最新版本');
 
     const now = Date.now();
     // 1) 整库快照（_id = openid，整体覆盖）
     await db.collection('saves').doc(openid).set({
-      data: { db: db0, schemaVersion: 4, updatedAt: now },
+      data: { db: db0, schemaVersion: 5, updatedAt: now },
     });
 
     // 2) 用户态镜像：好友资料/串门候选读的是这些字段，必须跟着存档走。

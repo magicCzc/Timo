@@ -13,21 +13,36 @@
     </view>
   </view>
 
-  <scroll-view scroll-y class="sheet">
+  <scroll-view scroll-y enable-flex class="sheet">
+    <!-- 纪念日：它把这段时间捡的都摆了出来。
+         刻意不做弹窗、不做徽章、不写"恭喜"——它就是盒子里多出来的一摊东西，
+         和别的记忆混在一起，只是画幅更大、摆得更开（圣经 §3.5） -->
+    <view wx:if="{{milestone}}" class="spread">
+      <view class="spread-pile">
+        <view wx:for="{{milestone.pile}}" wx:key="k" class="spread-card" style="transform:rotate({{item.tilt}}deg);margin-left:{{index ? -18 : 0}}rpx">
+          <polaroid seed="ms-{{milestone.days}}-{{item.k}}" clip="{{item.clip}}" mood="great" caption="{{item.caption}}" h="150" w="112" />
+        </view>
+      </view>
+      <text class="spread-t">{{milestone.caption}}</text>
+      <text class="spread-s">第 {{milestone.days}} 天 · 它自己摆的</text>
+    </view>
+
     <!-- 大图相纸：两个分支（真实/示例）共用，点卡即在原地展开 -->
     <view wx:if="{{big}}" class="big">
-      <polaroid seed="{{big.seed}}" clip="{{big.clip}}" mood="{{big.mood}}" uri="{{big.uri}}" caption="{{big.caption}}" h="320" w="460" live="{{true}}" />
+      <polaroid seed="{{big.seed}}" clip="{{big.clip}}" mood="{{big.mood}}" uri="{{big.uri}}" video="{{big.video}}" caption="{{big.caption}}" h="320" w="460" live="{{true}}" />
       <view class="big-row">
+        <paper-button wx:if="{{!big.demo && (big.video || big.uri)}}" title="{{big.video ? '存视频' : '存图'}}" tone="paper" bind:tap="saveBig" />
         <paper-button wx:if="{{!big.demo}}" title="{{bigKept ? '已收藏' : '收藏'}}" tone="paper" bind:tap="toggleKeep" />
         <paper-button wx:else title="示意记忆" tone="paper" />
         <paper-button title="收起来" tone="paper" bind:tap="closeBig" />
       </view>
+      <text wx:if="{{big.video}}" class="micro big-hint">已存为循环短视频，可自己设成 live 壁纸</text>
     </view>
 
-    <!-- 好友来访 -->
+    <!-- 串门：系统随机事件，不牵扯好友 -->
     <block wx:if="{{tab === 'visit'}}">
       <block wx:if="{{visits.length}}">
-        <view class="paper-item" wx:for="{{visits}}" wx:key="id" bindtap="goVisit" data-id="{{item.id}}">
+        <view class="paper-item" wx:for="{{visits}}" wx:key="id" bindtap="goVisit" data-day="{{item.dayISO}}">
           <view class="ic"><icon name="users" color="#4C5A38" size="34" /></view>
           <view class="bd"><text class="ti">{{item.title}}</text><text class="su">{{item.sub}}</text></view>
           <view class="rt"><icon name="chevron" color="#9C9383" size="28" /></view>
@@ -37,10 +52,10 @@
       <view wx:else class="empty">
         <view class="empty-char">
           <view class="empty-aura"></view>
-          <view class="empty-crow"><timo-character mood="good" size="150" rotate="-3" /></view>
+          <view class="empty-crow"><timo-character mood="good" size="272" rotate="-3" /></view>
         </view>
-        <text class="empty-t">还没有好友来访</text>
-        <text class="empty-s">去「添加好友」或「随机串门」，让别的苔米来找它玩</text>
+        <text class="empty-t">还没有别的苔米来过</text>
+        <text class="empty-s">这件事什么时候发生，说不准</text>
       </view>
     </block>
 
@@ -54,15 +69,15 @@
 
         <block wx:for="{{groups}}" wx:key="label" wx:for-item="g">
           <!-- 日期节点（sowii 奇遇日志同款：圆点 + 圆体日期，取代生硬分隔条） -->
-          <view class="tl-group" style="position: relative; left: 0rpx; top: 10rpx">
-            
-            <text class="tl-date" style="width: -60rpx; left: 0rpx; top: 0rpx">{{g.label}}</text>
+          <view class="tl-group">
+            <view class="tl-node"></view>
+            <text class="tl-date">{{g.label}}</text>
           </view>
 
           <view class="tl-body">
             <view wx:for="{{g.items}}" wx:key="id" wx:for-item="item" class="entry" bindtap="openBig" data-id="{{item.id}}">
               <view class="entry-photo">
-                <photo-tile seed="{{item.seed}}" clip="{{item.clip}}" mood="{{item.mood}}" uri="{{item.uri}}" h="320" live="{{item.live}}" />
+                <photo-tile seed="{{item.seed}}" clip="{{item.clip}}" mood="{{item.mood}}" uri="{{item.uri || ''}}" video="{{item.video}}" h="320" live="{{item.live}}" />
               </view>
               <view class="entry-bd">
                 <text class="entry-t">{{item.caption}}</text>
@@ -80,18 +95,18 @@
       <view wx:else class="demo-wrap">
         <view class="masthead">
           <view class="mast-char"><timo-character mood="good" size="120" rotate="-4" /></view>
-          <text class="masthead-txt">{{tab === 'kept' ? '先给你看看，它值得被留下的样子' : '先给你看看，你们会一起造出什么'}}</text>
+          <text class="masthead-txt">{{tab === 'kept' ? '先给你看看，它值得被留下的样子' : '先给你看看，它能走进你的画面'}}</text>
         </view>
         <block wx:for="{{demoGroups}}" wx:key="label" wx:for-item="g">
           <view class="tl-group">
-            
+            <view class="tl-node"></view>
             <text class="tl-date">{{g.label}}</text>
             <text class="tl-demo-tag">示例</text>
           </view>
           <view class="tl-body">
             <view wx:for="{{g.items}}" wx:key="id" wx:for-item="item" class="entry" bindtap="openBig" data-id="{{item.id}}">
               <view class="entry-photo">
-                <photo-tile seed="{{item.seed}}" clip="{{item.clip}}" mood="{{item.mood}}" uri="{{item.uri}}" h="320" live="{{item.live}}" />
+                <photo-tile seed="{{item.seed}}" clip="{{item.clip}}" mood="{{item.mood}}" uri="{{item.uri || ''}}" video="{{item.video}}" h="320" live="{{item.live}}" />
               </view>
               <view class="entry-bd">
                 <text class="entry-t">{{item.caption}}</text>

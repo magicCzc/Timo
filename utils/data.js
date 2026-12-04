@@ -17,18 +17,18 @@ const NOW = Date.now();
 // 版本不一致说明 DB 形状变了（本次改动新增/删字段），直接丢弃旧数据重新种子，避免半新半旧。
 // v3：series 增加 unlockBy/unlockHint（本地解锁条件），皮肤不再只依赖内购。
 // v4：接入云开发（runtime 增加 serverId/syncedAt/subQuota；user.id 在登录后换为 openid）。
-const STORAGE_KEY = 'timo.db.v4';
+// v5：单角色产品——删除第二角色「团团」，maxCharacters 降为 1。
+const STORAGE_KEY = 'timo.db.v5';
 
 const DB = {
-  schemaVersion: 4,
+  schemaVersion: 5,
   user: {
     id: 'u_1', nickname: '小满', avatarUrl: null,
-    friendCode: 'T1M0-0421', createdAt: NOW - 24 * 36 * H, maxCharacters: 3,
+    friendCode: 'T1M0-0421', createdAt: NOW - 24 * 36 * H, maxCharacters: 1,
     activated: false,
   },
   characters: [
     { id: 'c_1', userId: 'u_1', name: '苔米', series: '苔原系列', birthday: '2026-04-21', bondDays: 36, mood: 'great', energy: 72, moisture: 58, stepCount: 420 },
-    { id: 'c_2', userId: 'u_1', name: '团团', series: '苔原系列', birthday: '2026-06-02', bondDays: 12, mood: 'good', energy: 48, moisture: 81, stepCount: 233 },
   ],
   activeCharacterId: 'c_1',
   fragments: [],
@@ -38,7 +38,7 @@ const DB = {
   trips: [],
   visits: [
     {
-      id: 'v_1', characterId: 'c_1', visitorId: 'c_2', visitorName: '团团', ownerName: '小满', at: NOW - 3 * H,
+      id: 'v_1', characterId: 'c_1', visitorId: 'u_2', visitorName: '团团', ownerName: '小柯', at: NOW - 3 * H,
       moments: [
         { caption: '一起滚下山坡', thumbUrl: null, time: NOW - 6.8 * H },
         { caption: '分享了一块苔饼', thumbUrl: null, time: NOW - 5.5 * H },
@@ -79,7 +79,7 @@ const DB = {
     feedState: 'ready',
     memTab: 'kept',
     lastUpdatedAt: NOW,
-    settings: { place: true, mood: true, visit: true, idle: false },
+    settings: { place: true, mood: true },
     // v4：云同步状态。serverId = 登录后的 openid；syncedAt = 上次成功上云的时刻；
     // pendingSync = 有尚未上云的变更（持久化：进程被杀也不丢账）；
     // subQuota = 订阅消息剩余可发次数（授权时客户端累加，云端发送时扣减）。
@@ -246,10 +246,16 @@ function activeCharacter() {
   return DB.characters.find((c) => c.id === DB.activeCharacterId) || DB.characters[0];
 }
 
+// 纪念日要按"共同生活天数"排帧，所以每次取帧都得带上它（圣经 §3.5）
+function feedOpts() {
+  return { bondDays: activeCharacter().bondDays };
+}
+
 function liveFeed(now) {
   now = now || Date.now();
-  if (activeTrip()) return [];
-  return schedule.todayAt(now, DB.activeCharacterId).visible;
+  // v0.2：不再因"出门"整天空。短途只是当天 20–90 分钟的一段 away 帧（圣经 §3.3），
+  // 其余 55 条以上生活流照常在，苔友任何时候打开都看得到东西。
+  return schedule.todayAt(now, DB.activeCharacterId, 1, feedOpts()).visible;
 }
 
 function pastFeed(now) {
@@ -258,15 +264,180 @@ function pastFeed(now) {
   const out = [];
   for (let back = 0; back <= 2; back++) {
     const iso = schedule.shiftDay(today, -back);
-    schedule.planDay(iso, DB.activeCharacterId).forEach((c) => { if (c.time <= now) out.push(c); });
+    schedule.planDay(iso, DB.activeCharacterId, feedOpts()).forEach((c) => { if (c.time <= now) out.push(c); });
   }
   return out.sort((a, b) => b.time - a.time);
 }
 
+// 帧流 → 视频窗分组（s01 首页 swiper 的翻页单位 = 2 小时一帧）。
+// 输入帧须为倒序（liveFeed/pastFeed 已是）；返回窗倒序、窗内帧正序。
+function groupWindows(frames) {
+  const map = {};
+  const keys = [];
+  frames.slice().reverse().forEach((f) => {
+    const w = schedule.videoWindowOf(f.time);
+    if (!map[w.key]) { map[w.key] = { key: w.key, start: w.start, frames: [] }; keys.push(w.key); }
+    map[w.key].frames.push(f);
+  });
+  return keys.map((k) => map[k]).sort((a, b) => b.start - a.start);
+}
+
+function liveWindows(now) {
+  now = now || Date.now();
+  return groupWindows(liveFeed(now));
+}
+
+function pastWindows(now) { return groupWindows(pastFeed(now)); }
+
 function todayView(now) {
   now = now || Date.now();
-  const t = schedule.todayAt(now, DB.activeCharacterId);
-  return activeTrip() ? schedule.quietened(t) : t;
+  return schedule.todayAt(now, DB.activeCharacterId, 1, feedOpts());
+}
+
+/* ---------------- v0.2：短途（away）—— 系统随机，不由苔友发起 ----------------
+   旧模型是「用户点故事卡 → startTrip → 整天消失 → 回来结算」，三处都不合规：
+   ① 用户能指挥它出门（圣经 §0.3）；② 整天消失导致空页（零空态红线）；
+   ③ 时长 1–2 天（圣经 §2.4 已改 2 小时）。
+   新模型：排片引擎按 seed 决定当天有没有短途窗口，这里只负责把它翻译成
+   「现在是否在窗口内 / 什么时候回来 / 带了什么回来」。 */
+
+const AWAY_STORY_POOL = story.STORIES.map((s) => s.id);
+
+function storyIdOf(iso) {
+  const rnd = model.mulberry32(model.hashSeed(iso + '|story'));
+  return AWAY_STORY_POOL[Math.floor(rnd() * AWAY_STORY_POOL.length)];
+}
+
+// 此刻是否正在短途（窗口内）。返回 null = 在家。
+function awayNow(now) {
+  now = now || Date.now();
+  const iso = model.dayISO(now);
+  const w = schedule.awayWindowOf(iso, DB.activeCharacterId);
+  if (!w) return null;
+  const base = schedule.startOfDay(iso);
+  const startAt = base + w.startMin * 60000;
+  const endAt = base + w.endMin * 60000;
+  if (now < startAt || now >= endAt) return null;
+  const tripId = 'tp_' + iso;
+  const storyId = storyIdOf(iso);
+  return {
+    id: tripId, storyId, dayISO: iso,
+    storyName: story.storyOf(storyId).name,
+    startAt, endAt, minutes: w.minutes,
+    souvenir: story.souvenirOf(tripId, storyId),
+  };
+}
+
+// 把历史上（含今天）由引擎算出的短途补成 trip 记录，供 s22 档案册与纪念品使用。
+// 纯函数式补写：同一天算出来永远一样，重复调用不会产生第二条。
+function ensureTrips(days) {
+  days = days == null ? 30 : days;
+  const now = Date.now();
+  const todayIso = model.dayISO(now);
+  const have = {};
+  DB.trips.forEach((t) => { if (t.dayISO) have[t.dayISO] = true; });
+  let added = 0;
+  for (let back = 0; back <= days; back++) {
+    const iso = schedule.shiftDay(todayIso, -back);
+    if (have[iso]) continue;
+    const w = schedule.awayWindowOf(iso, DB.activeCharacterId);
+    if (!w) continue;
+    const base = schedule.startOfDay(iso);
+    const startedAt = base + w.startMin * 60000;
+    if (startedAt > now) continue;                 // 还没出发
+    const endAt = base + w.endMin * 60000;
+    const id = 'tp_' + iso;
+    const storyId = storyIdOf(iso);
+    DB.trips.push({
+      id, storyId, characterId: DB.activeCharacterId, dayISO: iso,
+      startedAt, returnAt: endAt,
+      state: now >= endAt ? 'back' : 'out',
+      souvenir: story.souvenirOf(id, storyId),
+      claimed: false,
+    });
+    added += 1;
+  }
+  if (added) { DB.trips.sort((a, b) => b.startedAt - a.startedAt); commit(); }
+  return DB.trips;
+}
+
+// 把到点的短途标记为"已回来"。纪念品在 ensureTrips 时就已生成，
+// 这里只翻状态 —— 不再写「它说…」类互动记录（v0.2：它不回应）。
+function settleTrips() {
+  const now = Date.now();
+  const back = [];
+  DB.trips.forEach((t) => {
+    if (t.state === 'out' && now >= t.returnAt) { t.state = 'back'; back.push(t); }
+  });
+  if (back.length) commit();
+  return back;
+}
+
+// 已完成的短途（档案册数据源）：只显示已经回来的
+function awayTrips() {
+  const now = Date.now();
+  return trips().filter((t) => t.state === 'back' || now >= t.returnAt);
+}
+
+// 纪念品：短途带回来的东西
+function souvenirs() {
+  return awayTrips()
+    .filter((t) => t.souvenir)
+    .map((t) => ({ name: t.souvenir, at: t.returnAt, storyId: t.storyId }));
+}
+
+// 当天的纪念日（100 / 365）。圣经 §3.5：写"它做了什么"，不写"你坚持了多久"。
+function milestoneToday(now) {
+  now = now || Date.now();
+  const c = activeCharacter();
+  return schedule.milestoneOf(c.bondDays);
+}
+
+/* ---------------- v0.2：串门 —— 系统随机事件，来访者匿名 ----------------
+   旧数据 DB.visits 带 visitorName / ownerName / visitorId，是好友体系的产物，
+   随好友体系一并冻结（圣经 §8.3）。以下三个函数一律由排片引擎按日期重算，
+   不读旧的 visits 表 —— 串门事件对同一天永远算出同一结果，也不需要"存"。 */
+
+function visitOfDay(iso) {
+  const ev = schedule.visitEventOf(iso, DB.activeCharacterId);
+  if (!ev) return null;
+  const at = schedule.startOfDay(iso) + ev.atMin * 60000;
+  return {
+    id: 'v_' + iso,
+    dayISO: iso,
+    at,
+    captions: ev.captions,
+    // 来访者不暴露主人身份：不给名字、不给头像、不给好友关系
+    title: '有苔米来过',
+  };
+}
+
+// 今天有没有串门（未到点的不计）
+function visitToday(now) {
+  now = now || Date.now();
+  const v = visitOfDay(model.dayISO(now));
+  return v && v.at <= now ? v : null;
+}
+
+// 最近一次串门（今天没有就往前找），供 s09 回放用
+function latestVisit(now) {
+  now = now || Date.now();
+  const list = visits(60, now);
+  return list.length ? list[0] : null;
+}
+
+// 历史串门列表（倒序），供记忆盒「串门」tab 用
+function visits(days, now) {
+  days = days == null ? 30 : days;
+  now = now || Date.now();
+  const todayIso = model.dayISO(now);
+  const out = [];
+  for (let back = 0; back <= days; back++) {
+    const iso = schedule.shiftDay(todayIso, -back);
+    const v = visitOfDay(iso);
+    if (v && v.at <= now) out.push(v);
+  }
+  return out;
 }
 
 function currentMood(now) {
@@ -304,53 +475,13 @@ function trips() {
     .sort((a, b) => b.startedAt - a.startedAt);
 }
 
-const activeTrip = () => trips().find((t) => t.state === 'out');
-
-function startTrip(storyId) {
-  const id = 'tp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-  const days = story.storyOf(storyId).days;
-  const trip = {
-    id, storyId, characterId: DB.activeCharacterId,
-    startedAt: Date.now(), returnAt: story.returnAtOf(Date.now(), days, id),
-    state: 'out', souvenir: null, claimed: false,
-  };
-  DB.trips.unshift(trip);
-  addInteraction({ kind: 'note', mineText: '开启了故事：' + story.storyOf(storyId).name, replyText: story.departLine(id) });
-  return trip;
-}
-
-function settleTrips() {
-  const now = Date.now();
-  const back = [];
-  DB.trips.forEach((t) => {
-    if (t.state === 'out' && now >= t.returnAt) {
-      t.state = 'back';
-      t.souvenir = story.souvenirOf(t.id, t.storyId);
-      addInteraction({
-        kind: 'note', mineText: '等它回来',
-        replyText: story.returnLine(t.id) + '，带回「' + t.souvenir + '」', at: t.returnAt,
-      });
-      back.push(t);
-    }
-  });
-  if (back.length) commit();
-  return back;
-}
-
-function claimSouvenir(tripId) {
-  const t = DB.trips.find((x) => x.id === tripId);
-  if (!t || t.claimed || !t.souvenir) return null;
-  t.claimed = true;
-  commit();
-  return t.souvenir;
-}
-
-function souvenirs() {
-  return DB.trips
-    .filter((t) => t.claimed && t.souvenir)
-    .sort((a, b) => b.returnAt - a.returnAt)
-    .map((t) => ({ name: t.souvenir, at: t.returnAt, storyId: t.storyId }));
-}
+// 此刻正在进行的短途（无则 null）。语义已变：不再是"用户开启的行程"，
+// 而是排片引擎算出来的窗口（ensureTrips 已把它落成 trip 记录）。
+const activeTrip = () => {
+  const a = awayNow();
+  if (!a) return null;
+  return DB.trips.find((t) => t.id === a.id) || null;
+};
 
 /**
  * 功能描述：当前角色在记忆盒里的收藏条数（皮肤/系列的本地解锁进度来源）
@@ -536,6 +667,7 @@ function cellsOf(kind) {
   return coFragments().map((f) => ({
     id: f.id, source: 'cocreate', caption: f.caption, place: f.place,
     time: f.time, mood: f.mood, clip: f.clip, thumbUrl: f.thumbUrl,
+    videoUrl: f.videoUrl || null, making: !!f.making, jobId: f.jobId || null,
   }));
 }
 
@@ -551,22 +683,64 @@ function addMemento(m) {
   return full;
 }
 
-function createCoFragment(caption, place, photoUri) {
-  const id = 'co_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+function createCoFragment(caption, place, photoUri, extra) {
+  const x = extra || {};
+  const id = x.id || ('co_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
   const now = Date.now();
   DB.fragments.push({
     id, characterId: DB.activeCharacterId, time: now, duration: 6,
-    caption, place, mood: 'great', thumbUrl: photoUri || null, videoUrl: null,
+    caption, place, mood: 'great', thumbUrl: photoUri || null,
+    videoUrl: x.videoUrl || null,
+    jobId: x.jobId || null,
+    making: !!x.making,          // 生成中：卡片先占位，轮询 done 后 patch 换真图
     expiresAt: now + 24 * H, coCreated: true,
   });
   // 同时写一笔「往来」：记录页读的是 interactions，不写这一笔的话
   // 点「去记录里看看」进去会是一片空白（共创结果只躺在记忆盒的「共创」tab 里）。
   addInteraction({
     kind: 'cocreate', mineText: caption, mineUri: photoUri || '',
-    replyText: '苔米把它收进记忆盒了，随时可以回去看',
+    replyText: x.making ? '它正在走进这张照片…' : '苔米把它收进记忆盒了，随时可以回去看',
   });
   commit();
   return id;
+}
+
+// 共创生成任务完成后的原位更新：换真合成图/视频，摘掉「制作中」
+function patchCoFragment(id, patch) {
+  const f = DB.fragments.find((it) => it.id === id);
+  if (!f) return null;
+  Object.assign(f, patch || {});
+  commit();
+  return f;
+}
+
+// 云端共创成品库兜底 merge：换机 / 重装时从 co_fragments 补回本地缺失的成品，
+// 绝不覆盖本地已有（saves 同步优先）。兜住「生成完成 → app 强杀未 flushSync」的丢场景。
+function mergeCoFragments(list) {
+  if (!list || !list.length) return 0;
+  let added = 0;
+  list.forEach((f) => {
+    if (!f || !f.id || !f.thumbUrl || f.making) return;
+    if (DB.fragments.some((x) => x.id === f.id)) return;   // 本地已有，不覆盖
+    DB.fragments.push({
+      id: f.id,
+      characterId: f.characterId || DB.activeCharacterId,
+      time: f.time || Date.now(),
+      caption: f.caption || '',
+      place: f.place || '你的相册',
+      mood: f.mood || 'great',
+      clip: f.clip || 'leaf',
+      thumbUrl: f.thumbUrl,
+      videoUrl: f.videoUrl || null,
+      jobId: f.jobId || null,
+      making: false,
+      expiresAt: f.expiresAt || (Date.now() + 24 * H),
+      coCreated: true,
+    });
+    added += 1;
+  });
+  if (added) commit();
+  return added;
 }
 
 /**
@@ -653,14 +827,16 @@ function initData() {
   lastRestored = restored;
   store.markInitialized();      // 先标记，后续 commit 才会真的落盘
   if (!restored) persist();     // 首次启动：把种子数据写下去，下次才能还原
+  ensureTrips();                // v0.2：把引擎算出的短途补成 trip（档案册/纪念品的种子）
   store.bump();
 }
 
 module.exports = Object.assign(module.exports, {
   commit, moodLabel, activeCharacter,
-  liveFeed, pastFeed, todayView, currentMood,
-  coFragments, interactions, addInteraction,
-  trips, activeTrip, startTrip, settleTrips, claimSouvenir, souvenirs,
+  liveFeed, pastFeed, liveWindows, pastWindows, todayView, currentMood,
+  coFragments, interactions, addInteraction, patchCoFragment, mergeCoFragments,
+  trips, activeTrip, awayNow, awayTrips, ensureTrips, settleTrips, souvenirs,
+  milestoneToday, visitToday, visitOfDay, latestVisit, visits, seasonOf: schedule.seasonOf,
   keptCount, seriesReq, unlockSeries,
   stickNote, pendingNotes, dueNotes, applyNoteReplies,
   keeps, isKept, toggleKeep, cellsOf, removeKeep, addMemento,

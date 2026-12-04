@@ -37,4 +37,61 @@ function enable(menus) {
   return true;
 }
 
-module.exports = { enable };
+/**
+ * 功能描述：把本地临时图片/视频保存到系统相册（v0.3 · 3.1）
+ *
+ * 参数说明：
+ * - filePath: string 本地临时文件路径（chooseMedia/camera 的 tempFilePath）
+ * - onDenied: function [可选] 授权被拒时的回调（缺省弹 modal 引导去设置页）
+ *
+ * 返回说明：
+ * - Promise<boolean>：true = 已存入相册；false = 失败/被拒/环境不支持
+ *
+ * 使用示例：
+ * >>> share.saveToAlbum(this.data.shot).then((ok) => {
+ * >>>   if (ok) this.setData({ savedShot: true });
+ * >>> });
+ *
+ * 异常情况：
+ * - 授权被拒：errMsg 含 auth/deny → 走 onDenied（引导去设置），不重复弹系统框
+ * - 非授权失败（路径失效/磁盘满）：toast 提示重试
+ * - 云 fileID：先 downloadFile 换临时路径再存（本函数只收本地路径，云路径由调用方换好）
+ */
+function saveToAlbum(filePath, onDenied) {
+  return new Promise((resolve) => {
+    if (typeof wx === 'undefined' || !wx.saveImageToPhotosAlbum) {
+      resolve(false);          // Node/测试环境：静默
+      return;
+    }
+    wx.saveImageToPhotosAlbum({
+      filePath,
+      success: () => {
+        try { wx.showToast({ title: '已存进相册', icon: 'success' }); } catch (e) { /* 忽略 */ }
+        resolve(true);
+      },
+      fail: (e) => {
+        const msg = (e && e.errMsg) || '';
+        if (msg.indexOf('auth') >= 0 || msg.indexOf('deny') >= 0) {
+          // 授权被拒：引导去设置页（一次性 modal，不骚扰）
+          const opener = () => { try { wx.openSetting(); } catch (e2) { /* 忽略 */ } };
+          if (onDenied) onDenied(opener);
+          else {
+            try {
+              wx.showModal({
+                title: '需要相册权限',
+                content: '请在设置里允许保存到相册',
+                confirmText: '去设置',
+                success: (r) => { if (r.confirm) opener(); },
+              });
+            } catch (e2) { /* 忽略 */ }
+          }
+        } else {
+          try { wx.showToast({ title: '保存失败，再试一次', icon: 'none' }); } catch (e2) { /* 忽略 */ }
+        }
+        resolve(false);
+      },
+    });
+  });
+}
+
+module.exports = { enable, saveToAlbum };

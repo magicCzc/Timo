@@ -78,8 +78,11 @@ function syncSave(db) { return call('syncSave', { db, schemaVersion: (db && db.s
 /** 存档下拉（换机/重装恢复） */
 function syncLoad() { return call('syncLoad', {}); }
 
-/** 共创：服务端落库（照片文件存云存储，后续可替换 AI 合成，调用方不变） */
+/** 共创：提交生成任务（照片已上传云存储，云端走 provider 合成，返回 jobId + 预置卡片） */
 function coCreate(input) { return call('coCreate', input || {}); }
+
+/** 共创任务轮询：running → done(合成图/视频 fileID 就位) / failed，FORBIDDEN = 非本人任务 */
+function genPoll(jobId) { return call('genPoll', { jobId: jobId || '' }); }
 
 /** 按好友码加好友（真实用户查找，双向建立关系） */
 function friendAdd(code) { return call('friendAdd', { code: code || '' }); }
@@ -98,6 +101,8 @@ function payCreate(seriesId, amount) { return call('payCreate', { seriesId, amou
 
 /** 支付结果确认（主动查单，幂等） */
 function payQuery(outTradeNo) { return call('payQuery', { outTradeNo }); }
+/** 账号删除（iOS 5.1.1(v) 同款合规入口）：云端清除该用户全部数据；离线返回 offline */
+function accountDelete() { return call('accountDelete', {}); }
 
 /**
  * 功能描述：把本地临时照片上传到云存储，拿到 fileID
@@ -128,6 +133,6 @@ function uploadPhoto(tempFilePath) {
 module.exports = {
   ready, call,
   login, syncSave, syncLoad,
-  coCreate, friendAdd, socialMatch, noteReply, subscribeSend,
-  payCreate, payQuery, uploadPhoto,
+  coCreate, genPoll, friendAdd, socialMatch, noteReply, subscribeSend,
+  payCreate, payQuery, uploadPhoto, accountDelete,
 };

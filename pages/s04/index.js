@@ -1,6 +1,7 @@
 const data = require('../../utils/data');
 const model = require('../../utils/model');
 const share = require('../../utils/share');
+const insets = require('../../utils/insets');
 
 const TILT = [-1.8, 1.5, -1.2, 1.9, -1.5, 1.3];
 const H = 3600e3;
@@ -37,12 +38,14 @@ function buildDemoGroups(tab) {
 Page({
   data: {
     tab: 'kept',
+    // v0.2：第三格从「好友来访」改成「串门」。好友体系冻结（圣经 §8.3），
+    // 串门改为系统随机事件（§3.4），产物是事件回放卡，不牵扯任何好友关系。
     tabs: [
       { k: 'kept', label: '留下' },
       { k: 'cocreate', label: '共创' },
-      { k: 'visit', label: '好友来访' },
+      { k: 'visit', label: '串门' },
     ],
-    big: null, bigKept: false,
+    big: null, bigKept: false, milestone: null,
     groups: [], demoGroups: [], masthead: '', visits: [],
     topPad: 80, rightPad: 100,
   },
@@ -51,24 +54,8 @@ Page({
     this.applyInsets();
     this.setData({ tab: data.DB.runtime.memTab || 'kept' });
   },
-  // 去掉 top-bar 后，页首大标题要自己避开状态栏/胶囊（DevTools 里 env()=0，必须 JS 算）
-  // 胶囊矩形须校验：DevTools 模拟器的 m.left 经常失真（偏小），直接算 rightPad 会把
-  // 页首元素越推越左；胶囊 ~87px + 右缘 ~7px，m.left 不该 < windowWidth-120，失真走经验值
-  applyInsets() {
-    try {
-      const sys = (wx.getWindowInfo ? wx.getWindowInfo() : (wx.getSystemInfoSync ? wx.getSystemInfoSync() : {})) || {};
-      const m = (wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null);
-      const W = sys.windowWidth || 375;
-      const statusH = sys.statusBarHeight || 20;
-      let topPad = statusH + 10;
-      let rightPad = 96;   // 经验兜底：胶囊 87 + 右缘 7 + 呼吸 2
-      if (m && m.left && m.left >= W - 120 && m.left <= W - 50 && m.bottom > statusH && m.bottom < statusH + 80) {
-        rightPad = (W - m.left) + 8;
-        topPad = m.bottom + 8;
-      }
-      this.setData({ topPad, rightPad });
-    } catch (e) { this.setData({ topPad: 80, rightPad: 96 }); }
-  },
+  // 顶栏避让统一走 utils/insets.js（胶囊失真校验 + 经验兜底只保留一份）
+  applyInsets() { insets.apply(this); },
   onShow() {
     if (this.getTabBar()) this.getTabBar().setData({ selected: 2, tone: 'paper' });
     this.refresh();
@@ -82,37 +69,56 @@ Page({
   refresh() {
     const tab = this.data.tab;
     if (tab === 'visit') {
-      const visits = data.DB.visits.map((v) => ({
+      // 串门事件由排片引擎按日期重算：没有好友、没有名字、没有主人。
+      const visits = data.visits(60).map((v) => ({
         id: v.id,
-        title: v.visitorName + ' 来过',
-        sub: model.relTime(v.at) + ' · ' + v.moments.length + ' 个瞬间',
+        dayISO: v.dayISO,
+        title: v.title,
+        sub: model.relTime(v.at) + ' · ' + v.captions.length + ' 个瞬间',
       }));
       this.setData({ visits });
       return;
     }
+    // 纪念日：做成一摊斜叠的小相纸 —— 它把这段时间捡的都摆了出来。
+    // 刻意不是弹窗、不是徽章、不写"恭喜"（圣经 §3.5）。
+    // 摆出来的本来就是它捡的那些：优先用已收藏的记忆，没有就用共创的。
+    const ms = data.milestoneToday();
+    const kept = data.cellsOf('kept');
+    const pileSrc = kept.length ? kept.slice(0, 5) : data.cellsOf('cocreate').slice(0, 3);
+    const milestone = ms
+      ? {
+          days: ms.days,
+          caption: ms.caption,
+          pile: pileSrc.map((c, i) => ({
+            k: i, clip: c.clip || 'leaf', tilt: [-6, 4, -3, 7, -5][i % 5],
+          })),
+        }
+      : null;
+
     const src = data.cellsOf(tab);
     const masthead = tab === 'kept'
       ? '你点过小心心的那些，会一直留在这里'
-      : '你和它一起造的那些，都在这儿';
+      : '它走进你画面里的那些，都在这儿';
     // 同时最多 3 条实况视频在跑：既让记忆墙"活"起来，
     // 又不至于整页十几个 <video> 同时解码拖垮性能。
     let liveBudget = 3;
     const groups = data.groupByDay(src).map((g) => ({
       label: g.label,
       items: g.items.map((c, i) => {
-        const live = !!c.clip && liveBudget > 0;
+        // 有真视频（共创合成）优先吃实况预算；否则按 clip 内置片段
+        const live = (!!c.videoUrl || !!c.clip) && liveBudget > 0;
         if (live) liveBudget -= 1;
         return {
           id: c.id, clip: c.clip, seed: c.id, mood: c.mood,
-          uri: c.thumbUrl, caption: c.caption, time: c.time, place: c.place,
-          tilt: TILT[i % TILT.length], live,
+          uri: c.thumbUrl, video: c.videoUrl || '', caption: c.caption, time: c.time, place: c.place,
+          tilt: TILT[i % TILT.length], live, making: !!c.making,
         };
       }),
     }));
     const big = this.data.big;
     // 零空态：真实记忆为 0 时 demoGroups 顶替渲染（可点开大图），保证记忆盒永远不空
     const demoGroups = src.length ? [] : buildDemoGroups(tab);
-    this.setData({ groups, demoGroups, masthead, big, bigKept: big ? data.isKept(big.id) : false });
+    this.setData({ groups, demoGroups, masthead, milestone, big, bigKept: big ? data.isKept(big.id) : false });
   },
   openBig(e) {
     const id = e.currentTarget.dataset.id;
@@ -131,8 +137,47 @@ Page({
     if (this.data.tab === 'kept') this.refresh();
   },
   goVisit(e) {
-    const id = e.currentTarget.dataset.id;
-    wx.navigateTo({ url: '/pages/s09/index?visitId=' + id });
+    const d = e.currentTarget.dataset.day;
+    wx.navigateTo({ url: '/pages/s09/index?dayISO=' + d });
+  },
+
+  /* ---------------- 导出到相册（共创合成结果） ---------------- */
+  // 有视频存视频（循环短视频，可自己拿去当 live），否则存图。
+  // fileID 先 wx.cloud.downloadFile 换临时路径；本地路径直接用。
+  saveBig() {
+    const big = this.data.big;
+    if (!big || big.demo) return;
+    const src = big.video || big.uri;
+    if (!src) return;
+    const that = this;
+    const doSave = (path) => {
+      const api = big.video ? wx.saveVideoToPhotosAlbum : wx.saveImageToPhotosAlbum;
+      api({
+        filePath: path,
+        success: () => wx.showToast({ title: '已存进相册', icon: 'success' }),
+        fail: (e) => {
+          if (e && (e.errMsg || '').indexOf('auth') >= 0) {
+            wx.showModal({
+              title: '需要相册权限', content: '请在设置里允许保存到相册',
+              confirmText: '去设置', cancelText: '算了',
+              success: (r) => { if (r.confirm) wx.openSetting(); },
+            });
+          } else {
+            wx.showToast({ title: '保存失败，再试一次', icon: 'none' });
+          }
+        },
+      });
+    };
+    if (src.indexOf('cloud://') === 0) {
+      wx.showLoading({ title: '取回成片…' });
+      wx.cloud.downloadFile({
+        fileID: src,
+        success: (r) => { wx.hideLoading(); if (r && r.tempFilePath) doSave(r.tempFilePath); },
+        fail: () => { wx.hideLoading(); wx.showToast({ title: '取回失败，稍后再试', icon: 'none' }); },
+      });
+    } else {
+      doSave(src);
+    }
   },
 
   /* ---------------- 分享 ---------------- */

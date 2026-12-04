@@ -25,9 +25,7 @@
       <view class="letter" style="position: relative; left: 4rpx; top: -49rpx; height: 277rpx; display: flex; box-sizing: border-box">
         <view class="tape letter-tape"></view>
         <text class="letter-hand">挑一张你今天拍到的画面，</text>
-        <text class="letter-hand">我会走进去找一个角落站好。</text>
-        <view class="letter-gap"></view>
-        <text class="letter-sign">—— 苔米</text>
+        <text class="letter-hand">它会走进去找一个角落站好。</text>
       </view>
     </view>
 
@@ -40,6 +38,8 @@
       <block wx:else>
         <paper-button title="开始共创" icon="sparkle" block bind:tap="run" />
         <view class="link" bindtap="pickPhoto">换一张</view>
+        <!-- v0.3（3.1）：共创产出必须真的能带回家 —— 照片存进系统相册 -->
+        <paper-button wx:if="{{phase === 'done'}}" title="{{savedPhoto ? '已存进相册' : '存到相册'}}" icon="save" tone="paper" block bind:tap="savePhoto" />
       </block>
     </view>
     <view wx:if="{{!photo}}" class="link" bindtap="goCam">想举着手机跟它一起拍？去合拍</view>
@@ -53,15 +53,16 @@
           <photo-tile seed="{{item.seed}}" clip="{{item.clip}}" mood="good" caption="{{item.caption}}" h="200" />
         </view>
       </scroll-view>
-      <text class="micro demo-note">示意画面 · 真合成版本正在路上</text>
+      <text class="micro demo-note">示例画面 · 选一张照片，它会走进画面里</text>
     </block>
 
-    <!-- 最近的共创：微旋散贴（不是等宽网格） -->
+    <!-- 最近的共创：微旋散贴（不是等宽网格）。生成中的贴「制作中」角标 -->
     <block wx:if="{{co.length}}">
       <day-divider label="最近的共创" />
       <scroll-view scroll-x class="co-scroll" enable-flex>
         <view wx:for="{{co}}" wx:key="id" class="co-cell" style="transform:rotate({{index % 2 === 0 ? -2 : 2}}deg)">
-          <photo-tile seed="{{item.seed}}" uri="{{item.uri}}" mood="{{item.mood}}" caption="{{item.caption}}" h="200" />
+          <photo-tile seed="{{item.seed}}" uri="{{item.uri || ''}}" video="{{item.video}}" live="{{item.live}}" mood="{{item.mood}}" caption="{{item.caption}}" h="200" />
+          <view wx:if="{{item.making}}" class="making-badge">制作中</view>
         </view>
       </scroll-view>
     </block>

@@ -53,17 +53,19 @@ exports.main = async (event) => {
     }
     const nickname = (event && event.nickname) || '小满';
     await users.add({
-      _id: openid,
-      nickname,
-      avatarUrl: null,
-      friendCode,
-      createdAt: now,
-      updatedAt: now,
-      activated: false,
-      maxCharacters: 3,
-      activeCharacter: null,
-      subQuota: {},
-      entitlements: {},
+      data: {
+        _id: openid,
+        nickname,
+        avatarUrl: null,
+        friendCode,
+        createdAt: now,
+        updatedAt: now,
+        activated: false,
+        maxCharacters: 1,
+        activeCharacter: null,
+        subQuota: {},
+        entitlements: {},
+      },
     });
     return ok({
       user: { openid, nickname, friendCode, createdAt: now, activated: false },

@@ -13,8 +13,9 @@ Page({
   onLoad() {
     const P = config.PRODUCT;
     this.setData({
-      noteText: '认领后每天会有 ' + P.dailyMinClips + '–' + P.dailyMaxClips +
-        ' 帧它自己的生活，每帧保留 ' + P.clipTTLHours + ' 小时。' +
+      noteText: '认领后它每天 6:30–21:30 过自己的生活：每 15 分钟一条小动态，' +
+        '凑成 ' + P.dailyWindows + ' 段 live 视频，保留 ' + P.clipTTLHours + ' 小时。' +
+        '四季随日子走，天气说不准，串门也是它自己撞上的 —— 这些都不是你能安排的。' +
         '我们只在你同意后发通知，不要定位、不要通讯录。',
       maxChars: P.maxCharacters,
       nfc: config.FEATURES.nfcClaim,

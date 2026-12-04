@@ -1,26 +1,31 @@
-// 06 我的苔米（纸页 · 苔米站在纸上，功能是它身边一卷卷"贴纸标签"）
+// 06 我的一本册子（纸页 · 苔米站在纸上，其余是它的一台手机）
+// v0.2：砍掉「记录(s20)/生命(s17)/好友(s18)/潮玩(s05)」四项后，手机桌面只剩 3 个图标会变成空壳。
+// 所以这一屏换内容：屏幕上不再列"你能按什么"，而是记"它经历过什么"——
+// 出去过几次、带回来几件、有苔米来过几次。三行都是有真实数字的册子，不是入口网格。
 const data = require('../../utils/data');
+const story = require('../../utils/story');
 
-// 它的抽屉：八项入口（icon / 文案 / 目标页 / 微旋转）
+// 剩下的入口收成一行小字：它们是设置，不是内容
 const ENTRIES = [
-  { icon: 'clock', label: '记录', url: '/pages/s20/index', tilt: -2.4 },
-  { icon: 'map', label: '故事', url: '/pages/s22/index', tilt: 1.8 },
-  { icon: 'palette', label: '装扮', url: '/pages/s16/index', tilt: -1.5 },
-  { icon: 'users', label: '生命', url: '/pages/s17/index', tilt: 2.3 },
-  { icon: 'scan', label: '好友', url: '/pages/s18/index', tilt: -2 },
-  { icon: 'bell', label: '通知', url: '/pages/s08/index', tilt: 1.3 },
-  { icon: 'gift', label: '潮玩', url: '/pages/s05/index', tilt: -1.8 },
-  { icon: 'sparkle', label: '关于', url: '/pages/s00/index', tilt: 2.1 },
+  { icon: 'map', label: '故事', url: '/pages/s22/index' },
+  { icon: 'palette', label: '装扮', url: '/pages/s16/index' },
+  { icon: 'bell', label: '通知', url: '/pages/s08/index' },
 ];
+
+function dayLabel(ts) {
+  const d = new Date(ts);
+  return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日';
+}
 
 Page({
   data: {
     mood: 'good',
     moodLabel: '',
     bondDays: 0,
-    characters: [],
-    activeId: '',
     entries: ENTRIES,
+    awayCount: 0, awayRecent: '',
+    souvenirCount: 0, souvenirRecent: '',
+    visitCount: 0, visitRecent: '',
   },
   onLoad() { this.refresh(); },
   onShow() {
@@ -30,19 +35,33 @@ Page({
   refresh() {
     const c = data.activeCharacter();
     const mood = data.currentMood();
+
+    // 短途档案
+    const trips = data.awayTrips();
+    const souvenirs = data.souvenirs();
+    const visits = data.visits(60);
+
     this.setData({
       mood,
       moodLabel: data.moodLabel(mood),
       bondDays: c.bondDays,
-      characters: data.DB.characters,
-      activeId: data.DB.activeCharacterId,
+      awayCount: trips.length,
+      awayRecent: trips.length ? story.storyOf(trips[0].storyId).name : '',
+      souvenirCount: souvenirs.length,
+      souvenirRecent: souvenirs.length ? souvenirs[0].name : '',
+      visitCount: visits.length,
+      visitRecent: visits.length ? dayLabel(visits[0].at) : '',
     });
   },
-  pick(e) {
-    const id = e.currentTarget.dataset.id;
-    data.DB.activeCharacterId = id;
-    data.commit();
-    this.refresh();
+  go(e) {
+    const url = e.currentTarget.dataset.url;
+    if (url === '/pages/s04/index') { wx.switchTab({ url }); return; }
+    wx.navigateTo({ url });
   },
-  go(e) { wx.navigateTo({ url: e.currentTarget.dataset.url }); },
+  // 有串门记录就直接看最近那次的回放；没有就去记忆盒（那里有它的位置）
+  goMemory() {
+    const v = data.latestVisit();
+    if (v) { wx.navigateTo({ url: '/pages/s09/index?dayISO=' + v.dayISO }); return; }
+    wx.switchTab({ url: '/pages/s04/index' });
+  },
 });

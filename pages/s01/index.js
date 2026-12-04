@@ -1,8 +1,11 @@
 const art = require('../../utils/art');
 const data = require('../../utils/data');
 const model = require('../../utils/model');
+const schedule = require('../../utils/schedule');
 const story = require('../../utils/story');
 const share = require('../../utils/share');
+const insets = require('../../utils/insets');
+const log = require('../../utils/log');
 
 function greetFor(p) { return p === 'dawn' ? '早安' : p === 'day' ? '日安' : p === 'dusk' ? '傍晚好' : '夜深了'; }
 const CTA = { wake: '一起伸个懒腰', drink: '来喝口水', sun: '一起晒会儿太阳', leaf: '去捡一片大叶子', sleep: '陪它眯一会儿' };
@@ -16,32 +19,16 @@ const THEMES = {
 };
 function themeFor(clip) { return THEMES[clip] || '它的小苔原'; }
 
-// 时间轴字幕的「更早一刻」兜底文案：帧不够 3 条时用场景氛围补齐，保证字幕轨道永远 3 行（sowii LIVE 硬机制）
-const AMBIENCE = {
-  wake:  ['它刚睁开眼，还在发呆', '叶尖的露水晃了一下'],
-  drink: ['它捧起一小汪水', '水面映出它的脸'],
-  sun:   ['它往光里挪了挪', '背晒得暖洋洋的'],
-  leaf:  ['它在数地上的叶子', '一片、两片…'],
-  sleep: ['它的呼吸慢了下来', '周围安静了'],
-  away:  ['它在门口望了望', '风把门关上了'],
-};
-function ambienceFor(clip, n) {
-  const arr = AMBIENCE[clip] || AMBIENCE.away;
-  return arr[n % arr.length];
-}
-
-// 为第 i 帧构造 3 条带时间戳的滚动字幕：本条 + 更早两条（真实帧优先，不足用氛围文案补）
-// sowii 的在场感 = 三条时间戳字幕叠在画面上，最新一条高亮、越旧越淡。
-// 「更早两条」按 time 取，不依赖数组顺序——出门态 pastFeed 是倒序，list[i-1] 并非更早。
+// LIVE 时间轴字幕：固定 4 条、全部真实帧（sowii 规则：15 分钟 1 条、最新红色、历史灰色）。
+// list 为倒序帧流，i = 当前窗头帧在其中的位置；本条(i) + 更早 3 条(i+1..i+3)。
+// 帧由排片引擎按 15 分钟整刻生成，时间戳天然对齐 :00/:15/:30/:45，
+// 不足 4 条（如一天开头的窗）就只显示真实条数——像 sowii 那样第 4 条淡出。
 function buildSubs(list, i) {
-  const cur = list[i];
-  if (!cur) return [];
-  const subs = [{ t: model.clockTime(cur.time), txt: cur.caption, fresh: true }];
-  const older = list.filter((x) => x.time < cur.time).sort((a, b) => b.time - a.time).slice(0, 2);
-  for (let k = 0; k < 2; k++) {
-    const p = older[k];
-    if (p) subs.push({ t: model.clockTime(p.time), txt: p.caption });
-    else subs.push({ t: '', txt: ambienceFor(cur.clip, k) });
+  const subs = [];
+  for (let k = 0; k < 4; k++) {
+    const f = list[i + k];
+    if (!f) break;
+    subs.push({ t: model.clockTime(f.time), txt: f.caption, fresh: k === 0 });
   }
   return subs;
 }
@@ -57,24 +44,8 @@ Page({
     // 页面 ready 后主动 play 一次，仍不亮就等用户点按画面（touchPlay 走用户手势，必能起）
     setTimeout(() => this.playCurrent(), 200);
   },
-  applyInsets() {
-    // 自定义导航：避开状态栏/胶囊，并给底部 tabBar 留白。
-    // 胶囊矩形须校验：DevTools 模拟器常返回失真的 m.left（偏小），直接算 rightPad
-    // 会把顶栏元素越推越左。胶囊 ~87px 宽 + 右缘 ~7px，m.left 不该 < windowWidth-120。
-    try {
-      const sys = (wx.getWindowInfo ? wx.getWindowInfo() : (wx.getSystemInfoSync ? wx.getSystemInfoSync() : {})) || {};
-      const m = (wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null);
-      const W = sys.windowWidth || 375;
-      const statusH = sys.statusBarHeight || 20;
-      let topPad = statusH + 10;
-      let rightPad = 96;   // 经验兜底：胶囊 87 + 右缘 7 + 呼吸 2
-      if (m && m.left && m.left >= W - 120 && m.left <= W - 50 && m.bottom > statusH && m.bottom < statusH + 80) {
-        rightPad = (W - m.left) + 8;
-        topPad = m.bottom + 8;
-      }
-      this.setData({ topPad, rightPad });
-    } catch (e) { this.setData({ topPad: 80, rightPad: 96 }); }
-  },
+  // 顶栏避让统一走 utils/insets.js（胶囊失真校验 + 经验兜底只保留一份）
+  applyInsets() { insets.apply(this); },
   onShow() {
     this.refresh();
     // 重入时让当前帧的 video 真正播起来（autoplay 在 swiper 切回时会停）
@@ -93,38 +64,54 @@ Page({
    */
   refresh() {
     const c = data.activeCharacter();
-    const trip = data.activeTrip();
-    const list = trip ? data.pastFeed() : data.liveFeed();
+    // v0.2：短途只有 20–90 分钟，今天仍有 55 条以上的帧，
+    // 所以不再像旧版那样"出门就整页切到过去两天" —— 今天永远是今天。
+    const trip = data.activeTrip();        // 只用于顶部那句"这会儿不在家"
+    // 帧流（倒序，字幕轨道的数据源）→ 视频窗（2 小时一帧，首页 swiper 翻页单位）
+    const frames = data.liveFeed();
+    const wins = data.liveWindows();
+    log.dbg('[s01-dbg] frames len=', frames.length, 'windows len=', wins.length,
+      'head clip=', wins[0] && wins[0].frames.length && wins[0].frames[wins[0].frames.length - 1].clip);
     const today = data.todayView();
-    const mood = data.currentMood();
     const period = art.periodOf();
-    const at = art.atmosFor(period);
-    const slides = list.map((it, i) => ({
-      item: {
-        id: it.id, clip: it.clip,
-        scene: art.sceneVFor(it.clip),         // 静态海报（video 的 poster / 兜底）
-        video: art.sceneVideoFor(it.clip),     // live 视频（仅当前帧挂载）
-        timeLabel: model.clockTime(it.time), place: it.place,
-        moodLabel: data.moodLabel(it.mood), caption: it.caption,
-        theme: themeFor(it.clip),
-        cta: inviteCta(it.clip), kept: data.isKept(it.id),
-        // 收藏时要落库的原始值：模板只负责显示，真实 time/mood 必须透传，
-        // 否则记忆盒会按 time=0 归到 1970-01-01 且排序错位。
-        time: it.time, mood: it.mood,
-        // LIVE 时间轴字幕：本条高亮 + 更早两条渐淡（帧不够时用氛围文案补齐 3 条）
-        subs: buildSubs(list, i),
-      },
-    }));
+    // 季节进氛围：换季是光晕色相变了，不是加个「秋」标签
+    const at = art.atmosFor(period, data.seasonOf());
+    const slides = wins.map((w) => {
+      const head = w.frames[w.frames.length - 1]; // 窗内最新一帧
+      const headIdx = frames.indexOf(head);
+      return {
+        item: {
+          id: head.id, clip: head.clip,
+          scene: art.sceneVFor(head.clip),         // 静态海报（video 的 poster / 兜底）
+          video: art.sceneVideoFor(head.clip),     // live 视频（仅当前帧挂载）
+          timeLabel: model.clockTime(head.time),
+          place: head.place,
+          moodLabel: data.moodLabel(head.mood), caption: head.caption,
+          theme: themeFor(head.clip),
+          cta: inviteCta(head.clip), kept: data.isKept(head.id),
+          // 串门帧：画面里要多一个身影。不是"通知你来客人了"，
+          // 是你翻到这一屏时苔原上就是有两只 —— 画面自己把事说了（圣经 §3.4）。
+          // 纪念帧它自己就是一帧生活流，不额外加标签，避免做成"特殊卡"破坏连载感。
+          duo: !!head.visit,
+          // 收藏时要落库的原始值：模板只负责显示，真实 time/mood 必须透传，
+          // 否则记忆盒会按 time=0 归到 1970-01-01 且排序错位。
+          time: head.time, mood: head.mood,
+          // LIVE 时间轴字幕：本条(红) + 更早 3 条(灰)，全部真实帧
+          subs: buildSubs(frames, headIdx < 0 ? 0 : headIdx),
+        },
+      };
+    });
     let todayTxt;
-    if (trip) todayTxt = '苔米出门了 · ' + story.countdownTo(trip.returnAt) + '回来';
-    else if (today.next) todayTxt = '今天还会来 ' + today.remaining + ' 帧 · 下一段 ' + model.countdown(Math.round((today.next.time - Date.now()) / 60000));
-    else todayTxt = '今天 ' + today.total + ' 帧都来过了，明天再看';
+    if (trip) todayTxt = '它出去了 · ' + story.countdownTo(trip.returnAt) + '回来';
+    else if (today.nextWindowAt) todayTxt = '今天还会来 ' + today.windowsLeft + ' 段 · 下一段 ' + model.countdown(Math.round((today.nextWindowAt - Date.now()) / 60000));
+    else if (today.visible.length) todayTxt = '最后一段正在播 · ' + model.clockTime(schedule.startOfDay(model.dayISO(Date.now())) + schedule.DAY_END * 60000) + ' 后苔米睡觉';
+    else todayTxt = '今天 ' + today.windowsTotal + ' 段都来过了，明天再看';
     this.setData({
-      slides, listLen: list.length, trip: !!trip,
+      slides, listLen: wins.length, trip: !!trip,
       tripReturn: trip ? story.countdownTo(trip.returnAt) : '',
       base: at.base, glow: at.glow, vignette: at.vignette, bondDays: c.bondDays,
       feedState: data.DB.runtime.feedState, awayScene: art.sceneVFor('away'),
-      greet: trip ? '它今天出门了' : greetFor(period),
+      greet: trip ? '它出去了一会儿' : greetFor(period),
       todayTxt, videoOk: true, liveOn: false,   // 重置视频状态（liveOn 由 bindplay 点亮，不预设）
     });
   },
@@ -148,14 +135,17 @@ Page({
   },
   playCurrent() {
     if (!this.data.videoOk) return;
-    try { wx.createVideoContext('vid-' + this.data.idx, this).play(); } catch (e) {}
+    try {
+      log.dbg('[s01-dbg] playCurrent idx=', this.data.idx, 'videoOk=', this.data.videoOk);
+      wx.createVideoContext('vid-' + this.data.idx, this).play();
+    } catch (e) { log.dbg('[s01-dbg] playCurrent throw', e); }
   },
   // 只有视频真正开始播，LIVE 徽章才亮 —— 真机上 autoplay 可能被系统拦截
   // （静音开关/省流模式/首次安装未授权），这时画面停在海报帧，徽章不能再装 live
-  onVideoPlay() { this.setData({ liveOn: true }); },
-  onVideoErr() { this.setData({ videoOk: false, liveOn: false }); },
+  onVideoPlay() { log.dbg('[s01-dbg] onVideoPlay ✓'); this.setData({ liveOn: true }); },
+  onVideoErr(e) { log.dbg('[s01-dbg] onVideoErr', JSON.stringify(e && e.detail)); this.setData({ videoOk: false, liveOn: false }); },
   // 点按画面起播：真机拦 autoplay 时的用户手势兜底（LIVE 徽章此时还灭着，点了就亮）
-  touchPlay() { this.playCurrent(); },
+  touchPlay() { log.dbg('[s01-dbg] touchPlay idx=', this.data.idx); this.playCurrent(); },
 
   keep(e) {
     const i = e.currentTarget.dataset.i;

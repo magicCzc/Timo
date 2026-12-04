@@ -25,6 +25,7 @@
       <cover-view class="shutter" bindtap="keep">
         <cover-image class="ck" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232B3A22' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><path d='M5 13l4 4 10-10'/></svg>" />
       </cover-view>
+      <cover-view class="text-btn" bindtap="saveShot">{{savedShot ? '已存相册' : '存相册'}}</cover-view>
       <cover-view class="text-btn" bindtap="share">{{shared ? '已分享' : '分享'}}</cover-view>
     </cover-view>
   </cover-view>

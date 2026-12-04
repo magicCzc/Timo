@@ -1,23 +1,23 @@
-<!-- 07 认领你的苔米 · 纸页 -->
+<!-- 07 认领 · 纸页 —— v0.2：认领后你的身份是「苔友」，住在附近的人，不是主人 -->
 <view class="bg-paper root">
-  <page-head title="认领你的苔米" back />
+  <page-head title="成为苔友" back />
 
   <scroll-view scroll-y class="body pad-x">
     <view class="pick rel">
       <view class="tape tape-pick"></view>
       <timo-character mood="flat" size="360" rotate="-2" />
-      <text class="pick-cap">还没有名字</text>
+      <text class="pick-cap">苔米</text>
     </view>
 
-    <text class="body-txt">给它起个名字，从今天起它就在那片苔原上过自己的日子。</text>
+    <text class="body-txt">它叫苔米，早就住在那片苔原上了。认领之后，你是它的苔友 —— 住在附近的人。</text>
 
-    <input class="name-input" value="{{name}}" placeholder="给它起个名字（可留空）"
+    <input class="name-input" value="{{name}}" placeholder="你的称呼（可留空）"
       placeholder-class="ph" bindinput="onInput" />
 
     <paper-button title="开始认领" icon="{{nfc ? 'nfc' : 'leaf'}}" block="{{true}}" bindtap="activate" />
 
     <note-card text="{{noteText}}" />
 
-    <text class="micro">一个账号最多同时照料 {{maxChars}} 只数字生命。</text>
+    <text class="micro">苔友可以一直看着，但不能让它做任何事。它过的是自己的日子。</text>
   </scroll-view>
 </view>

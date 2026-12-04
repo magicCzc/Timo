@@ -1,3 +1,6 @@
+// 18 好友码 ——【v0.2 冻结】好友体系整体冻结，本屏已从 app.json 摘除（圣经 §8.3）。
+// 文件保留不删，等好友体系有定论再议；恢复时必须重新回答：
+// 「苔友按下这个按钮，它会有所反应吗？」—— 串门既然是系统随机事件，答案就是不该有。
 const data = require('../../utils/data');
 const config = require('../../utils/config');
 const api = require('../../utils/api');
@@ -41,7 +44,8 @@ Page({
       },
     });
   },
-  onVisit() { wx.navigateTo({ url: '/pages/s19/index' }); },
+  // v0.2 冻结：原 onVisit 跳 s19（随机串门），该屏已砍 —— 串门改为系统随机事件，
+  // 苔友无从发起（圣经 §3.4 / §8.3）。本文件整体冻结，仅保留不删待后续决策。
   onScan() {
     // 真实扫码：相机权限失败 / 取消 / 格式不匹配都有兜底文案
     wx.scanCode({

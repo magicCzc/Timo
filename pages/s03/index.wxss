@@ -25,8 +25,6 @@
   box-shadow: var(--shadow-card); transform: rotate(-1.2deg); }
 .letter-tape { top: -18rpx; left: 50%; margin-left: -66rpx; }
 .letter-hand { display: block; font-family: var(--font-hand); font-size: 29rpx; color: var(--ink); line-height: 48rpx; }
-.letter-gap { height: 12rpx; }
-.letter-sign { align-self: flex-end; font-family: var(--font-hand); font-size: 26rpx; color: var(--ink2); }
 .demo-note { display: block; text-align: center; margin: 4rpx 0 10rpx; }
 
 /* —— 主实物：斜贴的相纸 —— */
@@ -43,3 +41,13 @@
 /* —— 最近的共创：微旋散贴 —— */
 .co-scroll { display: flex; flex-direction: row; margin-top: 10rpx; white-space: nowrap; padding: 8rpx 4rpx 16rpx; }
 .co-cell { width: 300rpx; margin-right: 24rpx; }
+
+/* 共创「制作中」角标：纸胶带风，斜贴在散贴上沿（不遮 caption） */
+.making-badge {
+  position: absolute; right: 14rpx; top: -12rpx; z-index: 3;
+  padding: 6rpx 16rpx; border-radius: 8rpx; transform: rotate(6deg);
+  background: rgba(250, 243, 224, 0.96); border: 1rpx solid rgba(76, 90, 56, 0.25);
+  color: var(--ink2); font-size: 20rpx; letter-spacing: 2rpx;
+  box-shadow: 0 4rpx 10rpx rgba(90, 74, 46, 0.18);
+}
+.co-cell { position: relative; }

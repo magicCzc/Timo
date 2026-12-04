@@ -1,0 +1,9 @@
+{
+  "name": "dailyFeed",
+  "version": "1.0.0",
+  "description": "苔米每日 61 条字幕生成（圣经 §5.2）→ feeds 集合，幂等，审核回落",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

@@ -1,43 +1,36 @@
 <view class="bg-paper fill-page">
-  <page-head title="故事" back />
+  <page-head title="短途" back />
 
   <scroll-view scroll-y class="pad-x sheet-body">
     <view class="head">
-      <text class="kicker">它的一段奇遇</text>
-      <text class="big">故事</text>
-      <text class="hand">每张故事卡，都是苔米的一次出门。开启后它第二天出发，回来会带回一件纪念品。</text>
+      <text class="kicker">它出去过的那些地方</text>
+      <text class="big">短途</text>
+      <text class="hand">它偶尔会出去一会儿，二十分钟到一小时半不等，什么时候出去说不准。回来时会带点东西。</text>
     </view>
 
-    <!-- 出门中的 trip -->
-    <view wx:if="{{trip}}" class="block">
-      <polaroid seed="{{trip.coverSeed}}" clip="{{trip.clip}}" caption="它出门了" />
-      <text class="line">{{trip.name}} · {{trip.returnText}}回来</text>
-      <text class="hand">{{trip.depart}}</text>
-      <note-card text="它不在的这段时间，生活流会安静下来。回来那天会带回一件东西。" />
+    <!-- 正在外面 -->
+    <view wx:if="{{away}}" class="block">
+      <polaroid seed="{{away.coverSeed}}" clip="{{away.clip}}" caption="它出去了" />
+      <text class="line">{{away.name}} · {{away.returnText}}回来</text>
+      <text class="hand">{{away.window}} · 出去了 {{away.minutes}} 分钟</text>
+      <note-card text="这段时间它不在家，一会儿就回来。" />
     </view>
 
-    <!-- 回来了，等收纪念品 -->
-    <view wx:for="{{waiting}}" wx:key="id" class="block">
-      <polaroid seed="back-{{item.id}}" mood="great" caption="它回来了" />
-      <text class="line">{{item.returnText}}</text>
-      <paper-button title="收下「{{item.souvenir}}」" icon="gift" bindtap="onClaim" data-id="{{item.id}}" />
-    </view>
+    <day-divider label="去过的地方 {{awayCount}}" />
 
-    <day-divider label="开启一段故事" />
-    <view wx:for="{{stories}}" wx:key="id" class="block">
+    <view wx:for="{{archive}}" wx:key="id" class="block">
       <polaroid seed="{{item.coverSeed}}" clip="{{item.clip}}" caption="{{item.name}}" />
-      <text class="hand center">{{item.subtitle}}</text>
-      <paper-button
-        title="{{item.disabled ? '它还在路上' : '开启 · ' + item.days + ' 天后回来'}}"
-        icon="map"
-        disabled="{{item.disabled}}"
-        bindtap="onStart" data-id="{{item.id}}"
-      />
+      <text class="hand center">{{item.day}} · {{item.window}} · {{item.minutes}} 分钟</text>
+      <text wx:if="{{item.souvenir}}" class="hand center">带回「{{item.souvenir}}」</text>
+    </view>
+
+    <view wx:if="{{!archive.length && !away}}" class="block">
+      <text class="hand center">它还一次都没出过门。</text>
     </view>
 
     <!-- 纪念品印章 -->
     <view class="souvenir">
-      <day-divider label="纪念品 {{got.length}}" />
+      <day-divider label="带回来的 {{got.length}}" />
       <view class="stamps">
         <view wx:for="{{got}}" wx:key="name" class="stamp got">
           <text class="stamp-title">{{item.name}}</text>

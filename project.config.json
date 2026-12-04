@@ -3,28 +3,28 @@
   "packOptions": {
     "ignore": [
       {
-        "type": "file",
-        "value": "_validate.js"
+        "value": "_validate.js",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "_spec.js"
+        "value": "_spec.js",
+        "type": "file"
       },
       {
-        "type": "file",
-        "value": "_audit.js"
+        "value": "_audit.js",
+        "type": "file"
       },
       {
-        "type": "folder",
-        "value": "cloudfunctions"
+        "value": "cloudfunctions",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": "assets/fonts"
+        "value": "assets/fonts",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": "scripts"
+        "value": "scripts",
+        "type": "folder"
       }
     ],
     "include": []
@@ -57,6 +57,7 @@
   },
   "compileType": "miniprogram",
   "libVersion": "3.0.0",
+  "cloudfunctionRoot": "cloudfunctions/",
   "appid": "wx1977469c07e4d308",
   "projectname": "timo-mp",
   "condition": {},

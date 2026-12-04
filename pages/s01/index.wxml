@@ -36,17 +36,22 @@
         <view class="glow" style="background:{{glow}}" />
         <view class="vig" style="background:{{vignette}}" />
 
-        <!-- 标题区：场景主题大标题 + LIVE 时间轴字幕（3 条，最新高亮、越旧越淡）+ 元信息一行 -->
+        <!-- 串门：画面右下角多一只。不给名字、不给头像、没有"来访"字样，
+             它就是站在那儿的第二只苔米 —— 看见了就是看见了 -->
+        <view wx:if="{{s.item.duo}}" class="guest">
+          <timo-character mood="great" size="150" rotate="9" />
+        </view>
+
+        <!-- 标题区：场景主题大标题 + LIVE 时间轴字幕（4 条全真帧，最新红、历史灰渐淡） -->
         <view class="cap">
           <text class="cap-title">{{s.item.theme}}</text>
           <view class="subs">
             <view wx:for="{{s.item.subs}}" wx:key="index" wx:for-item="sub"
-              class="sub {{index === 0 ? 'sub-fresh' : ''}} {{index === 2 ? 'sub-old' : ''}}">
+              class="sub {{index === 0 ? 'sub-fresh' : ''}} {{index === 1 ? 'sub-g1' : ''}} {{index === 2 ? 'sub-g2' : ''}} {{index === 3 ? 'sub-g3' : ''}}">
               <text wx:if="{{sub.t}}" class="sub-t">{{sub.t}}</text>
               <text class="sub-x">{{sub.txt}}</text>
             </view>
           </view>
-          <text class="cap-sub">{{s.item.timeLabel}} · {{s.item.place}} · {{s.item.moodLabel}}</text>
         </view>
 
         <!-- 主 CTA：按 clip 给出互动话术 -->

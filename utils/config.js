@@ -18,6 +18,17 @@ const FEATURES = {
   // v4：云开发后端总开关。false = 全站回落纯本地单机（演示/断网），
   // 所有云调用自动降级，不影响任何本地功能。
   cloud: true,
+  // v5：共创生成管线（图生图合成 / 图转视频）。服务端 provider 在
+  // 云函数环境变量 GEN_PROVIDER 配置（mock=演示回显原图；hunyuan=腾讯混元），
+  // 客户端只消费结果。false = 共创退回纯本地卡片。
+  coGen: true,
+  // 共创是否请求「图转视频」（要视频 live 卡片）。费用显著高于纯合成图，
+  // 上线初期可 false（只出合成图），跑通后再开。
+  coGenVideo: false,
+  // 调试日志开关。**发布构建必须置 false** —— 排查期置 true 才会在控制台打印
+  // （目前只有 s01 的 live 视频起播链路有埋点：真机 autoplay 被拦过一次）。
+  // 用途：真机视频不起播这类只在真机复现的问题，临时打开看链路，查完关掉。
+  debugLog: false,
 };
 
 // v4：云开发配置。env 留空 = 用小程序绑定的默认环境。
@@ -29,16 +40,19 @@ const CLOUD = {
 // 发布前填入 CDN 基址（末尾带 /），char/scene/videos 全部走远端，
 // 并按 BACKEND.md 的发布清单把 videos/fonts 加入 packOptions.ignore。
 // fontUrl：ZCOOL KuaiLe 网络字体（微信禁用本地 @font-face，必须走网络字体）。
+// privacyUrl：隐私政策页面（v0.3 合规三件套 · 3.3；上架前替换为真实地址）。
 const ASSETS = {
   cdnBase: '',
   fontUrl: '',
+  privacyUrl: 'https://timo.app/privacy',
 };
 
 const PRODUCT = {
-  dailyMinClips: 8,
-  dailyMaxClips: 12,
+  dailyMinClips: 61,      // 字幕帧/天：6:30–21:30 每 15 分钟一条（schedule.CAPTION_EVERY）
+  dailyMaxClips: 61,
   clipTTLHours: 24,
-  maxCharacters: 3,
+  dailyWindows: 8,        // live 视频段/天：2 小时一段（schedule.VIDEO_WIN）
+  maxCharacters: 1,
   maxDailyPushes: 3,
   quietFromHour: 23,
   quietToHour: 8,

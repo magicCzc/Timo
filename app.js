@@ -1,6 +1,8 @@
 const data = require('./utils/data');
 const api = require('./utils/api');
 const config = require('./utils/config');
+const content = require('./utils/content');
+const cloudFeed = require('./utils/cloudFeed');
 
 // 纸条回复模板：按 clip 选一句"它在做什么 + 顺便回你"。
 // 文本与 story.js / library.js 同源，也与云端 noteReply 云函数的文案表一致 ——
@@ -39,6 +41,12 @@ App({
     // v4：圆体标题字接线。微信禁用本地 @font-face，必须走网络字体；
     // config.ASSETS.fontUrl 留空时静默跳过（回退系统字体栈，不报错）。
     this.loadDisplayFont();
+    // v5：内容清单（资产入库表）云端拉取 + 本地缓存。失败/未配云 → 静默回落本地 seed。
+    // 加素材只需重部署 cloudfunctions/content，无需小程序发版。
+    content.load();
+    // v0.3（2.2）：当日 61 条字幕预热（dailyFeed 云函数）。拉到就注入排片引擎，
+    // 没拉到本地排片照常 —— fire-and-forget，绝不阻塞启动。
+    cloudFeed.warm();
     // 冷启动也跑一次 —— 补上「上次离开期间」到点的回家 / 回信（本地路径，不依赖网络）
     this.settle();
     // v4：登录握手 + 云存档下拉。异步不阻塞首屏；失败就继续当本地单机用。
@@ -103,6 +111,7 @@ App({
         } else {
           data.commit();   // 云端也没有：把当前（种子/本地）身份推上去占位
         }
+        data.mergeCoFragments(lr && lr.coFragments);   // 兜底补回本地缺失的共创成品
         this.globalData.bootSynced = true;
         this.flushSync();
       });
@@ -137,17 +146,17 @@ App({
     if (!force && now - this.globalData.lastSettleAt < 1000) return 0;
     this.globalData.lastSettleAt = now;
 
-    const back = data.settleTrips();          // 到点的 trip → 标记回家 + 生成纪念品
-    this.settleNotesCloud().then((replied) => {
-      const changed = (back ? back.length : 0) + (replied || 0);
-      if (changed && force) this.notifyCurrentPage();
-      // 事件推送 + 上云：只在启动握手之后做，避免冷启动瞬间连发
-      if (changed && this.globalData.bootSynced) {
-        this.pushEvents(back, replied);
-        this.flushSync();
-      }
-    });
-    return (back ? back.length : 0);
+    // v0.2：纸条回信链路随 s20 一并冻结（圣经 §8.2）—— 它不回信，也没有"往来"这回事。
+    // settleNotesCloud 保留不调用，等将来有合规形态再启用。
+    const back = data.settleTrips();          // 到点的短途 → 标记已回来
+    const changed = back ? back.length : 0;
+    if (changed && force) this.notifyCurrentPage();
+    // 事件推送 + 上云：只在启动握手之后做，避免冷启动瞬间连发
+    if (changed && this.globalData.bootSynced) {
+      this.pushEvents(back, 0);
+      this.flushSync();
+    }
+    return changed;
   },
 
   /**

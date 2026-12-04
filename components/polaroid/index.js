@@ -15,20 +15,22 @@ Component({
     // 让"记忆盒里的记忆"真的会动 —— 收藏的那一帧本来就是会动的片段。
     // 没有 clip（例如用户自选照片）时自动回落静态 <image>，不假装。
     live: { type: Boolean, value: false },
+    // video：显式视频源（共创合成的 fileID/临时路径），优先级高于 clip 内置片段
+    video: { type: String, value: '' },
   },
   data: { img: '', vid: '', poster: '', videoOk: true },
-  observers: { 'seed,clip,mood,uri,live': function () { this.compute(); } },
+  observers: { 'seed,clip,mood,uri,live,video': function () { this.compute(); } },
   lifetimes: { attached() { this.compute(); } },
   methods: {
     compute() {
       const d = this.data;
       let img = d.uri;
       if (!img) img = d.clip ? art.sceneVFor(d.clip) : art.sceneBgFor(art.variantFor(d.seed || 'timo', d.mood));
-      const live = !!(d.live && d.clip);
+      const live = !!(d.live && (d.video || d.clip));
       this.setData({
         img,
-        vid: live ? art.sceneVideoFor(d.clip) : '',
-        poster: live ? art.sceneVFor(d.clip) : img,   // poster 与视频同源，避免首帧跳色
+        vid: live ? (d.video || art.sceneVideoFor(d.clip)) : '',
+        poster: d.video ? img : (live ? art.sceneVFor(d.clip) : img),   // poster 与视频同源，避免首帧跳色
         videoOk: true,
       });
     },

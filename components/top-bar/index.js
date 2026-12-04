@@ -1,16 +1,8 @@
 // 自定义导航顶栏
 // 开发者工具里 env(safe-area-inset-top) 恒为 0，必须自己取状态栏高度；
 // 顶栏与微信胶囊同处一排（同原生导航栏），右侧留出胶囊宽度，避免右侧插槽被胶囊压住。
-function insets() {
-  let topPad = 54, rightPad = 40;
-  try {
-    const sys = (wx.getWindowInfo ? wx.getWindowInfo() : (wx.getSystemInfoSync ? wx.getSystemInfoSync() : {})) || {};
-    topPad = (sys.statusBarHeight || 20) + 10;
-    const m = (wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null);
-    if (m && m.left && sys.windowWidth) rightPad = (sys.windowWidth - m.left) + 8;
-  } catch (e) {}
-  return { topPad, rightPad };
-}
+// 计算统一走 utils/insets.js —— 原实现缺胶囊失真校验，且 rightPad 兜底 40 小于胶囊实宽。
+const insets = require('../../utils/insets');
 
 Component({
   properties: {
@@ -20,7 +12,7 @@ Component({
   },
   data: { topPad: 54, rightPad: 40 },
   lifetimes: {
-    attached() { this.setData(insets()); },
+    attached() { insets.apply(this); },
   },
   methods: {
     onBack() {

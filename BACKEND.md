@@ -1,7 +1,7 @@
 # 苔米 Timo · 后端部署与发布指南（BACKEND.md）
 
 本文是 timo-mp（微信小程序）与 timo-app（Expo/RN）**共用后端**的唯一部署真相源。
-代码已完成（`cloudfunctions/` 11 个云函数 + 两端接入层），按本文执行即可从「本地单机」
+代码已完成（`cloudfunctions/` 含 `content` 在内共 13 个云函数 + 两端接入层），按本文执行即可从「本地单机」
 切换到「联网产品」。每一步都标注了**不做会怎样**，方便按需裁剪。
 
 ---
@@ -14,10 +14,11 @@ timo-mp（小程序）                 timo-app（Expo）
   ▼                                 ▼
 ┌─────────────────────────────────────────────┐
 │ 微信云开发（CloudBase）                       │
-│  云函数 ×11：login / syncSave / syncLoad /    │
-│  coCreate / friendAdd / socialMatch /         │
+│  云函数：login / syncSave / syncLoad /         │
+│  coCreate / genPoll / friendAdd / socialMatch /│
 │  noteReply / subscribeSend /                  │
-│  payCreate / payQuery / payNotify(HTTP)       │
+│  payCreate / payQuery / payNotify(HTTP) /     │
+│  content（内容清单下发）                        │
 │  云数据库 ×6：users / saves / friends /       │
 │  visits / notes / orders (+co_fragments)      │
 │  云存储：photos/（共创照片）                   │
@@ -32,7 +33,7 @@ timo-mp（小程序）                 timo-app（Expo）
 
 1. 微信开发者工具打开 `timo-mp` → 工具栏「云开发」→ 开通（选按量计费，个人主体即可）。
 2. 逐个右键 `cloudfunctions/<name>` →「上传并部署：云端安装依赖」。
-   11 个全部要传；漏传的函数在客户端表现为 offline（自动回落，不报错）。
+   含 `content` 在内的全部函数都要传；漏传的函数在客户端表现为 offline（自动回落，不报错）。
 3. 控制台 → 设置 → 环境设置，复制**环境 ID**（形如 `timo-prod-0a1b2c`）。
 4. 填入小程序端 `timo-mp/utils/config.js` 的 `CLOUD.env`。
    - 留空 = 用默认环境（单环境小程序可不管）。
@@ -101,25 +102,45 @@ timo-mp（小程序）                 timo-app（Expo）
 
 ## 6. CDN 与包体（发布前必须，主包 ≤ 2MB 是微信硬上限）
 
-当前主包含量（2026-10-16 压缩后）：char 635KB + scene 961KB + videos 1.1MB + grain 64KB
-≈ **2.75MB**，超限。发布前二选一：
+实测上传主包（2026-10-19，已配 `packOptions.ignore`）：**1.80MB**，达标。
 
-**方案 A（推荐，CDN）**
-1. 把 `assets/videos/`（1.1MB）上传到任意公开可读 CDN/COS，目录结构保持不变。
-2. `utils/config.js` → `ASSETS.cdnBase = 'https://your.cdn/'`（末尾带 `/`）。
-   此后 char/scene/videos 全部走远端（`utils/art.js` 的 `remoteOrLocal` 已接线）。
-3. `project.config.json` → `packOptions.ignore` 增加
-   `{"type":"folder","value":"assets/videos"}`。
-4. 字体：把 `assets/fonts/ZCOOLKuaiLe-Regular.ttf`（已 ignore，不占包体）传到 CDN，
-   URL 填 `ASSETS.fontUrl` —— `app.js` 启动时 `wx.loadFontFace` 加载真圆体；
+构成：char/scene/grain（离线在场感底图，必须本地）+ videos（5 段封面，留本地离线可播）
+≈ 1.80MB；圆体 ttf（1.48MB）被 ignore，开发文件（`_spec/_validate/_audit.js`、`scripts/`、
+`BACKEND.md`、`DESIGN-SOWII.md`）也 ignore，不进包。
+
+只需做一件事：
+
+1. **字体走 CDN（必做）**：微信禁用本地 `@font-face`，圆体必须走网络字体。
+   把 `assets/fonts/ZCOOLKuaiLe-Regular.ttf`（已被 ignore、不占包体）传到 CDN，
+   URL 填 `utils/config.js` 的 `ASSETS.fontUrl` —— `app.js` 启动时 `wx.loadFontFace` 加载真圆体；
    留空则回退系统字体（不报错）。
+2. **videos 不必上 CDN**：字体移出后主包已 1.80MB < 2MB，封面视频留本地反而离线可播、
+   少一个运行时故障点（旧文「videos 超 2MB 必须上 CDN」的判断已废弃，校验器同步改过）。
+3. `packOptions.ignore` 写在 **app.json**（非 `project.config.json`）：已含
+   `assets/fonts` + `scripts/` + 开发文件；char/scene/videos/grain 一律留在主包。
 
-**方案 B（无 CDN，极限压包）**
-- videos 无 ffmpeg 环境时无法在本仓重编码；可外挂压缩后替换原文件（目标 ≤ 400KB 总量），
-  仍不满足 2MB 时回到方案 A。
+`node _validate.js` 的「发布就绪」检查现在只在 `fontUrl` 未配 / 订阅模板仍为占位符时告警，
+发布前填好 `ASSETS.fontUrl` 即可。
 
-`node _validate.js` 的「发布就绪」检查会在 cdnBase/fontUrl/模板 ID 未配置时给出对应告警，
-发布前跑到「warns: 0」再上传。
+## 6b. 内容清单与资产入库（content 云函数）
+
+v0.2 起，画面文案 / 地点 / 场景图 / 视频路径**不再硬编码在代码里**，统一收归
+`content.json`（资产入库表，单一数据源 = 小程序根目录那份）。加一段画面 =
+在 `content.json` 加一条 clip + 传素材到 `assets/`，**不改代码、不发版**。
+
+三通道（数据均以根 `content.json` 为准）：
+- **本地 seed**：小程序 `content.json` 随包发布，断网 / 预览也能跑。
+- **云端热更新**：`cloudfunctions/content` 自带 `content.json` 副本（由 ingest 同步）。
+  客户端 `utils/content.js` 启动时 `wx.cloud.callFunction('content')` 拉取并带本地版本号；
+  云端版本一致则不下发整包（`unchanged`），有新版本则重装并缓存到 `wx.storage`，
+  下次离线也能用。因此「改文案 / 加素材」= 改根 `content.json`
+  → `node scripts/ingest.js --bump`（校验 + 同步云副本 + 递增版本）
+  → 重新部署 `cloudfunctions/content`（云端即时生效，**免小程序审核**）。
+- **CDN 资产**：clip 的 `poster`/`video` 与 `backdrop` 仍指向 `assets/`，配 `ASSETS.cdnBase`
+  后统一走远端（见第 6 节）；视频建议留本地。
+
+入库闸门：`scripts/ingest.js` 校验字段齐全 / 字幕 10–20 字 CANON / 资产文件存在，
+`--bump` 递增版本并同步云副本；过不了就别上，别让占位 / 缺文件混进发布包。
 
 ## 7. 隐私与合规要点
 

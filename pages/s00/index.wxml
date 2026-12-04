@@ -1,7 +1,7 @@
 <view class="scene" style="background:{{base}}">
-  <!-- 静态海报兜底 + 时段 live 视频（同层渲染，可被文字浮层覆盖） -->
-  <image class="scene-img" src="{{poster}}" mode="aspectFill" />
-  <video wx:if="{{videoOk}}" class="scene-video" src="{{video}}"
+  <!-- 静态海报兜底 + 时段 live 视频（同层渲染，可被文字浮层覆盖）；开场缩放浮现 -->
+  <image class="scene-img pop-in" src="{{poster}}" mode="aspectFill" />
+  <video wx:if="{{videoOk}}" class="scene-video pop-in" src="{{video}}"
     autoplay="{{true}}" loop="{{true}}" muted="{{true}}" controls="{{false}}"
     show-center-play-btn="{{false}}" show-play-btn="{{false}}" show-fullscreen-btn="{{false}}"
     show-progress="{{false}}" show-mute-btn="{{false}}" enable-progress-gesture="{{false}}"
@@ -20,6 +20,7 @@
   </view>
 
   <view class="bottom">
+    <view class="slogan-wrap"><text class="slogan">它住在苔原上，你来看它</text></view>
     <view class="glass fact">
       <text class="fact-txt">欢迎来到苔米的小苔原</text>
     </view>

@@ -1,6 +1,6 @@
 # 苔米 Timo · 云函数后端（timo-mp/cloudfunctions）
 
-11 个云函数，全部自包含（微信云函数上传粒度 = 单函数目录，禁止跨目录 require）。
+13 个云函数（含 `content`），全部自包含（微信云函数上传粒度 = 单函数目录，禁止跨目录 require）。
 每个目录含 `index.js` + `package.json`（依赖 wx-server-sdk ~2.6.3）。
 
 ## 函数清单
@@ -10,16 +10,46 @@
 | `login` | wx.login code2Session 换 openid，upsert 用户，分配好友码（XXXX-####） | s07 认领 / app.js 启动握手 |
 | `syncSave` | 整库快照上云 + 用户态镜像（activeCharacter/subQuota 合并） | app.js 心跳（约 5 分钟） |
 | `syncLoad` | 存档下拉（换机/重装恢复） | app.js 启动握手 |
-| `coCreate` | 共创 fragment 服务端落库（照片 fileID 存云存储） | s03 共创 |
-| `friendAdd` | 按好友码查找真实用户，双向建立好友关系 | s18 加好友 |
-| `socialMatch` | 从真实用户里随机匹配一位苔友，生成来访记录 | s19 随机串门 |
-| `noteReply` | 纸条回信（服务端生成，文案与客户端同源） | app.js 结算 |
+| `content` | 内容清单（资产入库表）下发：返回 clips/backdrops 或版本一致的 `unchanged` | app.js 启动拉取 / 热更新（免小程序审核） |
+| `coCreate` | 共创生成任务提交（v5：建 genJobs 任务 → provider 合成，返回 jobId + 预置卡片） | s03 共创 |
+| `genPoll` | 共创任务轮询：探 provider 进度，done 时把临时结果下载转存云存储，返回最终卡片 | s03 轮询 |
+| `friendAdd` | 按好友码查找真实用户，双向建立好友关系 | **冻结**：v0.2 砍屏 s18 后小程序端无调用入口 |
+| `socialMatch` | 从真实用户里随机匹配一位苔友，生成来访记录 | **冻结**：v0.2 砍屏 s19 后小程序端无调用入口（串门现已改为系统随机事件，见圣经 §3.4） |
+| `noteReply` | 纸条回信（服务端生成，文案与客户端同源） | **冻结**：v0.2 砍屏 s20 后未启用（settleNotesCloud 保留不调用） |
 | `subscribeSend` | 订阅消息下发（配额记账：授权累加、发送扣减） | app.js 事件推送 |
-| `payCreate` | cloudPay 统一订单下单 | s05 购买系列 |
-| `payQuery` | 主动查单确认 + 权益落地（幂等） | s05 支付成功回调后 |
-| `payNotify` | 微信支付回调（HTTP 接入，主动查单，不解析签名） | 商户平台回调地址 |
+| `payCreate` | cloudPay 统一订单下单 | **冻结**：v0.2 砍屏 s05 后小程序端无调用入口 |
+| `payQuery` | 主动查单确认 + 权益落地（幂等） | **冻结**：随 s05 冻结 |
+| `payNotify` | 微信支付回调（HTTP 接入，主动查单，不解析签名） | 商户平台回调地址（随 s05 冻结，函数保留） |
 
-额外集合：`co_fragments`（共创留痕，仅服务端审计用）。
+额外集合：`co_fragments`（共创留痕，仅服务端审计用）、`genJobs`（共创生成任务，
+首写自动建集合，无需手动）。
+
+## 共创生成管线（v5：coCreate + genPoll）
+
+```
+s03 选照片 → wx.cloud.uploadFile（客户端）→ coCreate{caption,place,fileID,wantVideo}
+  → genJobs 任务（queued/running）→ provider 合成（异步）
+  → 客户端 genPoll{jobId} 轮询 → done：结果临时 https 链接下载转存云存储
+  → 卡片 fragment.thumbUrl=合成图 fileID、videoUrl=视频 fileID（有则记忆盒 live 播放）
+```
+
+- **provider 抽象**：`provider.js` 逐字复制在 coCreate / genPoll 两目录（上传粒度限制，
+  改一处必须同步，`_spec.js` 有同源对账测试）。环境变量 `GEN_PROVIDER`：
+  - `mock`（缺省）：无密钥开发/演示。任务第 2 次轮询完成，合成图=回显原图，不出视频。
+  - `hunyuan`：腾讯云混元接入位。未配密钥时显式返回 PROVIDER_NOT_CONFIGURED，
+    **绝不静默降级**（假装合成好是比报错更伤产品）。
+  - `sensenova`：商汤 SenseNova 图生图（`/v1/images/edits`，同步接口）。已实测可用，
+    角色契约（圆球/嫩叶/琥珀棕大眼/无嘴）与照片光影一致性表现好。
+    配 `SENSENOVA_API_KEY` 环境变量即可；可选 `SENSENOVA_MODEL`（缺省 sensenova-u1.5-lite）、
+    `SENSENOVA_WATERMARK`（缺省 false，公测期 false 免费）。参考图由 genPoll 云端
+    下载（cloud.downloadFile）→ jimp 压到 ≤1024px → base64 Data-URL 传给 edits；
+    故 **genPoll 需装 jimp 依赖**（package.json 已加，部署时选「云端安装依赖」）。
+    同步接口无 taskId → 真正的生成在 genPoll 首次 check 时内联执行（coCreate 只建任务），
+    成功后临时链接缓存在 providerState.generatedUrl，重复轮询幂等不重复计费。
+  - 密钥放云函数环境变量（`SENSENOVA_API_KEY` / `TENCENT_SECRET_ID/KEY`），**严禁写进代码或客户端 config**。
+- **任务治理**：30 分钟超时判失败；任务归属校验（FORBIDDEN）；合成图过 imgSecCheck。
+- **导出（客户端）**：存图 `wx.saveImageToPhotosAlbum` / 存视频 `saveVideoToPhotosAlbum`；
+  iOS Live Photo 无小程序 API，「live」只能导出循环短视频，不承诺 Live Photo。
 
 ## 部署步骤
 
@@ -29,18 +59,22 @@
 3. 记下环境 ID（控制台 → 设置 → 环境设置 → 环境 ID，形如 `timo-prod-0a1b2c`），
    填入小程序端 `utils/config.js` 的 `CLOUD.env`；留空 = 用默认环境。
 
-## 集合与索引建议
+## 集合与索引（精简版，照此做即可）
 
-云开发控制台 → 数据库 → 对应集合 → 索引设置：
+**只需手动做两件事**（务必在函数上线产生数据之前建，唯一索引遇重复数据会创建失败）：
 
-| 集合 | 建议索引 | 用途 |
-|---|---|---|
-| `users` | `friendCode` 唯一索引 | friendAdd 查好友、防撞码 |
-| `friends` | `openid` + `friendOpenid` 复合索引 | 加好友去重 |
-| `visits` | `hostOpenid` + `at` 复合索引 | 来访记录查询 |
-| `notes` | `openid` + `state` 复合索引 | 回信记录 |
-| `orders` | `outTradeNo` 唯一索引 | 支付查单/回调幂等 |
-| `saves` / `co_fragments` | 无需额外索引（均以 _id 或 add 写入） | — |
+| 步骤 | 操作 |
+|---|---|
+| 1 | 数据库 → 新建集合 `users` → 索引管理 → `friendCode` **唯一索引** |
+| 2 | 新建集合 `orders` → 索引管理 → `outTradeNo` **唯一索引** |
+
+其余 5 个集合（`friends` / `visits` / `notes` / `saves` / `co_fragments`）**不用手动建**——
+云函数首次写入时自动创建。依据（11 个函数真实读写全量核查）：
+
+- `saves` / `users` / `visits` / `notes` / `co_fragments`：全部按 `_id` 直取或只 add，无查询。
+- `friends`：仅加好友去重 count，单用户数据量极小，暂不需要索引。
+- `visits.hostOpenid+at`、`notes.openid+state`：代码当前从不读取这两个集合，属预留，等有读需求再加索引。
+- 唯一索引用途：`friendCode` 防好友码撞码（friendAdd/login）、`outTradeNo` 支付查单/回调幂等（payQuery/payNotify）。
 
 ## 微信支付接入要点（payCreate / payQuery / payNotify）
 

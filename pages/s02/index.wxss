@@ -4,19 +4,32 @@
 .vig { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
 .scroll { flex: 1; min-height: 0; padding: 24rpx 36rpx calc(env(safe-area-inset-bottom) + 40rpx); }
 
-.head { display: flex; flex-direction: row; align-items: center; gap: 20rpx; padding-bottom: 24rpx; }
+.head { display: flex; flex-direction: row; align-items: center; gap: 20rpx; padding-bottom: 28rpx; }
 .whisper { font-size: 26rpx; color: rgba(242,244,236,0.82); line-height: 38rpx; flex: 1; text-shadow: 0 2rpx 8rpx rgba(0,0,0,0.35); }
+.empty-wrap { padding: 80rpx 0; text-align: center; }
 .empty { display: block; }
 
-.pills { display: flex; flex-direction: row; margin-bottom: 24rpx; }
-.pill { display: inline-flex; padding: 14rpx 30rpx; border-radius: 999rpx; background: rgba(26,32,22,0.5); border: 1rpx solid rgba(242,244,236,0.16); margin-right: 16rpx; }
-.pill-on { background: rgba(156,190,121,0.30); border-color: rgba(156,190,121,0.55); }
-.pill-txt { font-size: 26rpx; font-weight: 600; color: rgba(242,244,236,0.78); }
-.pill-on .pill-txt { color: #F2F4EC; }
+/* —— 时间轴：左时间 / 中轨道节点 / 右画面出血 —— */
+.timeline { padding-top: 6rpx; }
+.tl-row { display: flex; flex-direction: row; align-items: stretch; padding-bottom: 28rpx; }
+.tl-time { width: 96rpx; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; padding-right: 10rpx; padding-top: 12rpx; }
+.tl-h { font-family: var(--font-display); font-size: 38rpx; font-weight: 700; color: #F2F4EC; line-height: 40rpx; text-shadow: 0 2rpx 8rpx rgba(0,0,0,0.4); }
+.tl-m { font-size: 22rpx; color: rgba(242,244,236,0.6); margin-top: 2rpx; }
 
-.item { display: flex; flex-direction: column; gap: 12rpx; margin-bottom: 32rpx; }
-.cap-title { font-size: 32rpx; font-weight: 700; color: #F2F4EC; }
-.cap-sub { font-size: 24rpx; color: rgba(242,244,236,0.72); }
+.tl-rail { width: 44rpx; flex-shrink: 0; display: flex; justify-content: center; position: relative; }
+.tl-rail::before { content: ''; position: absolute; top: 0; bottom: -28rpx; left: 50%; width: 2rpx; background: rgba(242,244,236,0.22); transform: translateX(-1rpx); }
+.tl-node { width: 16rpx; height: 16rpx; border-radius: 50%; background: rgba(156,190,121,0.92); margin-top: 24rpx; box-shadow: 0 0 0 6rpx rgba(26,32,22,0.6); z-index: 1; }
+.tl-node-duo { background: rgba(242,244,236,0.96); }
+
+.tl-card { flex: 1; position: relative; }
+.tl-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 18rpx 22rpx 16rpx; background: linear-gradient(transparent, rgba(19,23,16,0.66)); }
+.tl-cap-title { display: block; font-family: var(--font-display); font-size: 30rpx; font-weight: 700; color: #F2F4EC; line-height: 40rpx; text-shadow: 0 2rpx 6rpx rgba(0,0,0,0.5); }
+.tl-cap-sub { display: block; font-size: 22rpx; color: rgba(242,244,236,0.78); margin-top: 4rpx; }
+
+/* 串门的第二只：贴在画面右下并微微溢出（sowii 破框贴纸语法）。
+   .tl-card 需相对定位，否则贴纸会飞到页面右下角去 */
+.tl-guest { position: absolute; right: -8rpx; bottom: 88rpx; pointer-events: none;
+  filter: drop-shadow(0 8rpx 18rpx rgba(0,0,0,0.35)); }
 
 .away { padding: 36rpx; display: flex; flex-direction: column; gap: 12rpx; align-items: center; }
 .away-t { font-size: 34rpx; font-weight: 700; color: #F2F4EC; }

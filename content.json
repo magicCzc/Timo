@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "updatedAt": "2026-10-19",
+  "note": "苔米内容清单（资产入库表 + 内容表）。排片引擎与美术映射的唯一数据源，不再硬编码在代码里。加素材 = 加一条数据 + 传文件，不改代码、不发版。",
+  "clips": [
+    {
+      "id": "wake",
+      "shot": "清晨在窗台伸懒腰",
+      "periods": ["dawn"],
+      "places": ["窗台", "苔原小屋", "东边石墙", "屋檐边", "苔阶上", "门前石缝"],
+      "baseMood": "good",
+      "moods": ["good", "great"],
+      "captions": [
+        "第一缕光落在它背上，它醒了",
+        "把一夜压扁的绒毛重新抖蓬松",
+        "对着朝雾伸了个长长的懒腰",
+        "踩了踩窗台上的露，然后决定今天要远行",
+        "还没完全醒，叶子先晃了三下"
+      ],
+      "invite": "一起伸个懒腰",
+      "durationSec": 6,
+      "poster": "scene/timo-scene-v-wake.jpg",
+      "video": "videos/timo-cover-wake.mp4"
+    },
+    {
+      "id": "drink",
+      "shot": "溪边低头喝水",
+      "periods": ["dawn", "day", "dusk"],
+      "places": ["溪边", "苔石咖啡", "雨后水洼", "苔原水渠", "蕨叶下", "石槽边"],
+      "baseMood": "great",
+      "moods": ["great", "good"],
+      "captions": [
+        "喝了今天的第三口露水",
+        "蹲在溪边，把自己整个泡了进去",
+        "发现今天的水比昨天凉一点点",
+        "小口小口地喝，喝完还对着水面照了照",
+        "和自己的倒影对视了很久"
+      ],
+      "invite": "来喝口水",
+      "durationSec": 6,
+      "poster": "scene/timo-scene-v-drink.jpg",
+      "video": "videos/timo-cover-drink.mp4"
+    },
+    {
+      "id": "sun",
+      "shot": "晒太阳摊成一张饼",
+      "periods": ["dawn", "day"],
+      "places": ["晒苔石", "南坡草地", "老树桩顶", "东边石墙", "半坡石头", "枯木顶端"],
+      "baseMood": "good",
+      "moods": ["great", "good", "flat"],
+      "captions": [
+        "晒到一半摊平成了一张苔饼",
+        "翻了个面，让背也晒到太阳",
+        "在暖石上睡着了，背上还挂着半片光",
+        "把自己摊得更开了一点，像一块绿色的云",
+        "阳光挪到哪里，它就跟着挪到哪里"
+      ],
+      "invite": "一起晒会儿太阳",
+      "durationSec": 5,
+      "poster": "scene/timo-scene-v-sun.jpg",
+      "video": "videos/timo-cover-sun.mp4"
+    },
+    {
+      "id": "leaf",
+      "shot": "暮色里捡到一片大枫叶",
+      "periods": ["day", "dusk"],
+      "places": ["橡树根广场", "南坡草地", "落叶堆", "溪边小路", "旧苔墙", "风口石缝"],
+      "baseMood": "great",
+      "moods": ["great", "good"],
+      "captions": [
+        "捡到一片比自己还大的枫叶",
+        "试着把落叶顶在头上当伞",
+        "和风抢一片叶子，抢输了",
+        "拖着叶子走了很远，最后还是放手了",
+        "在落叶堆里翻出了一个去年的橡果"
+      ],
+      "invite": "去捡一片大叶子",
+      "durationSec": 8,
+      "poster": "scene/timo-scene-v-leaf.jpg",
+      "video": "videos/timo-cover-leaf.mp4"
+    },
+    {
+      "id": "sleep",
+      "shot": "月下沉沉睡去",
+      "periods": ["night", "dusk"],
+      "places": ["苔原小屋", "苔石堆", "蘑菇伞下", "树根洞口", "蕨丛深处", "屋角暗处"],
+      "baseMood": "flat",
+      "moods": ["flat", "good"],
+      "captions": [
+        "把自己团成一颗真正的苔藓球",
+        "数着萤火虫慢慢睡过去了",
+        "梦里有很大的雨，它缩得更紧了一点",
+        "夜里偷偷去看萤火虫，回来就困了",
+        "呼吸慢下来，两片叶子盖在身上"
+      ],
+      "invite": "陪它眯一会儿",
+      "durationSec": 5,
+      "poster": "scene/timo-scene-v-sleep.jpg",
+      "video": "videos/timo-cover-sleep.mp4"
+    }
+  ],
+  "backdrops": {
+    "dawn": "scene/timo-scene-dawn.jpg",
+    "day": "scene/timo-scene-day.jpg",
+    "dusk": "scene/timo-scene-dusk.jpg",
+    "night": "scene/timo-scene-night.jpg",
+    "rain": "scene/timo-scene-rain.jpg"
+  }
+}
