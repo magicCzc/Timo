@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>苔米 × sowii 对齐方案</title>
+<style>
+  :root{
+    --bg:#F7F6F2; --panel:#FFFFFF; --ink:#26231C; --ink2:#545044; --ink3:#8A8577;
+    --line:#E6E2D6; --brand:#6B7B4F; --brandbg:#EDF1E4; --sowii:#C97B4A; --sowiibg:#F9EFE6;
+    --p0:#B33A2B; --p1:#B26A1E; --p2:#5F7FA8; --ok:#4E7A3A;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.75;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1060px;margin:0 auto;padding:52px 26px 90px;}
+  header{border-bottom:2px solid var(--ink);padding-bottom:24px;margin-bottom:36px;}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:2.4px;color:var(--ink3);}
+  h1{font-size:36px;font-weight:800;margin:10px 0 10px;letter-spacing:-0.5px;line-height:1.25;}
+  .meta{font-size:13px;color:var(--ink3);}
+  h2{font-size:13px;font-weight:800;letter-spacing:2.2px;color:var(--ink3);margin:52px 0 18px;padding-bottom:9px;border-bottom:1px solid var(--line);}
+  h3{font-size:18px;font-weight:700;margin:0 0 10px;}
+  p{margin:0 0 14px;color:var(--ink2);font-size:14.5px;}
+  .callout{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--brand);padding:20px 24px;border-radius:4px;margin:26px 0;font-size:15.5px;}
+  .callout.sowii{border-left-color:var(--sowii);}
+  .callout b{color:var(--brand);} .callout.sowii b{color:var(--sowii);}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;font-size:13.5px;}
+  th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top;}
+  th{background:#F3F1EA;font-size:12px;letter-spacing:.5px;color:var(--ink2);font-weight:700;}
+  tr:last-child td{border-bottom:none;}
+  td:first-child{font-weight:600;white-space:nowrap;}
+  .good{color:var(--ok);font-weight:700;} .bad{color:var(--p0);font-weight:700;} .mid{color:var(--p1);font-weight:700;}
+  .tag{font-size:11px;font-weight:800;color:#fff;height:21px;line-height:21px;border-radius:3px;padding:0 8px;display:inline-block;}
+  .tag.p0{background:var(--p0);} .tag.p1{background:var(--p1);} .tag.p2{background:var(--p2);}
+  .item{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 20px;margin-bottom:12px;display:grid;grid-template-columns:64px 1fr;gap:16px;}
+  .item h4{margin:0 0 6px;font-size:15.5px;font-weight:700;}
+  .item .how{font-size:13.5px;color:var(--ink2);margin-bottom:8px;}
+  .file{background:#F0F2EA;border-radius:3px;padding:1px 6px;font-family:Consolas,monospace;font-size:12px;color:#41503A;}
+  .cost{font-size:12px;color:var(--ink3);}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 20px;}
+  .card h4{margin:0 0 8px;font-size:15px;font-weight:700;}
+  .card ul{margin:0;padding-left:18px;} .card li{font-size:13.5px;color:var(--ink2);margin-bottom:5px;}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;}
+  .sw{width:64px;border-radius:6px;overflow:hidden;border:1px solid var(--line);font-size:10.5px;text-align:center;}
+  .sw .c{height:36px;} .sw .n{padding:4px 2px;color:var(--ink2);background:#fff;}
+  @media(max-width:760px){.two{grid-template-columns:1fr}.item{grid-template-columns:1fr;gap:8px}h1{font-size:28px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">Competitor Teardown · Alignment Plan</div>
+  <h1>苔米 × sowii 对齐方案</h1>
+  <div class="meta">基于 10 张实机截图的产品拆解 · 2026-10-12 · 结论先行：排片引擎已经是对的，要补的是「互动动词」和「调性」</div>
+</header>
+
+<div class="callout sowii">
+  <b>sowii 的产品飞轮，一句话：</b>
+  角色 AT HOME（Live 实况）→ 你用<b>相机召唤</b>它进入你的世界 → 它用一段<b>专属视频回应</b>你 →
+  回应沉淀成<b>互动记录</b> → 记录喂出<b>奇遇 / 故事 / 纪念品</b> → 故事卡让角色「明天穿新衣回来」→
+  你明天再来。注意：<b>它没有聊天框。</b>所有"对话感"都来自"角色对你的世界做反应"。
+</div>
+
+<div class="callout">
+  <b>最重要的发现：</b>sowii 首页那条 20:45 / 20:30 / 20:15 的独白流，本质就是<b>按时间推进的内容排片</b>——
+  这正是我们刚建好的 schedule.ts。它最难的部分我们已经做完了；没做完的是<b>把排片从"看"升级成"回应"</b>，
+  以及把整套调性从"深夜剧场"换成"温暖手账"。
+</div>
+
+<h2>一 · 逐机制对照</h2>
+<table>
+  <tr><th>机制</th><th>sowii 的做法</th><th>苔米现状</th><th>差距</th></tr>
+  <tr>
+    <td>Live 首页</td>
+    <td>全屏视频 + 顶部大标题 + <b>画面上的时间轴独白</b>：最新一条高亮，旧的下移渐隐，叙事连续</td>
+    <td>全屏视频 + 底部单条字幕，一次只看一句</td>
+    <td class="mid">形似神不似——数据我们有（排片），呈现差一层</td>
+  </tr>
+  <tr>
+    <td>核心动词</td>
+    <td><b>相机召唤出镜</b>：实时取景器里角色浮标已就位，按下快门它就出现在你的照片里</td>
+    <td>从相册选照片"共创"，2.6 秒假生成</td>
+    <td class="bad">根本差异：它用相机，我们用相册；它的出镜是真实时合成</td>
+  </tr>
+  <tr>
+    <td>角色回应</td>
+    <td>每张你的照片，换回一段专属文案 + 视频回应（晚霞→"菇想靠窗边陪你一起看"）</td>
+    <td>无回应机制，共创完就结束</td>
+    <td class="bad">缺失——这是它"对话感"的全部来源</td>
+  </tr>
+  <tr>
+    <td>互动记录</td>
+    <td>按日期分组的对话体：你做了什么（分享照片）→ 它怎么回应（专属视频）</td>
+    <td>记忆盒 = 收藏快照，没有"你来我往"的概念</td>
+    <td class="bad">缺失</td>
+  </tr>
+  <tr>
+    <td>异步留言</td>
+    <td><b>纸条系统</b>：贴张小纸条，"它在家有空就会回你"；等不及就用神奇相纸即时召唤</td>
+    <td>无</td>
+    <td class="bad">缺失——但这与排片引擎天然契合（见下）</td>
+  </tr>
+  <tr>
+    <td>跨天钩子</td>
+    <td><b>故事卡片</b>：激活后第二天换限量新衣出发，回来带回神秘宝贝</td>
+    <td>无（有 bondDays 但没有兑现它的机制）</td>
+    <td class="bad">缺失——它留存的发动机</td>
+  </tr>
+  <tr>
+    <td>收集深度</td>
+    <td>出镜形象 14 种、奇遇纪念品徽章、神奇道具、壁纸库</td>
+    <td>5 种皮肤，且皮肤不影响视频形象（自己都注明了）</td>
+    <td class="mid">有骨架无内容</td>
+  </tr>
+  <tr>
+    <td>桌面存在感</td>
+    <td>壁纸库："下载设置你喜欢的壁纸，就能天天看到菇啦"</td>
+    <td>无（小组件也没接入）</td>
+    <td class="mid">纯资产管线问题，成本低</td>
+  </tr>
+  <tr>
+    <td>反馈回路</td>
+    <td>回应页有赞/踩按钮——拿用户反馈养生成质量</td>
+    <td>无</td>
+    <td class="mid">小功能，值得抄</td>
+  </tr>
+  <tr>
+    <td>排片 / 生命节奏</td>
+    <td>独白按时间推进，事件与时段强相关（泡澡在晚上）</td>
+    <td><b>schedule.ts 排片引擎已实现且通过 46 项自检</b></td>
+    <td class="good">我们领先或持平</td>
+  </tr>
+  <tr>
+    <td>命名语系</td>
+    <td>一切以角色为主语：菇的相册 / 菇的故事 / 菇的奇遇</td>
+    <td>工具语汇：装扮 / 生命 / 好友 / 通知</td>
+    <td class="mid">改文案即可，一天的事</td>
+  </tr>
+</table>
+
+<h2>二 · 三个必须对齐，一个建议保留</h2>
+<div class="item">
+  <span class="tag p0">对齐 1</span>
+  <div>
+    <h4>核心动词：从"选照片"改成"召唤出镜"</h4>
+    <div class="how">sowii 的相机取景器里，角色浮标<b>实时待在画面里</b>（第二组图 1 右下角的蘑菇）。这不是 AI 生成，是<b>相机预览 + 角色 PNG 叠加</b>——纯前端合成。我们完全可以做：expo-camera 取景 + 角色贴图 + 拍照合成出镜照。它甚至把"保存或分享时转化成 live 实况"作为合成品的升级选项。</div>
+    <div class="how">这一步做对，"AI 数字生命"就不需要 LLM 也能成立：苔米不用会说话，它只要<b>出现在你的世界里</b>。</div>
+  </div>
+</div>
+<div class="item">
+  <span class="tag p0">对齐 2</span>
+  <div>
+    <h4>回应机制：你的照片，换它的一段回应</h4>
+    <div class="how">拍完出镜照，苔米按照片的时段 / 场景生成一段<b>专属回应文案</b>（确定性模板 + 排片引擎的情绪状态即可，无需 LLM），出镜照与回应一起写进互动记录。sowii 回应的是视频；我们先用"出镜照 + 文案"，视频回应等资产管线追上。</div>
+  </div>
+</div>
+<div class="item">
+  <span class="tag p0">对齐 3</span>
+  <div>
+    <h4>留存钩子：纸条 + 故事卡，全部挂在排片引擎上</h4>
+    <div class="how"><b>纸条</b>：你贴的话，被排进苔米<b>下一段</b>的回应里——"它有空就回你"不是话术，是我们 schedule.ts 里真实存在的 next.time。<b>故事卡</b>：激活后跨天状态机，第二天苔米"出发"，回来带纪念品徽章。两者都不需要服务器。</div>
+  </div>
+</div>
+<div class="item">
+  <span class="tag p1">判断 4</span>
+  <div>
+    <h4>调性：建议"暖化换血"，不建议像素级照抄</h4>
+    <div class="how">sowii 是奶油橙的手账相册，我们是深夜绿的电影剧场——<b>调性确实相反，这是十张图里最刺眼的差距</b>。但"对齐"我建议做到<b>色温与质感</b>层（暖、纸感、拟物），保留苔绿作为品牌底色：苹果橙换苔绿，就是"苔原的手账"。若直接全套照抄 sowii 的橙色系，我们等于替别人养 IP。这一条你拍板。</div>
+  </div>
+</div>
+
+<h2>三 · 实施路线（映射到现有代码）</h2>
+
+<div class="item">
+  <span class="tag p0">P0-1</span>
+  <div>
+    <h4>Live 首页独白层重做</h4>
+    <div class="how">底部单条字幕 → 画面上的时间轴独白：最新一条白色大字标题，前 N 条按时序下排、逐条降低透明度，20:45 / 20:30 的时刻戳保留。<b>数据就是 liveFeed()，只改 S01 的渲染层。</b>同时把 CTA 从固定入口改成<b>情境化</b>："邀请苔米来泡个澡"（按当前片段的场景词生成）。</div>
+    <div class="cost">改动：src/screens-a.tsx S01 + 少量样式 · 约 1 天</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p0">P0-2</span>
+  <div>
+    <h4>相机召唤出镜（新 S-相机屏，替换相册共创的主入口）</h4>
+    <div class="how">expo-camera 实时取景 + 角色浮标叠加（可拖动位置、缩放）+ 快门 → 合成出镜照。相册选择保留为次入口。需新增依赖 expo-camera（~57.0.x，SDK 对齐）。</div>
+    <div class="cost">新增 src/screens-camera.tsx + expo-camera · 约 2–3 天</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p0">P0-3</span>
+  <div>
+    <h4>回应 + 互动记录</h4>
+    <div class="how">新增 interaction 数据模型（角色动作 + 苔米回应成对出现），按日期分组渲染"全部记录"页。回应文案引擎：按时段 + 场景词 + 当日心情确定性生成，模板库进 library.ts。记忆盒退居二级（"留下"仍然存在）。</div>
+    <div class="cost">src/data.ts 加表 + 新屏 + 文案模板 · 约 2 天</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p1">P1-1</span>
+  <div>
+    <h4>纸条系统</h4>
+    <div class="how">给苔米贴纸条（文字 + 可选照片）→ 存入待回应队列 → 排片引擎到 next.time 时"回应"这条纸条（专属文案 + 当帧场景）。UI 走手写信 + 拍立得拟物。</div>
+    <div class="cost">数据 + 一屏 + 与 schedule 的挂接 · 约 2 天</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p1">P1-2</span>
+  <div>
+    <h4>故事卡片（跨天冒险）</h4>
+    <div class="how">激活故事 → 当天入睡帧后苔米"出发" → 第二天首帧"穿着新装回来"（换肤视频或立绘）+ 带回一枚纪念品徽章。跨天状态机放 runtime，徽章进收藏表。这是把 bondDays 从数字变成机制。</div>
+    <div class="cost">状态机 + 徽章表 + 一屏 · 约 2–3 天</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p1">P1-3</span>
+  <div>
+    <h4>壁纸库</h4>
+    <div class="how">AI 生成 8–10 张苔米壁纸（沿用现有参考图管线保证角色一致），保存到相册的接口已有（image-picker 反向用 media library）。成本最低、存在感最强的一件。</div>
+    <div class="cost">资产管线 + 一屏 · 约 1 天</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p2">P2</span>
+  <div>
+    <h4>收集深度与反馈</h4>
+    <div class="how">出镜形象接进相机召唤（皮肤 = 出镜形象，解锁 1/14 式进度）；奇遇纪念品页（徽章墙）；回应页加赞/踩（本地记录，为将来接生成模型攒偏好数据）；功能面板改成 sowii 式拟物手机 + "苔米的 XX"命名。</div>
+    <div class="cost">随内容资产节奏推进</div>
+  </div>
+</div>
+
+<h2>四 · 美术资产清单（管线已就绪，缺的是产能）</h2>
+<div class="two">
+  <div class="card">
+    <h4>角色（最高优先）</h4>
+    <ul>
+      <li><b>透明底 PNG 出镜素材</b>：4 情绪 × 3 姿势（站 / 坐 / 趴），供相机召唤叠加——这是 P0-2 的硬前提</li>
+      <li>小尺寸浮标版（相机取景器右下角那个）</li>
+      <li>皮肤变体起步 6 套（对标 14 种，先做 6）</li>
+      <li>统一毛毡质感参考图，沿用 input_fidelity: high 管线保证"同一只苔米"</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>内容</h4>
+    <ul>
+      <li>壁纸 8–10 张（苔原四季 + 节日）</li>
+      <li>故事卡封面 3 套（每个系列一条故事线）</li>
+      <li>纪念品徽章 10 枚起步</li>
+      <li>回应视频：现阶段复用 5 条素材 + 文案变体，视频产能跟上后再做"照片专属回应"</li>
+    </ul>
+  </div>
+</div>
+
+<h2>五 · 设计语言对照（若按"暖化换血"执行）</h2>
+<div class="two">
+  <div class="card">
+    <h4>sowii 的配方（从截图取样）</h4>
+    <div class="swatches">
+      <div class="sw"><div class="c" style="background:#F3E7D3"></div><div class="n">奶油纸 #F3E7D3</div></div>
+      <div class="sw"><div class="c" style="background:#E8CFA8"></div><div class="n">浅驼 #E8CFA8</div></div>
+      <div class="sw"><div class="c" style="background:#C97B4A"></div><div class="n">陶橙 #C97B4A</div></div>
+      <div class="sw"><div class="c" style="background:#8A5A3B"></div><div class="n">深咖 #8A5A3B</div></div>
+    </div>
+    <ul>
+      <li>拟物元素：胶带、拍立得、虚线裁切线、手写信、便利贴、画架</li>
+      <li>圆润字重、圆角大、阴影极轻、贴纸式排版</li>
+      <li>日期分组列表 + 左侧时间轴圆点（全部记录 / 奇遇日志同构）</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>苔米的等价物（暖化不换血）</h4>
+    <div class="swatches">
+      <div class="sw"><div class="c" style="background:#F1EFDF"></div><div class="n">苔纸 #F1EFDF</div></div>
+      <div class="sw"><div class="c" style="background:#DDE0C4"></div><div class="n">浅苔 #DDE0C4</div></div>
+      <div class="sw"><div class="c" style="background:#6B7B4F"></div><div class="n">苔绿 #6B7B4F</div></div>
+      <div class="sw"><div class="c" style="background:#4A5540"></div><div class="n">深苔 #4A5540</div></div>
+    </div>
+    <ul>
+      <li>拟物元素换成苔原版：苔藓边框、露珠贴纸、叶子胶带、木牌标签</li>
+      <li>拍立得 → 「压花相纸」，手写信 → 「苔笺」</li>
+      <li>字体建议：霞鹜文楷（OFL 可商用），圆润且自带手写感</li>
+      <li>深色模式保留为"夜间苔原"，白天默认暖色—— sowii 只有暖色，我们可以多一层时段感</li>
+    </ul>
+  </div>
+</div>
+
+<h2>六 · 一句话总结</h2>
+<p>sowii 验证了我们两步前的方向判断：它没有聊天框，"AI 生命感"= 排片推进的生活 + 角色对你世界的反应 + 跨天钩子。
+我们已经有了最难的那块（排片引擎），接下来三件事按顺序做：<b>召唤出镜 → 回应与记录 → 纸条与故事卡</b>；
+美术上补一批透明底角色资产（这是相机召唤的硬前提）；调性从深夜剧场暖化为苔原手账。</p>
+
+</div>
+</body>
+</html>

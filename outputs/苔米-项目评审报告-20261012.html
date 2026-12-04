@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>苔米 Timo · 项目自评审报告</title>
+<style>
+  :root{
+    --bg:#F7F8F5; --panel:#FFFFFF; --ink:#1B2118; --ink2:#4A5544; --ink3:#7C8874;
+    --line:#E3E7DE; --brand:#5C7B4A; --brandSoft:#E7EEE0;
+    --p0:#B33A2B; --p0bg:#FCEDEA; --p1:#B26A1E; --p1bg:#FDF3E6; --p2:#6A7FA8; --p2bg:#EDF1F7;
+    --ok:#4E7A3A; --okbg:#EBF2E4;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.7;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1080px;margin:0 auto;padding:56px 28px 96px;}
+  header{border-bottom:2px solid var(--ink);padding-bottom:28px;margin-bottom:44px;}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:2.4px;color:var(--ink3);text-transform:uppercase;}
+  h1{font-size:40px;font-weight:800;margin:12px 0 14px;letter-spacing:-0.6px;line-height:1.2;}
+  .meta{font-size:13px;color:var(--ink3);}
+  .verdict{background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--brand);
+    padding:24px 26px;border-radius:4px;margin:32px 0 48px;font-size:17px;}
+  .verdict b{color:var(--brand);}
+  h2{font-size:13px;font-weight:800;letter-spacing:2.4px;color:var(--ink3);text-transform:uppercase;
+    margin:56px 0 20px;padding-bottom:10px;border-bottom:1px solid var(--line);}
+  h3{font-size:20px;font-weight:700;margin:0 0 12px;}
+  p{margin:0 0 14px;color:var(--ink2);}
+  /* 评分 */
+  .scores{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;}
+  .score{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 20px;}
+  .score .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;}
+  .score .name{font-weight:700;font-size:15px;}
+  .score .val{font-size:24px;font-weight:800;letter-spacing:-0.5px;}
+  .score .val small{font-size:13px;font-weight:600;color:var(--ink3);}
+  .track{height:6px;background:#EDEFE9;border-radius:3px;overflow:hidden;}
+  .fill{height:100%;border-radius:3px;background:var(--brand);}
+  .fill.bad{background:var(--p0);} .fill.mid{background:var(--p1);}
+  .score .note{font-size:12.5px;color:var(--ink3);margin-top:10px;}
+  /* 问题卡 */
+  .item{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px 22px;margin-bottom:12px;
+    display:grid;grid-template-columns:70px 1fr;gap:18px;}
+  .tag{font-size:11px;font-weight:800;letter-spacing:0.8px;color:#fff;text-align:center;
+    height:22px;line-height:22px;border-radius:3px;display:inline-block;padding:0 8px;}
+  .tag.p0{background:var(--p0);} .tag.p1{background:var(--p1);} .tag.p2{background:var(--p2);}
+  .item h4{margin:0 0 8px;font-size:16.5px;font-weight:700;}
+  .item .why{font-size:14px;color:var(--ink2);margin-bottom:10px;}
+  .fixbox{background:var(--okbg);border-left:3px solid var(--ok);padding:10px 14px;border-radius:0 4px 4px 0;font-size:13.5px;color:#33462A;}
+  .fixbox b{color:var(--ok);}
+  code{background:#F0F2EC;padding:1px 5px;border-radius:3px;font-size:12.5px;
+    font-family:"SF Mono",Consolas,Monaco,monospace;color:#41503A;}
+  .src{font-size:11.5px;color:var(--ink3);margin-top:8px;font-style:normal;}
+  /* 表格 */
+  table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;}
+  th,td{text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top;}
+  th{background:#F2F4EE;font-weight:700;font-size:12px;letter-spacing:0.6px;color:var(--ink2);}
+  td:first-child{font-weight:600;white-space:nowrap;}
+  tr:last-child td{border-bottom:none;}
+  .na{color:var(--p0);font-weight:700;}
+  .ok{color:var(--ok);font-weight:700;}
+  /* 时间线 */
+  .phase{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:20px 22px;margin-bottom:12px;}
+  .phase .ph{font-size:11px;font-weight:800;letter-spacing:1.6px;color:var(--brand);}
+  .phase ul{margin:10px 0 0;padding-left:20px;}
+  .phase li{font-size:14px;color:var(--ink2);margin-bottom:6px;}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:760px){.two{grid-template-columns:1fr}.item{grid-template-columns:1fr;gap:10px;}h1{font-size:30px;}}
+  footer{margin-top:64px;padding-top:24px;border-top:1px solid var(--line);font-size:12px;color:var(--ink3);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">Self Review · External Benchmark</div>
+  <h1>苔米 Timo · 项目评审报告</h1>
+  <div class="meta">评审日期 2026-10-12 · 对象 <code>timo-app</code>（Expo SDK 57 / RN 0.86.3 / 2,620 行源码 / 20 屏）</div>
+</header>
+
+<div class="verdict">
+  <b>结论：这是一份完成度极高的可交互设计稿，但还不是能上架的商品。</b><br>
+  产品立意和视觉表达在一众 AI 陪伴产品里有清晰差异（"你是旁观者，不是主人"），presence-first 的设计语言执行得干净彻底。
+  但三件事把它按在了原型阶段：<b>核心 AI 能力一行没写</b>、<b>四条上架硬性要求不满足</b>、<b>全部代码只有一个 git commit</b>。
+  距离 App Store 合规还差约 2–3 周工程活；距离"产品在商业上成立"差一个真正的对话引擎。
+</div>
+
+<h2>一 · 五维评分</h2>
+<div class="scores">
+  <div class="score">
+    <div class="top"><span class="name">产品愿景与叙事</span><span class="val">9.0<small>/10</small></span></div>
+    <div class="track"><div class="fill" style="width:90%"></div></div>
+    <div class="note">"它活在自己的苔原里，有自己的天气和邻居"——把 AI 陪伴从"我的附属物"翻转为"我在旁观另一个生命"，这个反转让 IP 有了留白和尊严。在这个赛道里是真实的差异化。</div>
+  </div>
+  <div class="score">
+    <div class="top"><span class="name">视觉表达与设计一致性</span><span class="val">8.5<small>/10</small></span></div>
+    <div class="track"><div class="fill" style="width:85%"></div></div>
+    <div class="note">令牌化程度高、全 SVG 无图标字体、玻璃/呼吸/光环原语贯穿 20 屏，几乎没有跳线的控件。扣分在残存的 <code>IMG</code> 占位与内部文档页混进了用户端。</div>
+  </div>
+  <div class="score">
+    <div class="top"><span class="name">代码与状态一致性</span><span class="val">5.5<small>/10</small></span></div>
+    <div class="track"><div class="fill mid" style="width:55%"></div></div>
+    <div class="note">局部写得克制，但全局可变 DB + 手工 force 刷新埋了定时炸弹，已经炸出至少 1 个 bug（潮玩解锁状态双源）。</div>
+  </div>
+  <div class="score">
+    <div class="top"><span class="name">工程纪律</span><span class="val">3.0<small>/10</small></span></div>
+    <div class="track"><div class="fill bad" style="width:30%"></div></div>
+    <div class="note">单一 commit、2,620 行未入库；零测试、零 lint、零 CI、无 ErrorBoundary、无崩溃上报、无 OTA 更新热修通道。</div>
+  </div>
+  <div class="score">
+    <div class="top"><span class="name">上架就绪度（App Store）</span><span class="val">3.0<small>/10</small></span></div>
+    <div class="track"><div class="fill bad" style="width:30%"></div></div>
+    <div class="note">隐私清单、 scene 生命周期、未实现的 NFC/FaceID/后台模式声明、点了没反应的按钮 —— 四项都属 Guideline 2.1 / 5.1.1 的直接命中区。</div>
+  </div>
+  <div class="score">
+    <div class="top"><span class="name">商业化与合规路径</span><span class="val">2.0<small>/10</small></span></div>
+    <div class="track"><div class="fill bad" style="width:20%"></div></div>
+    <div class="note">潮玩解锁是假支付；没有任何 IAP、留存漏斗、年龄分级或内容审核机制；若目标市场含中国大陆，AI 拟人化互动要走专项安全评估。</div>
+  </div>
+</div>
+
+<h2>二 · P0：不解决，App 上不去或上线即崩</h2>
+
+<div class="item">
+  <span class="tag p0">P0-1</span>
+  <div>
+    <h4>缺 UIKit scene 生命周期支持 —— 2027 年 4 月起 App 启动即崩</h4>
+    <div class="why">Apple TN3187：用 iOS 27 SDK 构建但没采用 UIScene 生命周期的 App <b>无法启动</b>。而 App Store Connect 自 2027-04 起强制要求用 iOS 27 SDK（Xcode 27）构建上传——距今约 <b>5.5 个月</b>。Expo SDK 57 必须显式 opt-in：<code>expo@≥57.0.23</code> + <code>expo-build-properties@≥57.0.20</code> + <code>ios.enableSceneSupport: true</code>。项目 expo 版本已达 57.0.27，但 app.json 的 plugins 里<b>只有 expo-notifications</b>，没有 build-properties。</div>
+    <div class="fixbox"><b>修：</b><code>npx expo install expo-build-properties</code>，plugins 加 <code>["expo-build-properties",{"ios":{"enableSceneSupport":true}}]</code>，然后重新 prebuild 并出包验证 iOS 27 真机能启动。</div>
+    <div class="src">来源：Expo SDK 57 changelog（exp@57.0.23 起 opt-in）· expo/expo#46664 · Apple TN3187 · 社区统计 628 个 RN/Expo 应用中 583 个（93%）尚未适配，SDK 57 是最大受害群体（117 个）。</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p0">P0-2</span>
+  <div>
+    <h4>缺 iOS 隐私清单（PrivacyInfo.xcprivacy）—— 上传必收 ITMS-91053</h4>
+    <div class="why">项目用了 AsyncStorage（触及 UserDefaults / FileTimestamp 等 required-reason 类别），但 app.json 里没有任何 <code>ios.privacyManifests</code>。Apple 在 App Store Connect 上传后几分钟就会发 ITMS-91053 邮件点名缺哪个类别，不补齐无法继续。Expo 官方文档明确写了关键点：<b>Apple 不可靠地解析静态 CocoaPods 依赖自带的 manifest</b>，所以必须在 app 级重复声明一遍。</div>
+    <div class="fixbox"><b>修：</b>在 app.json 加 <code>ios.privacyManifests.NSPrivacyAccessedAPITypes</code>，至少覆盖 UserDefaults（CA92.1）与 FileTimestamp（C617.1 / 35F9.1，据实际调用选），并声明 NSPrivacyCollectedDataTypes + NSPrivacyTracking:false。</div>
+    <div class="src">来源：Expo《Privacy manifests》官方指南 · App Store 2026 拒审原因汇总（第 8 条 third-party SDK privacy manifest）。</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p0">P0-3</span>
+  <div>
+    <h4>首页头等入口「跟它说话」点下去跳到了「待机显示」说明页</h4>
+    <div class="why">这是最能说明当前状态的一处代码。<code>screens-a.tsx:149</code> 的 <code>ConverseBar</code> onPress 是 <code>nav.go('11')</code>，而 <code>App.tsx</code> 里 <code>'11': S11</code>，S11 的标题是<b>「待机显示」</b>——一个讲 StandBy 刷新口径的说明页。项目自己写着"对话是 AI 数字生命的头等交互，不是藏在 tab 里的消息列表"，结果这个最重要的入口通向一段产品文档。</div>
+    <div class="fixbox"><b>修：</b>短期把 11 换成真实对话屏；长期更重要的是——<b>这 20 屏里根本没有对话屏</b>。</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p0">P0-4</span>
+  <div>
+    <h4>没有任何 AI / 对话能力：20 屏里没有一个「和它说话」的界面</h4>
+    <div class="why">全文检索没有任何 LLM 调用、没有聊天 UI、没有记忆读取、没有角色人格。所有内容都是打包好的 5 段视频 + 9 条写死的种子数据，全部生产于构建期。这直接带来两个后果：①<b> Guideline 4.2 最低功能性</b>风险——一个"AI 数字生命"App 的核心动词完全缺席；②商业上无法成立——AI 陪伴赛道 2026 年的护城河就是<b>分层的跨会话记忆</b>（Replika 重建了短/中/长期三层 memory，Nomi 靠 recall 打差异化），这是留存的主引擎，而苔米现在是"看 AI 生成好的录像带"。</div>
+    <div class="fixbox"><b>判断：</b>这一步没法绕。要么接 LLM + 做人格/记忆层（正路，但要同步解决 P1-9 的国内合规 + Apple 2025 末起要求的"个人数据发给第三方 AI 前的显式同意"）；要么把产品重新定义为"AI 生成的观察型短片订阅"（那 App Store 元数据、00 屏文案、IP 手册都得改口径）。<b>这两条路成本差一个数量级，需要你拍板，我不替你选。</b></div>
+    <div class="src">来源：2026 AI companion 行业综述（Character.AI ~2 亿 MAU 后转创作者工具；Talkie/MiniMax ~2.36 亿用户、约 3 亿美元年化；头部 10% 拿走近 89% 收入；Replika 40M 注册用户并把 2026 年押在分层记忆上）；日本市场 Zeta 约 30 万下载做到月流水近 800 万美元，靠的是 ARPPU 而非量。</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p0">P0-5</span>
+  <div>
+    <h4>全部代码只有一个 git commit，2,620 行源码 + 26MB 资产未入库</h4>
+    <div class="why">仓库里只有一个 <code>Initial commit</code>，且 <code>git diff</code> 显示工作区有 App.js 删除、app.json/package.json 修改未提交——也就是说<b>当前跑着的这一版整个没有进版本历史</b>。加上 <code>.gitignore</code> 忽略了 <code>/ios</code> <code>/android</code>，而 <code>native/TimoLiveActivity.swift</code> 和 <code>TimoWidget.swift</code> 又游离在构建之外。任何一次误删都不可回滚。</div>
+    <div class="fixbox"><b>修：</b>今天就提交；清理工程根的 <code>_ev_tmp/</code>、<code>share/</code>、旧 <code>app/</code> 原型目录，或明确标注为 archive。</div>
+  </div>
+</div>
+
+<h2>三 · P1：上架被问询 / 用户信任风险</h2>
+
+<div class="item">
+  <span class="tag p1">P1-6</span>
+  <div>
+    <h4>四项「声明了但根本没实现」的权限，其中 NFC 还带 entitlement</h4>
+    <div class="why">
+      ① <code>07 激活</code>：界面写"把手机靠近苔米，读一次标签"，实际点按钮就改个 flag，代码里<b>没有任何 Core NFC 调用</b>，而 Info.plist 有 <code>NFCReaderUsageDescription</code> + entitlement <code>com.apple.developer.nfc.readersession.formats</code>（还需 Apple 单独审批开通）。<br>
+      ② <code>NSFaceIDUsageDescription</code>：全项目无 <code>LocalAuthentication</code> 调用。<br>
+      ③ <code>UIBackgroundModes: remote-notification</code>：只有本地通知，无远程推送、无 APNs。<br>
+      ④ <code>NSLocationWhenInUseUsageDescription</code>：无任何定位请求代码。
+    </div>
+    <div class="fixbox"><b>修：</b>把还没实现的能力从 Info.plist 和 entitlements 里摘掉（NFC entitlement 没开通还会让上架校验直接失败）；定位描述里的"也许会有天气"也一并删或真做。</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p1">P1-7</span>
+  <div>
+    <h4>08「添加到手机桌面」是假按钮；WidgetKit 的 Swift 文件是个孤儿</h4>
+    <div class="why"><code>setAdded(true)</code> 之后就结束了，没有任何 WidgetKit 注册动作。<code>native/TimoWidget.swift</code> 和 <code>TimoLiveActivity.swift</code> 写了但没通过 <code>expo-apple-targets</code> 之类的 config plugin 接进 Xcode target，等于没编译。苹果审核员点一下这个按钮，会说"点了没反应"——Guideline 2.1。</div>
+    <div class="fixbox"><b>修：</b>要么先藏掉这个按钮，要么真走 config plugin 生成 widget target（顺便这是 Guideline 4.2 争议时最好用的"本机 exists 理由"证据）。</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p1">P1-8</span>
+  <div>
+    <h4>潮玩解锁双源不一致（真 bug）+ 假支付</h4>
+    <div class="why"><code>S05</code> 里 <code>owned</code> 是组件内 useState，而 <code>unlock()</code> 同时写 <code>DB.skins.unlocked</code>。离开页面再回来，<code>owned</code> 重置，解锁过的系列<b>又回到未解锁</b>。同一份事实存在两个数据源，这正是 P2-12 那套 force 刷新机制必然产生的 bug。另外 ¥149/169 点了就解锁，没有任何 StoreKit；一旦要真卖，必须走 IAP（3.1.1）。</div>
+    <div class="fixbox"><b>修：</b>删掉 <code>owned</code>，单一数据源读 <code>DB.skins.unlocked</code>；同时决定支付方式。</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p1">P1-9</span>
+  <div>
+    <h4>国内合规：拟人化互动要走专项安全评估</h4>
+    <div class="why">苔米属于"拟人化互动服务"。2026-07 起施行的《人工智能生成式服务安全评估指南》要求这类服务在<b>上线、功能重大变化或用户规模达门槛</b>时开展专项安全评估并向省级网信部门提交报告。若接入第三方大模型还要注意一个常见误区——<b>不是调了已备案模型的 API 就免责</b>，叠加自有知识库/定制 system prompt 仍可能落入备案义务。截至 2026-04 全国已完成 868 款生成式 AI 服务备案，备案已是事实上的上线准入门槛。</div>
+    <div class="fixbox"><b>前提：</b>这条只在目标市场含中国大陆时成立。如果你打算先做海外，这条可以忽略——告诉我目标区域，我把合规清单改成对应版本。</div>
+    <div class="src">来源：2026-07 施行《人工智能生成式服务安全评估指南》；《生成式人工智能服务管理暂行办法》双备案；2026-04 中央网信办"清朗·整治 AI 应用乱象"专项行动已将未备案上线列为重点整治对象。</div>
+  </div>
+</div>
+
+<div class="item">
+  <span class="tag p1">P1-10</span>
+  <div>
+    <h4>Android 返回键未接管 + 内部文档页混进用户端</h4>
+    <div class="why">自研导航没有注册 <code>BackHandler</code>，Android 上在任何子页面按物理返回键会<b>直接退出 App</b>（app.json 里 Android package 是配了的）。另外 <code>13 设计规范</code>、<code>14 IP 角色手册</code>是给设计和工程看的内部约定文档，现在挂在用户端的"我的苔米"入口里；S11/S12 还留着 <code>IMG</code> 占位文字块。</div>
+    <div class="fixbox"><b>修：</b>加 BackHandler 处理；这三个页面用 feature flag 关掉或挪到专门的预览入口。</div>
+  </div>
+</div>
+
+<h2>四 · P2：工程质量与可维护性</h2>
+<table>
+  <tr><th>项</th><th>问题</th><th>建议</th></tr>
+  <tr>
+    <td>状态管理</td>
+    <td>DB 是模块级可变对象，靠 7 处 <code>force(x=&gt;x+1)</code> 手工触发重渲染。漏一处就是"点了没反应"，已经漏了（见 P1-8）。接后端时这套必然重写。</td>
+    <td>换 Zustand/Jotai 做单一可信源，或用 useSyncExternalStore 包一层订阅</td>
+  </tr>
+  <tr>
+    <td>SafeAreaView</td>
+    <td>RN 0.86 的 getter 已标 <code>@deprecated</code>，运行时会 warnOnce，要求迁移 <code>react-native-safe-area-context</code>；且它在 Android 上不生效，现在靠 <code>StatusBar.currentHeight</code> 手补</td>
+    <td>迁移 safe-area-context（顺带解决刘海/挖孔差异）</td>
+  </tr>
+  <tr>
+    <td>主题矛盾</td>
+    <td><code>userInterfaceStyle: "light"</code> 而整套 UI 是沉浸式深色。系统相册选择器、键盘、活动面板会呈现浅色，与深色剧场割裂</td>
+    <td>改为 <code>"dark"</code>，StatusBar 交给 expo-status-bar 接管</td>
+  </tr>
+  <tr>
+    <td>错误与观测</td>
+    <td>无 ErrorBoundary、无崩溃上报。release 下任一未捕获 JS 错误就是白屏/闪退，且你不会知道</td>
+    <td>加 ErrorBoundary 兜底 + Sentry 或 EAS Observe</td>
+  </tr>
+  <tr>
+    <td>发版通道</td>
+    <td>没装 <code>expo-updates</code>。改一句文案也要重新过审；包里还压着 25MB 视频资产</td>
+    <td>引入 EAS Update，把美术资产与代码解耦，必要时走按需下载</td>
+  </tr>
+  <tr>
+    <td>资产体积</td>
+    <td>5 条视频共 25MB，单条约 5s / 4–6.7MB，折合 7–11 Mbps，对 720p 静音循环片段明显超额率</td>
+    <td>降到 1.5–2 Mbps 或 480p + H.265，可压到 5–8MB；Android APK 收益尤其大</td>
+  </tr>
+  <tr>
+    <td>质量基建</td>
+    <td>零测试、零 lint、零 CI。但 <code>AGENTS.md</code> 明确要求"提交前跑 lint 和 typecheck"——当前项目里根本没有可执行的 eslint 配置，这条约定是空的</td>
+    <td>补 eslint-config-expo + jest + GitHub Actions；至少堵住"跑不动的空规矩"</td>
+  </tr>
+  <tr>
+    <td>约定冲突</td>
+    <td><code>AGENTS.md</code> 规定"所有导航用 Expo Router"，实际是自研栈式导航</td>
+    <td>两条路都行，但要有一条写着理由的决策记录，别让 AI 和新人反复横跳</td>
+  </tr>
+  <tr>
+    <td>四态宣称</td>
+    <td>README 称"四态在 13 屏可切换"，但 S01 只对 <code>offline</code> 渲染了一行小字，loading/error 在真实业务屏上没有 UI 分支</td>
+    <td>在 S01 补齐 loading/error 表现，或把 README 的措辞改准确</td>
+  </tr>
+</table>
+
+<h2>五 · 客观地说，做得对的地方</h2>
+<div class="two">
+  <div class="phase">
+    <div class="ph">架构</div>
+    <h3>local-first 的分层是干净的</h3>
+    <p><code>storage.ts</code> 的 <code>loadState/persist</code> 是同形接口，<code>data.ts</code> 的 DB 是唯一门面——换云端确实只需要改这两处，UI 层不用动。这个判断在下决定当初就做对了。</p>
+  </div>
+  <div class="phase">
+    <div class="ph">设计</div>
+    <h3>presence-first 执行得彻底</h3>
+    <p>呼吸/光环/玻璃/浮钮这套原语贯穿全部 20 屏，没有一处偷懒退回"设置列表"范式。全 SVG 节点、零图标字体、零 emoji 也真的做到了。</p>
+  </div>
+  <div class="phase">
+    <div class="ph">工程</div>
+    <h3>真能力而非空壳</h3>
+    <p>相册、通知、剪贴板都接了真实模块，且非设备环境自动降级不报错——这比"全都要一定开发工具包"克制得多，也让 Web 预览这条验证通道真的能用。</p>
+  </div>
+  <div class="phase">
+    <div class="ph">文档</div>
+    <h3>取舍写得很诚实</h3>
+    <p>README 里"还没接的原生能力""已知取舍"两节把边界讲清楚了，包括"导航是自研的、换 native-stack 更合适"这种自评。这份诚实本身降低了后续接手成本。</p>
+  </div>
+</div>
+
+<h2>六 · 修复路线</h2>
+<div class="phase">
+  <div class="ph">阶段 0 · 今天，1 小时内</div>
+  <ul>
+    <li>提交全部源码与资产到 git（现在这一版根本没有历史记录）</li>
+    <li>清理工程根目录：<code>_ev_tmp/</code>、旧 <code>app/</code> 原型、游离的 <code>share/</code></li>
+  </ul>
+</div>
+<div class="phase">
+  <div class="ph">阶段 1 · 本周内，让包能过审</div>
+  <ul>
+    <li>app.json：<code>expo-build-properties</code> + <code>enableSceneSupport</code> + <code>privacyManifests</code></li>
+    <li>删掉未实现的 NFC / FaceID / 后台模式 / 定位声明与 entitlement</li>
+    <li>07 的假 NFC、08 的假加桌面：实现或隐藏（feature flag）</li>
+    <li>修 05 的 owned 双源 bug；<code>userInterfaceStyle → dark</code></li>
+    <li>13/14/S11/S12 的内部文档页挪出用户路径</li>
+  </ul>
+</div>
+<div class="phase">
+  <div class="ph">阶段 2 · 2–4 周，让产品成立</div>
+  <ul>
+    <li><b>先回答那个问题：接 LLM 做对话，还是重定义为 AI 短片？</b>这条决定后面所有排期</li>
+    <li>真正的对话屏 + ConverseBar 指向它（当前指向错误已属 P0）</li>
+    <li>状态层替换：单一可信源，删掉 7 处 force</li>
+    <li>ErrorBoundary + 崩溃上报 + EAS Update + Android BackHandler</li>
+  </ul>
+</div>
+<div class="phase">
+  <div class="ph">阶段 3 · 上架前</div>
+  <ul>
+    <li>IAP（StoreKit/RevenueCat）或彻底去掉价格口径；补充年龄分级与 UGC 举报/屏蔽（好友 + 分享链接已在 UGC 范畴）</li>
+    <li>隐私政策 URL + 账号删除（AI 陪伴类有账号即触碰 5.1.1(v)）</li>
+    <li>视频压缩；若面向国内，启动 AI 安全评估与备案流程</li>
+  </ul>
+</div>
+
+<h2>七 · 联网取证来源</h2>
+<table>
+  <tr><th>结论</th><th>依据</th></tr>
+  <tr><td>scene 生命周期期限</td><td>Expo SDK 57 changelog（57.0.23 起 iOS <code>enableSceneSupport</code> opt-in）· expo/expo#46664 · Apple TN3187 · 社区抽样 628 个 RN/Expo 应用，583 个（93%）未适配，SDK 57 占 117 个</td></tr>
+  <tr><td>隐私清单</td><td>Expo《Privacy manifests》官方指南（Apple 不解析静态 CocoaPods 中的 manifest，须 app 级声明）· 2026 App Store 拒审原因汇总第 8 条 · ITMS-91053 机制说明</td></tr>
+  <tr><td>Xcode 版本门槛</td><td>2026-04-28 起 App Store Connect 上传须 Xcode 26+ / SDK 26+（已生效）；2027-04 起须 Xcode 27 / iOS 27 SDK</td></tr>
+  <tr><td>AI 陪伴赛道基准</td><td>2026 综述：Replika 40M 注册用户并把重心放在分层记忆；Character.AI 2.33 亿用户、营收高度头部集中（前 10% 拿走约 89%）；MiniMax Talkie 约 2.36 亿用户、约 3 亿美元年化；日本 Zeta 约 30 万下载做到近 800 万美元月流水</td></tr>
+  <tr><td>国内合规</td><td>2026-07 施行《人工智能生成式服务安全评估指南》（拟人化互动须专项评估）；截至 2026-04 全国 868 款生成式 AI 服务完成备案；2026-04"清朗·整治 AI 应用乱象"重点整治未备案上线</td></tr>
+  <tr><td>审核命中条款</td><td>Guideline 2.1（占位内容/点了没反应）、4.2（最低功能性）、3.1.1（IAP）、5.1.1(v)（账号删除）、1.2.1（UGC 审核与年龄分级）、2.3（元数据与实际一致）</td></tr>
+</table>
+
+<footer>
+  评审基于本地代码通读（13 个源文件、2,620 行）+ 运行时 API 核对（node_modules 实际版本行为）+ 联网基准检索。<br>
+  所有 P0/P1 均可在本地复现；P2 中的影响评估为工程判断。
+</footer>
+
+</div>
+</body>
+</html>

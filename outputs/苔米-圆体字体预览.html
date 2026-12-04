@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>苔米 × sowii · 圆体标题字验证</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;600;700;800&display=swap');
+
+  :root{
+    --paper:#F5EFE0; --card:#FFFBF2; --sunken:#EDE3CE; --edge:#E2D6BC;
+    --ink:#3B352B; --ink2:#6E6656; --ink3:#9C9383;
+    --moss:#6B7B4F; --mossDeep:#4C5A38; --mossWash:rgba(107,123,79,.12);
+    --clay:#C97B4A; --claySoft:#F3DCC6;
+    --sys:'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    --round:'Baloo 2','ZCOOL KuaiLe','PingFang SC',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:#ECE7DC;color:var(--ink);
+    font-family:var(--sys);padding:36px 18px 60px;}
+  .head{max-width:980px;margin:0 auto 28px;}
+  .head h1{font-family:var(--round);font-weight:700;font-size:34px;margin:0 0 6px;letter-spacing:.5px;}
+  .head p{margin:0;color:var(--ink2);font-size:14px;line-height:1.6;max-width:760px;}
+  .band{max-width:980px;margin:0 auto 30px;}
+  .band h2{font-family:var(--round);font-size:22px;margin:0 0 14px;color:var(--mossDeep);}
+  .grid2{display:flex;gap:22px;flex-wrap:wrap;}
+  .phone{width:300px;flex:0 0 auto;background:var(--paper);border-radius:40px;
+    box-shadow:0 18px 50px rgba(59,53,43,.22);overflow:hidden;border:1px solid var(--edge);}
+  .phone .tag{font-size:12px;font-weight:700;letter-spacing:.5px;text-align:center;
+    padding:10px 0;color:#fff;background:var(--ink2);}
+  .phone.is-round .tag{background:var(--mossDeep);}
+  .scr{padding:16px 16px 26px;min-height:560px;}
+  /* top bar */
+  .topbar{display:flex;align-items:center;gap:10px;padding-bottom:12px;margin-bottom:14px;
+    border-bottom:1px solid var(--edge);}
+  .topbar .bk{width:30px;height:30px;border-radius:15px;background:var(--sunken);
+    display:flex;align-items:center;justify-content:center;color:var(--ink2);font-size:14px;}
+  .topbar .ttl{font-size:18px;font-weight:700;}
+  .topbar.round .ttl{font-family:var(--round);font-size:21px;letter-spacing:.5px;}
+  /* day divider */
+  .divider{display:flex;align-items:center;gap:8px;margin:6px 0 14px;}
+  .divider .ln{flex:1;height:1px;background:var(--edge);}
+  .divider .dt{font-size:12px;color:var(--mossDeep);font-weight:700;letter-spacing:1px;}
+  .divider .dt span{color:var(--ink3);font-weight:400;margin-left:6px;letter-spacing:0;}
+  /* polaroid */
+  .pola{background:var(--card);border-radius:10px;padding:10px 10px 14px;
+    box-shadow:0 4px 14px rgba(59,53,43,.10);transform:rotate(-1.5deg);margin-bottom:16px;
+    border:1px solid #efe6d2;}
+  .pola .img{height:120px;border-radius:6px;
+    background:linear-gradient(135deg,#cfe0b8,#a9c489);position:relative;overflow:hidden;}
+  .pola .img:after{content:"";position:absolute;inset:0;
+    background:radial-gradient(60px 60px at 50% 45%,rgba(255,255,255,.5),transparent 70%);}
+  .pola .cap{font-size:16px;font-weight:700;margin-top:9px;color:var(--ink);}
+  .pola.round .cap{font-family:var(--round);font-size:18px;letter-spacing:.5px;}
+  .pola .sub{font-size:12px;color:var(--ink2);margin-top:3px;line-height:1.5;}
+  /* note card */
+  .note{background:#F9F1DC;border-radius:8px;padding:12px 14px;color:var(--ink);
+    box-shadow:0 3px 10px rgba(59,53,43,.08);position:relative;}
+  .note:before{content:"";position:absolute;top:-7px;left:50%;transform:translateX(-50%) rotate(-3deg);
+    width:54px;height:16px;background:rgba(226,209,175,.85);border-radius:2px;}
+  .note .h{font-size:15px;font-weight:700;margin-bottom:5px;}
+  .note.round .h{font-family:var(--round);font-size:17px;letter-spacing:.5px;}
+  .note .b{font-size:12.5px;color:var(--ink2);line-height:1.65;}
+  /* type scale */
+  .scale{display:grid;grid-template-columns:1fr 1fr;gap:14px 26px;max-width:760px;}
+  .row .lab{font-size:11px;color:var(--ink3);letter-spacing:.5px;margin-bottom:3px;}
+  .row .sample{color:var(--ink);line-height:1.25;}
+  .d1{font-family:var(--round);font-weight:700;font-size:30px;letter-spacing:.5px;}
+  .d2{font-family:var(--round);font-weight:700;font-size:22px;letter-spacing:.5px;}
+  .d3{font-family:var(--round);font-weight:700;font-size:17px;}
+  .d4{font-family:var(--round);font-weight:700;font-size:13px;letter-spacing:1px;color:var(--mossDeep);}
+  .num{font-family:var(--round);font-weight:700;font-size:22px;color:var(--clay);}
+  /* build note */
+  .note-box{max-width:760px;background:#fff;border:1px dashed var(--moss);border-radius:12px;
+    padding:16px 18px;font-size:13px;line-height:1.7;color:var(--ink2);}
+  .note-box b{color:var(--mossDeep);}
+  code{background:var(--sunken);padding:2px 6px;border-radius:5px;font-size:12px;color:var(--ink);}
+  .foot{max-width:980px;margin:34px auto 0;color:var(--ink3);font-size:12px;text-align:center;}
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>圆体标题字 · 与 sowii 对齐验证</h1>
+    <p>sowii 的标题（"小蘑菇秀秀""菇的故事"）是<b>圆润卡通 display 体</b>；苔米此前走系统字。本预览用与 sowii 同族的
+      开源圆体（中文 <b>ZCOOL KuaiLe 站酷快乐体</b> + 拉丁/数字 <b>Baloo 2</b>）渲染，让你在构建前就能定下字体方向。
+      左侧 = 现状系统字，右侧 = 圆体。真机生效步骤见底部。</p>
+  </div>
+
+  <div class="band">
+    <h2>① 内容页对比：系统字 vs 圆体</h2>
+    <div class="grid2">
+      <div class="phone">
+        <div class="tag">现状 · 系统字</div>
+        <div class="scr">
+          <div class="topbar"><div class="bk">‹</div><div class="ttl">记忆盒子</div></div>
+          <div class="divider"><div class="ln"></div><div class="dt">10月9日<span>周四</span></div><div class="ln"></div></div>
+          <div class="pola"><div class="img"></div><div class="cap">今天的小确幸</div>
+            <div class="sub">它蹲在窗台看了很久日落，然后悄悄把叶子转向了你。</div></div>
+          <div class="note"><div class="h">给苔米的话</div>
+            <div class="b">明天想去看雨后的苔藓，记得叫醒我。</div></div>
+        </div>
+      </div>
+      <div class="phone is-round">
+        <div class="tag">圆体 · sowii 对齐</div>
+        <div class="scr">
+          <div class="topbar round"><div class="bk">‹</div><div class="ttl">记忆盒子</div></div>
+          <div class="divider"><div class="ln"></div><div class="dt">10月9日<span>周四</span></div><div class="ln"></div></div>
+          <div class="pola round"><div class="img"></div><div class="cap">今天的小确幸</div>
+            <div class="sub">它蹲在窗台看了很久日落，然后悄悄把叶子转向了你。</div></div>
+          <div class="note round"><div class="h">给苔米的话</div>
+            <div class="b">明天想去看雨后的苔藓，记得叫醒我。</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="band">
+    <h2>② 排版刻度（圆体族）</h2>
+    <div class="scale">
+      <div class="row"><div class="lab">display · 30px / 700</div><div class="sample d1">苔米的小世界</div></div>
+      <div class="row"><div class="lab">title · 22px / 700</div><div class="sample d2">菇的故事开始了</div></div>
+      <div class="row"><div class="lab">body-title · 17px / 700</div><div class="sample d3">今天它很开心</div></div>
+      <div class="row"><div class="lab">stamp · 13px / 700 字距</div><div class="sample d4">已收藏 · 纪念品</div></div>
+      <div class="row"><div class="lab">数字 / 日期 · 圆体</div><div class="sample num">10.09 · 14:32</div></div>
+      <div class="row"><div class="lab">英文 / 标点 · 圆体</div><div class="sample d3">Timo &amp; you ♡</div></div>
+    </div>
+  </div>
+
+  <div class="band">
+    <h2>③ 真机生效步骤（EAS 构建时一次性）</h2>
+    <div class="note-box">
+      本机沙箱无法联网下载字体文件，故字体源需你在有网环境落库一次。两步走：
+      <br><br>
+      <b>1 · 取字体文件</b>（任选其一，放 <code>timo-app/assets/fonts/</code>）：
+      <br>· <code>ZCOOLKuaiLe-Regular.ttf</code> ← Google Fonts 仓库 <code>ofl/zcoolkuaiLe/</code>
+      <br>· <code>Baloo2-*.ttf</code> ← Google Fonts 仓库 <code>ofl/baloo2/</code>
+      <br><br>
+      <b>2 · 接线</b>（详见 <code>docs/DESIGN-SOWII.md §5</code>）：
+      <br>· <code>package.json</code> 依赖加 <code>"expo-font"</code>（EAS 会自动安装）
+      <br>· <code>App.tsx</code> 用 <code>Font.loadAsync</code> 加载上面两个文件
+      <br>· <code>tokens.ts</code> 的 <code>FONT.display = 'ZCOOLKuaiLe'</code>、<code>FONT.hand = 'Baloo 2'</code>
+      <br><br>
+      本地预览已用同族网络字体渲染，效果一致；落库后真机即生效，无需改任何屏代码。
+    </div>
+  </div>
+
+  <div class="foot">苔米 Timo · 设计一致性预览 · 圆体标题字（2026-10-15）</div>
+</body>
+</html>

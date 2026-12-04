@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>苔米 Timo · 7 项修复预览</title>
+<style>
+  :root { --ink:#3B352B; --moss:#4C5A38; --line:rgba(59,53,43,.14); }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+         background:#F5EFE0; color:var(--ink); padding:28px 18px 60px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:#9C9383; font-size:13px; margin:0 0 26px; }
+  .sec { margin:0 0 40px; }
+  .sec h2 { font-size:16px; margin:0 0 14px; }
+  .row { display:flex; gap:22px; flex-wrap:wrap; align-items:flex-start; }
+  .card { background:#FFFBF2; border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .card .lab { font-size:12px; color:#6E6656; margin:0 0 8px; font-weight:600; }
+  .bad { color:#C4664A; } .good { color:#5C7B4A; }
+
+  /* 手机外框（演示桌面居中列） */
+  .phone { width:440px; max-width:100%; height:760px; border-radius:38px; overflow:hidden;
+           border:10px solid #15180f; box-shadow:0 24px 60px rgba(0,0,0,.35); position:relative; background:#131710; }
+  .phone .notch { position:absolute; top:10px; left:50%; transform:translateX(-50%); width:120px; height:26px;
+                  background:#15180f; border-radius:0 0 16px 16px; z-index:5; }
+  .phone .scr { position:absolute; inset:0; }
+
+  /* 竖屏盒子（首页 live 容器，比例约 0.46） */
+  .stage { position:relative; width:100%; height:100%; overflow:hidden; background:#16201A; }
+
+  /* 旧：cover 裁切（横屏素材塞进竖屏，只露中间一条） */
+  .old .vid { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  /* 新：模糊铺底 + contain */
+  .new .back { position:absolute; inset:-12%; width:124%; height:124%; object-fit:cover; filter:blur(26px); transform:scale(1.06); }
+  .new .vid { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .new .dim { position:absolute; inset:0; background:rgba(10,14,8,.18); }
+  .cap { position:absolute; left:18px; bottom:120px; right:90px; color:#fff; }
+  .cap .t { font-size:18px; font-weight:700; text-shadow:0 1px 8px rgba(0,0,0,.5); }
+  .cap .s { font-size:12px; opacity:.85; margin-top:4px; }
+
+  .desktopwrap { min-height:820px; display:flex; align-items:center; justify-content:center;
+                 border-radius:18px; background:radial-gradient(1200px 820px at 50% -12%, #1B2417 0%, #0E131A 62%); }
+  .legend { font-size:12px; color:#6E6656; line-height:1.7; margin-top:10px; }
+  .legend b { color:var(--ink); }
+</style>
+</head>
+<body>
+  <h1>苔米 Timo · 7 项细节修复预览</h1>
+  <p class="sub">代码已提交（3a241b7），以下用真实场景图演示关键修复点。</p>
+
+  <!-- 1. 首页视频：旧 cover 裁切 vs 新 模糊铺底+contain -->
+  <div class="sec">
+    <h2>① 首页视频半屏 → 整段都看得见</h2>
+    <div class="row">
+      <div class="card">
+        <p class="lab bad">旧：object-fit: cover（横屏素材裁成中间一条，看着"只有一半"）</p>
+        <div class="phone"><div class="notch"></div>
+          <div class="scr stage old">
+            <img class="vid" src="../timo-app/assets/art/timo-scene-day.jpg" alt="">
+            <div class="cap"><div class="t">它在溪边喝了口水</div><div class="s">14:20 · 溪边 · 安心</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <p class="lab good">新：模糊背景铺底 + object-fit: contain（整段完整，四周虚化托住）</p>
+        <div class="phone"><div class="notch"></div>
+          <div class="scr stage new">
+            <img class="back" src="../timo-app/assets/art/timo-scene-day.jpg" alt="">
+            <img class="vid" src="../timo-app/assets/art/timo-scene-day.jpg" alt="">
+            <div class="dim"></div>
+            <div class="cap"><div class="t">它在溪边喝了口水</div><div class="s">14:20 · 溪边 · 安心</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="legend">横屏视频（约 1.63）放进竖屏首页，<b>cover</b> 会按高度缩放、把左右切掉只留中间；<b>contain</b> 完整显示，背后用同帧模糊铺底，没有黑边也不会露白。</p>
+  </div>
+
+  <!-- 2. 桌面模式：整屏拉伸 vs 居中手机列 -->
+  <div class="sec">
+    <h2>② 电脑模式拉伸 → 居中手机列</h2>
+    <div class="card">
+      <p class="lab good">宽屏（≥600px）下 App 限宽 440px 居中，品牌深色背景托底</p>
+      <div class="desktopwrap">
+        <div class="phone"><div class="notch"></div>
+          <div class="scr stage new">
+            <img class="back" src="../timo-app/assets/art/timo-scene-dawn.jpg" alt="">
+            <img class="vid" src="../timo-app/assets/art/timo-scene-dawn.jpg" alt="">
+            <div class="dim"></div>
+            <div class="cap"><div class="t">早安，小满</div><div class="s">相遇第 36 天</div></div>
+          </div>
+        </div>
+      </div>
+      <p class="legend">之前按 390px 设计的内容在宽屏被拉到整屏宽，文字巨大、视频裁切方向也变。现在桌面是"手机预览"形态，手机模式保持全宽不变。</p>
+    </div>
+  </div>
+
+  <!-- 3. 跨天分组 / 上传图 / 滚动 文字说明 -->
+  <div class="sec">
+    <h2>③④⑤ 其余修复（代码层，无需图）</h2>
+    <div class="card" style="line-height:1.9; font-size:13.5px;">
+      <p style="margin:0 0 6px;"><b>③ 跨天无日期</b>：记忆盒（S04）的"留下/共创"列表原来平铺无分组 → 现在按自然日插入 <b>日期分隔条</b>（与互动记录 S20 同一套逻辑）；故事页（S22）纪念品也补了领取日期。</p>
+      <p style="margin:0 0 6px;"><b>④ 共创上传图不全</b>：拍立得 <code>Polaroid</code> 的相框没有显式宽度，在居中容器里塌成标题那么宽 → 给相框固定方形宽，上传的方形照片完整显示。</p>
+      <p style="margin:0;"><b>⑤ 下滑留白</b>：内容页 <code>ScrollView</code> 缺 <code>flex:1</code>，高度按内容而非撑满 → 给全部内容页滚动容器加 <code>flex:1</code>，首页以下不再有无法滚动的空白。</p>
+    </div>
+  </div>
+</body>
+</html>

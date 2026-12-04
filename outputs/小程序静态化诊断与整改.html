@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>苔米小程序 · 静态化诊断与整改</title>
+<style>
+  :root{
+    --paper:#FBF5E8; --paper2:#F5EAD4; --card:#FFFBF2; --edge:#E2D6BC;
+    --ink:#3B352B; --ink2:#6E6656; --ink3:#9C9383;
+    --moss:#6B7B4F; --moss-deep:#4C5A38; --moss-wash:rgba(107,123,79,.12);
+    --warm:#E0925A; --warm-wash:rgba(224,146,90,.14); --clay:#C97B4A;
+    --red:#D6452F;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:48px 20px 80px;
+    background:
+      radial-gradient(120% 60% at 50% -10%, #FFFAEC 0%, rgba(245,234,212,0) 60%),
+      linear-gradient(168deg,#FBF5E8 0%,#F5EAD4 54%,#EEDFC4 100%);
+    background-attachment:fixed;
+    color:var(--ink);
+    font-family:"Yuanti SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    line-height:1.7; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px;margin:0 auto}
+  .kicker{font-size:13px;letter-spacing:.22em;color:var(--moss);font-weight:700}
+  h1{font-size:30px;line-height:1.35;margin:10px 0 6px;letter-spacing:.5px}
+  .sub{color:var(--ink2);font-size:15px;margin:0 0 30px}
+  .card{background:var(--card);border:1px solid var(--edge);border-radius:18px;padding:26px 28px;margin:18px 0;
+        box-shadow:0 10rpx 26px rgba(59,53,43,.06)}
+  h2{font-size:19px;margin:0 0 14px;letter-spacing:.5px}
+  h2 .n{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--moss);color:#fff;
+        font-size:14px;align-items:center;justify-content:center;margin-right:10px;vertical-align:2px}
+  p{margin:8px 0}
+  .lead{font-size:17px;background:var(--moss-wash);border-left:4px solid var(--moss);
+        border-radius:0 12px 12px 0;padding:16px 20px;margin:0 0 22px}
+  .lead b{color:var(--moss-deep)}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:7px 0}
+  code{background:#F0E7D3;border:1px solid var(--edge);border-radius:6px;padding:1px 6px;font-size:13px;
+       font-family:"SFMono-Regular",Consolas,monospace;color:#5A5140}
+  table{width:100%;border-collapse:collapse;margin-top:6px;font-size:14.5px}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--edge);vertical-align:top}
+  th{font-size:12.5px;letter-spacing:.08em;color:var(--ink3);text-transform:uppercase;font-weight:700}
+  tr:last-child td{border-bottom:none}
+  .chip{display:inline-block;font-size:12px;padding:2px 10px;border-radius:999px;white-space:nowrap;font-weight:600}
+  .done{background:var(--moss-wash);color:var(--moss-deep)}
+  .todo{background:var(--warm-wash);color:#A85A2A}
+  .bad{background:rgba(214,69,47,.12);color:#A82E1C}
+  .live{display:inline-flex;align-items:center;gap:6px;background:var(--red);color:#fff;font-size:11px;
+        font-weight:700;letter-spacing:.1em;padding:3px 10px;border-radius:999px}
+  .live i{width:7px;height:7px;border-radius:50%;background:#fff;animation:p 1.4s infinite}
+  @keyframes p{0%,100%{opacity:.45}50%{opacity:1}}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+  .mini{border:1px solid var(--edge);border-radius:14px;padding:16px 18px;background:#FFFDF7}
+  .mini h3{margin:0 0 6px;font-size:14.5px;letter-spacing:.3px}
+  .mini .s{font-size:12px;color:var(--ink3);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
+  .before{border-color:#E7C3B8;background:#FFF6F2}
+  .after{border-color:#CBD6B4;background:#F6F9EF}
+  .foot{color:var(--ink3);font-size:13px;text-align:center;margin-top:34px}
+  .kv{font-size:14px;color:var(--ink2)}
+  .kv b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">TIMО-MP · 设计诊断</div>
+  <h1>为什么小程序"看起来是静态的"</h1>
+  <p class="sub">对照 sowii 美术语法 · 2026-10-15 · 结论 + 整改 + 未决项</p>
+
+  <div class="lead">
+    先说最反直觉的一点：<b>不是"没有视频"</b>。封面（S00）和生活流（S01）本来就在放 live 循环视频。
+    真正的问题是——<b>23 屏里只有 2 屏"活"</b>。一离开首页进入任何具体内容（记忆盒 / 共创 / 好友来访 / 我的…），
+    立刻退化成"静态奶油纸 + 照片拼贴 + 居中灰色图标空态"。sowii 是把 live 场景与角色<span class="live"><i></i>贯穿整个流程</span>；
+    我们只在门口活了两屏，所以整体体感是"死的"。
+  </div>
+
+  <div class="card">
+    <h2><span class="n">1</span>三宗罪（逐条对照 sowii）</h2>
+
+    <p><b>① 相片组件从架构上只会渲染静态 <code>&lt;image&gt;</code>。</b><br>
+      <span class="kv">记忆盒里"你点过小心心的那一帧"——本来是会动的 live 片段——被冻成了一张静态照片。
+      sowii 的记忆是动态的，我们的记忆是"相册"。
+      （<code>polaroid</code> / <code>photo-tile</code> / <code>note-card</code> 三个组件全无 <code>&lt;video&gt;</code>）</span></p>
+
+    <p><b>② 空态是禁用的"居中灰色图标卡"。</b><br>
+      <span class="kv">共创页、记忆盒空态 = 一个灰色相机/立方体图标居中 + 两行字。这正好是"设置类 App"范式，
+      违反项目红线（DESIGN-SOWII §2.2 内容页 ≠ 设置 App）。空态本该"苔米在场"——角色在其中，用眼神和姿态说话。</span></p>
+
+    <p><b>③ LIVE 的视觉语法只写在 CSS 里，没接到任何一屏。</b><br>
+      <span class="kv"><code>.live-badge</code> / <code>.scene-sub</code> / <code>.mute-btn</code> 早就定义好了，
+      但 S00 / S01 一个都没用。于是即使有视频，也没有"实况"的提示——用户根本意识不到它是活的。</span></p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span>本轮已整改</h2>
+    <table>
+      <thead><tr><th>问题</th><th>改动</th><th>文件</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>相片只能静态</td>
+          <td>新增 <code>live</code> 属性：有实况片段就播 <code>&lt;video&gt;</code>，无则自动回落静态 <code>&lt;image&gt;</code>（不假装）</td>
+          <td><code>components/polaroid</code><br><code>components/photo-tile</code></td>
+          <td><span class="chip done">已修</span></td>
+        </tr>
+        <tr>
+          <td>记忆墙死寂</td>
+          <td>"留下"tab 的实况记忆开始播视频；并发上限 3 条，防止整页视频拖垮性能</td>
+          <td><code>pages/s04</code></td>
+          <td><span class="chip done">已修</span></td>
+        </tr>
+        <tr>
+          <td>灰色图标空态</td>
+          <td>换成"苔米在场"空态：角色 + 呼吸光晕，取代居中图标卡</td>
+          <td><code>pages/s03</code><br><code>pages/s04</code></td>
+          <td><span class="chip done">已修</span></td>
+        </tr>
+        <tr>
+          <td>无实况提示</td>
+          <td>接入 <code>.live-badge</code> 红点脉冲徽章；S01 仅在有 live 生活流时出现（出门态不撒谎）</td>
+          <td><code>pages/s00</code><br><code>pages/s01</code></td>
+          <td><span class="chip done">已修</span></td>
+        </tr>
+        <tr>
+          <td>纸页完全静止</td>
+          <td>角色 / 贴纸加持续微动（<code>breathe</code> / <code>drift</code>），纸面不再死寂</td>
+          <td><code>pages/s03</code><br><code>pages/s04</code></td>
+          <td><span class="chip done">已修</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="kv" style="margin-top:14px">另修：视频触摸穿透（<code>pointer-events:none</code>），避免原生 video 吞掉 tap 导致"记忆墙点不开大图"。<br>
+      验收：<code>_validate.js</code> <b>0 错 0 警</b>（设计守卫 R1/R2 全部通过）。</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span>动手前后的观感对比</h2>
+    <div class="grid2">
+      <div class="mini before">
+        <div class="s">改造前</div>
+        <h3>记忆盒 = 相册</h3>
+        <p class="kv">打开"留下"，是一墙静态照片。收藏的明明是"会动的瞬间"，落地成一张不会动的图。</p>
+      </div>
+      <div class="mini after">
+        <div class="s">改造后</div>
+        <h3>记忆盒 = 实况回放</h3>
+        <p class="kv">同一面墙，格子里的苔米在动。点开大图也是 <span class="live"><i></i>LIVE</span> 片段的连续播放。</p>
+      </div>
+      <div class="mini before">
+        <div class="s">改造前</div>
+        <h3>空态 = 灰色图标卡</h3>
+        <p class="kv">一个灰相机图标居中 +"选一张照片"。像系统设置里的空列表。</p>
+      </div>
+      <div class="mini after">
+        <div class="s">改造后</div>
+        <h3>空态 = 苔米在场</h3>
+        <p class="kv">苔米站在原地，光晕在呼吸，它看着你说"选一张照片"。是"它邀请你"，不是"系统提示你"。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">4</span>还没做（建议下一步）</h2>
+    <table>
+      <thead><tr><th>项</th><th>说明</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>静音钮</td>
+          <td>5 段视频压缩时去掉了音轨（<code>-an</code>），加静音钮等于撒谎。要"有声音"得先给片段配环境音，再上钮。</td>
+          <td><span class="chip todo">待办</span></td>
+        </tr>
+        <tr>
+          <td>共创记录仍是静态</td>
+          <td>"用户照片 + 苔米站进去"本质上是一张合成静态图。要动态需生成合成短视频，依赖后端出图能力。</td>
+          <td><span class="chip todo">待办</span></td>
+        </tr>
+        <tr>
+          <td>其余内容页列表感</td>
+          <td>好友来访（s17–s19）、我的（s06–s08）等仍偏列表，需补桌面道具 / 拼贴密度，才有手账感。</td>
+          <td><span class="chip todo">待办</span></td>
+        </tr>
+        <tr>
+          <td>圆体真机 + 包体积</td>
+          <td>ZCOOL KuaiLe 已本地打包，真机效果待确认；全量 ≈8.8 MB 超单包 2 MB，发布前须分包 + 压角色 PNG。</td>
+          <td><span class="chip todo">待办</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="foot">苔米 Timo · 在场（presence-first）· 一离开首页就"活过来"，是本轮的整改目标。</p>
+</div>
+</body>
+</html>

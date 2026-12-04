@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>苔米小程序 · 第二轮修复清单</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; padding:40px 20px 64px; background:#F5EFE0; color:#3B352B;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.75; }
+  .wrap { max-width:780px; margin:0 auto; }
+  h1 { font-size:27px; margin:0 0 6px; color:#26231C; }
+  .sub { font-size:14px; color:#9C9383; margin-bottom:30px; }
+  .card { background:#FFFBF2; border:1px solid #E2D6BC; border-radius:16px; padding:22px 24px; margin-bottom:18px; }
+  .card.root { border-left:4px solid #C97B4A; }
+  .card.ok { border-left:4px solid #6B7B4F; }
+  .tag { display:inline-block; font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px; margin-bottom:10px; letter-spacing:.5px; }
+  .t-root { background:#F3DCC6; color:#C97B4A; }
+  .t-fix { background:#DEE3C7; color:#4C5A38; }
+  h2 { font-size:18px; margin:0 0 10px; color:#26231C; }
+  p { margin:8px 0; font-size:14.5px; }
+  ul { margin:8px 0; padding-left:20px; font-size:14.5px; }
+  li { margin:5px 0; }
+  code { background:#EDE3CE; padding:1px 6px; border-radius:4px; font-size:13px; font-family:ui-monospace,Consolas,monospace; }
+  pre { background:#26231C; color:#EDE3CE; padding:14px 16px; border-radius:10px; overflow-x:auto;
+    font-size:12.5px; line-height:1.6; margin:12px 0; font-family:ui-monospace,Consolas,monospace; }
+  pre .del { color:#E08B4F; } pre .add { color:#9CBE79; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; font-size:13.5px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #E2D6BC; vertical-align:top; }
+  th { color:#9C9383; font-weight:600; font-size:12.5px; }
+  .file { font-size:12.5px; color:#9C9383; margin-top:10px; padding-top:10px; border-top:1px dashed rgba(59,53,43,.22); }
+  .num { display:inline-flex; width:22px; height:22px; border-radius:50%; background:#6B7B4F; color:#fff;
+    font-size:12px; font-weight:700; align-items:center; justify-content:center; margin-right:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>苔米小程序 · 第二轮修复清单</h1>
+  <div class="sub">timo-mp/ · 2026-10-15 · 针对 5 张截图反馈的 8 类问题</div>
+
+  <div class="card root">
+    <span class="tag t-root">根因（一坑带一串）</span>
+    <h2>① 自定义组件 tap 被触发两次</h2>
+    <p>三个封装组件（按钮 / 列表行 / 照片块）内部根节点写的是 <code>bindtap</code>，handler 里再
+       <code>triggerEvent('tap')</code> 把点击交给页面。但小程序里 <b>原生 tap 会冒泡出自定义组件</b>——
+       于是页面的 <code>bind:tap</code> 被触发 <b>两次</b>（原生一次 + 自定义事件一次）。</p>
+    <p>你看到的几个「互不相干」的怪现象，其实同源：</p>
+    <table>
+      <tr><th>现象</th><th>机制</th></tr>
+      <tr><td><b>共创一下子出现 2 张</b></td><td><code>run()</code> 跑两遍 → 创建两个共创片段</td></tr>
+      <tr><td><b>进了页面返回不了</b></td><td>跳转跑两遍 → <code>navigateTo</code> 压入两个相同页 → 点返回还是同一页</td></tr>
+      <tr><td><b>「收藏」点了没反应</b></td><td>切换跑两遍 → 加了又取消，净效果为零</td></tr>
+    </table>
+    <p><b>反例佐证：</b>「贴纸条」只出现 1 张——因为第一次已把输入清空，第二次提前返回。
+       这恰好说明机制成立，而不是推翻它。</p>
+<pre><span class="del">&lt;view class="pb" bindtap="onTap"&gt;</span>
+<span class="add">&lt;view class="pb" catchtap="onTap"&gt;</span>   &lt;!-- 原生不再冒泡，父级只收 triggerEvent 那一次 --&gt;</pre>
+    <div class="file">components/paper-button · paper-row · photo-tile / index.wxml（另给 s03.run() 加防连点）</div>
+  </div>
+
+  <div class="card">
+    <span class="tag t-fix">视频</span>
+    <h2>② 视频都没播放 —— 因为首页压根没有视频</h2>
+    <p>首页「生活流」每一帧用的是一张<b>静态 JPG</b>（资源映射返回的是 <code>.jpg</code>），
+       移植时没接上视频，所以没有任何东西可播。封面页（S00）的视频本身是好的
+       （实测 600×862 / h264 / 5.04s / ≈195KB，路径与编码都正常）。</p>
+    <p>已给首页接上 live 视频：新增 <code>art.sceneVideoFor(clip)</code>，swiper 里
+       <b>只给当前帧挂一个 <code>&lt;video&gt;</code></b>（避免 9 条同时播放），静态图退居 poster / 加载失败兜底。</p>
+    <div class="file">utils/art.js · pages/s01/index.{js,wxml,wxss}</div>
+  </div>
+
+  <div class="card">
+    <span class="tag t-fix">布局</span>
+    <h2>③ 页面「下面一堆空白 / 黑的」</h2>
+    <p>根节点用 <code>height:100%</code>，而 <code>page</code> 的高度是 auto → 撑不满一屏，
+       内容不够高时下半屏就露出深色的 page 底色。</p>
+    <p>记录页改成 <code>100vh</code>；另外「我的数字生命 / 装扮 / 添加好友 / 随机串门 / 故事」
+       五页的根节点原本没有任何高度，统一挂上全局工具类
+       <code>.fill-page { height:100vh }</code>。相机页同样修正。</p>
+    <div class="file">app.wxss（新增 .fill-page） · s20 / s16 / s17 / s18 / s19 / s22 / s21</div>
+  </div>
+
+  <div class="card">
+    <span class="tag t-fix">顶栏</span>
+    <h2>④ 顶栏撞状态栏/胶囊 + 假返回</h2>
+    <p>顶栏组件原来靠 <code>env(safe-area-inset-top)</code> 留白（开发者工具里恒为 0，等于没留），
+       且右侧内容直接顶到微信胶囊下面。已改成组件自己算：
+       <code>topPad = 状态栏高 + 10</code>、<code>rightPad = (屏宽 − 胶囊.left) + 8</code>。
+       用到这个组件的 19 个页面一并受益。</p>
+    <p>「返回」还加了兜底：<b>没有上一页时回首页</b>，不再出现「点了没反应」的死返回。
+       另外 <b>共创 / 记忆盒是 tab 页</b>（用底部导航切换），却在顶栏画了返回箭头——已去掉。</p>
+    <div class="file">components/top-bar/index.{js,wxml} · s03 / s04 / s20</div>
+  </div>
+
+  <div class="card">
+    <span class="tag t-fix">数据</span>
+    <h2>⑤ 共创完点「去记录里看看」，进去却是空的</h2>
+    <p>共创结果只写进了「记忆盒·共创」，而<b>记录页读的是另一份数据</b>，两边不通 →
+       点过去必然一片空白。已让共创完成时同步写一笔往来，记录页立刻能看到这次共创。
+       冒烟验证：共创 0→1、往来 0→1、记录页分组 ≥1。</p>
+    <div class="file">utils/data.js · createCoFragment</div>
+  </div>
+
+  <div class="card">
+    <span class="tag t-fix">布局</span>
+    <h2>⑥ 记忆盒详情「照片留白那么多」</h2>
+    <p>点开一帧后的详情相纸默认宽只有 280rpx 且左对齐，右边空出一大片。
+       已加宽到 460rpx 并改为<b>居中</b>，按钮随之居中。</p>
+    <div class="file">pages/s04/index.{wxml,wxss}</div>
+  </div>
+
+  <div class="card ok">
+    <h2>复测清单（开发者工具里依次点）</h2>
+    <ul>
+      <li><span class="num">1</span>首页：应看到苔米在<b>动</b>（视频），左右滑切帧仍正常</li>
+      <li><span class="num">2</span>共创：选图 → 开始共创 → 底部「最近的共创」<b>只出现 1 张</b>；再点「去记录里看看」，记录页应<b>有内容</b>且能返回</li>
+      <li><span class="num">3</span>记忆盒：点任一帧看详情，相纸<b>居中且不过小</b>；「收藏」点一下应真的变「已收藏」</li>
+      <li><span class="num">4</span>记录 / 装扮 / 添加好友 / 随机串门 / 故事：底部应<b>铺满奶油纸</b>，不再露出深色底</li>
+      <li><span class="num">5</span>各内容页顶栏：标题与右上角按钮<b>不压状态栏、不压胶囊</b></li>
+      <li><span class="num">6</span>任意二级页：返回箭头都能<b>回到上一页</b>；共创/记忆盒顶栏<b>不再有返回箭头</b></li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>仍未处理（诚实标注）</h2>
+    <ul>
+      <li><b>包体积 ≈7.3MB</b> 仍超单包 2MB（4 张角色 PNG 各约 1MB 是大头）。本地靠
+          <code>bigPackageSizeSupport</code> 可编译，<b>正式发布须分包 + 压缩角色 PNG</b>。</li>
+      <li>数据层仍是内存 mock，刷新即还原（接后端只需换 <code>utils/data.js</code>）。</li>
+      <li>共创页只保留了一条「相册选图」的旧路子，主入口「召唤出镜」仍需相机真机调试。</li>
+    </ul>
+  </div>
+
+</div>
+</body>
+</html>

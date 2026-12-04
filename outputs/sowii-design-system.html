@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sowii 视觉与组件设计系统 · 秃秃的数字生活</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Baloo+2:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* ============================================================
+   SOWII DESIGN TOKENS —— 设计令牌（实测 + 品牌提炼）
+   ============================================================ */
+:root{
+  /* —— 纸面 / 表面 —— */
+  --paper:#F7F3E9;        /* 暖奶油纸底（实测） */
+  --paper-2:#FBF6EC;
+  --card:#FFFBF2;         /* 白卡 */
+  --sunken:#EFE6D2;       /* 凹陷纸 */
+  --kraft:#E5D0B3;        /* 深米 / 牛皮纸（实测） */
+  --white:#FFFFFF;
+
+  /* —— 墨色 —— */
+  --ink:#3B352B;
+  --ink-2:#6E6656;
+  --ink-3:#9C9383;
+  --line:rgba(59,53,43,.12);
+  --dash:rgba(59,53,43,.22);
+
+  /* —— 品牌色 —— */
+  --accent:#986D51;       /* 暖棕（蘑菇帽 / 主色，实测） */
+  --accent-soft:#C9A187;
+  --coral:#E08A5A;        /* 暖橙（次色） */
+  --coral-soft:#F3D3BE;
+  --moss:#7E9163;         /* 苔绿 */
+  --moss-deep:#5E6F47;
+
+  /* —— 一日一菇 · 七色心情 —— */
+  --m1:#7FA8C9; --m2:#E6916B; --m3:#9CB36B;
+  --m4:#B49AD6; --m5:#E8C46A; --m6:#E7A6B0; --m7:#7FA98C;
+
+  /* —— 圆角 —— */
+  --r-lg:26px; --r-md:18px; --r-sm:12px; --r-pill:999px;
+
+  /* —— 阴影（暖调柔影） —— */
+  --sh-1:0 6px 18px rgba(120,95,60,.10);
+  --sh-2:0 14px 34px rgba(120,95,60,.16);
+  --sh-card:0 10px 28px rgba(120,95,60,.14);
+  --sh-lift:0 18px 44px rgba(120,95,60,.20);
+  --ring:0 0 0 4px rgba(152,109,81,.22);
+
+  /* —— 间距阶梯 —— */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px;
+  --s6:32px; --s7:48px; --s8:64px;
+
+  /* —— 字体 —— */
+  --f-round:"ZCOOL KuaiLe","Baloo 2","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --f-body:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+
+  /* —— 字号阶梯 —— */
+  --t-display:clamp(30px,4.4vw,44px);
+  --t-h1:26px; --t-h2:20px; --t-h3:17px;
+  --t-body:15px; --t-small:13px; --t-cap:12px;
+}
+
+/* ============================================================
+   BASE
+   ============================================================ */
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--f-body);
+  color:var(--ink);
+  font-size:var(--t-body);
+  line-height:1.6;
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(255,250,236,.9), rgba(247,243,233,0) 60%),
+    radial-gradient(90% 60% at 100% 0%, rgba(231,166,176,.10), transparent 55%),
+    radial-gradient(90% 60% at 0% 100%, rgba(127,169,201,.10), transparent 55%),
+    var(--paper);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
+}
+/* 极淡纸纹 */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:radial-gradient(rgba(120,95,60,.05) 1px, transparent 1px);
+  background-size:22px 22px;
+}
+.wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 var(--s5) var(--s8)}
+h1,h2,h3,.round{font-family:var(--f-round);font-weight:400;letter-spacing:.5px}
+a{color:inherit;text-decoration:none}
+.muted{color:var(--ink-2)}
+.cap{font-size:var(--t-cap);color:var(--ink-3);letter-spacing:.12em;text-transform:uppercase}
+.star{color:var(--coral)}
+
+/* ============================================================
+   BRAND BAR
+   ============================================================ */
+.brandbar{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;gap:var(--s4);
+  padding:var(--s3) var(--s5);
+  background:rgba(251,246,236,.82);
+  backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-round);font-size:20px}
+.brand .mush-svg{width:34px;height:34px;filter:drop-shadow(0 4px 8px rgba(120,95,60,.18))}
+.brand small{font-family:var(--f-body);font-size:11px;color:var(--ink-3);display:block;letter-spacing:.18em}
+.nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.nav a{
+  font-size:var(--t-small);padding:8px 14px;border-radius:var(--r-pill);
+  color:var(--ink-2);transition:.18s;
+}
+.nav a:hover{background:var(--card);color:var(--ink);box-shadow:var(--sh-1)}
+
+/* ============================================================
+   SECTION
+   ============================================================ */
+section{padding-top:var(--s8);scroll-margin-top:72px}
+.sec-head{margin-bottom:var(--s5)}
+.sec-head h2{font-size:var(--t-h1);display:flex;align-items:center;gap:10px}
+.sec-head p{color:var(--ink-2);margin-top:6px;max-width:62ch}
+
+/* 纸卡通用 */
+.panel{
+  background:var(--card);border-radius:var(--r-lg);
+  box-shadow:var(--sh-card);border:1px solid var(--line);
+  padding:var(--s5);
+}
+.panel + .panel{margin-top:var(--s5)}
+
+/* ============================================================
+   TOKENS GRID
+   ============================================================ */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s4)}
+.swatch{border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-1);border:1px solid var(--line)}
+.swatch .chip{height:74px}
+.swatch .meta{padding:10px 12px;background:var(--card)}
+.swatch .meta b{font-size:var(--t-small);display:block}
+.swatch .meta span{font-size:11px;color:var(--ink-3);font-family:ui-monospace,monospace}
+
+.type-row{display:flex;align-items:baseline;gap:var(--s5);padding:12px 0;border-bottom:1px dashed var(--dash)}
+.type-row:last-child{border-bottom:0}
+.type-row .lab{width:96px;flex:none;color:var(--ink-3);font-size:var(--t-small)}
+.type-row .samp{flex:1}
+.t-display{font-family:var(--f-round);font-size:var(--t-display);line-height:1.1}
+.t-h1{font-family:var(--f-round);font-size:var(--t-h1)}
+.t-h2{font-family:var(--f-round);font-size:var(--t-h2)}
+.t-h3{font-family:var(--f-round);font-size:var(--t-h3)}
+.t-body{font-size:var(--t-body)}
+.t-small{font-size:var(--t-small);color:var(--ink-2)}
+.t-cap{font-size:var(--t-cap);color:var(--ink-3);letter-spacing:.12em}
+
+.token-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--s5);margin-top:var(--s5)}
+.token-box{background:var(--paper-2);border-radius:var(--r-md);padding:var(--s4);border:1px solid var(--line)}
+.token-box h4{font-family:var(--f-round);font-size:var(--t-h3);margin-bottom:var(--s3)}
+.radius-demo{display:flex;gap:var(--s3);align-items:flex-end}
+.radius-demo .r{background:var(--accent-soft);width:54px;height:54px;border:2px solid var(--accent)}
+.shadow-demo{display:flex;gap:var(--s4);align-items:center;flex-wrap:wrap}
+.shadow-demo .s{width:80px;height:54px;background:var(--card);border-radius:var(--r-md)}
+.spacing-demo{display:flex;align-items:flex-end;gap:0}
+.spacing-demo .sp{background:var(--moss);opacity:.5;border-radius:3px}
+
+/* ============================================================
+   COMPONENTS
+   ============================================================ */
+.block{margin-bottom:var(--s6)}
+.block > .lab{display:flex;align-items:center;gap:8px;margin-bottom:var(--s4)}
+.block > .lab .tag{margin-left:auto;font-size:11px;color:var(--ink-3);background:var(--sunken);padding:3px 10px;border-radius:var(--r-pill)}
+.row{display:flex;gap:var(--s3);flex-wrap:wrap;align-items:center}
+
+/* —— BUTTON —— */
+.btn{
+  font-family:var(--f-round);font-size:var(--t-body);
+  border:none;cursor:pointer;border-radius:var(--r-pill);
+  padding:12px 22px;display:inline-flex;align-items:center;gap:8px;
+  transition:transform .14s ease, box-shadow .18s ease, background .18s;
+  box-shadow:var(--sh-1);
+}
+.btn:focus-visible{outline:none;box-shadow:var(--ring)}
+.btn-primary{background:linear-gradient(180deg,#A8795C,var(--accent));color:#FFF7EC}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:var(--sh-lift)}
+.btn-primary:active{transform:translateY(0) scale(.97)}
+.btn-secondary{background:var(--card);color:var(--ink);border:1.5px solid var(--kraft)}
+.btn-secondary:hover{transform:translateY(-2px);box-shadow:var(--sh-2);border-color:var(--accent-soft)}
+.btn-ghost{background:transparent;color:var(--accent);box-shadow:none}
+.btn-ghost:hover{background:var(--coral-soft)}
+.btn-coral{background:linear-gradient(180deg,#E89B6E,var(--coral));color:#FFF7EC}
+.btn-coral:hover{transform:translateY(-2px);box-shadow:var(--sh-lift)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-selected{background:var(--moss);color:#fff;box-shadow:var(--sh-2)}
+.btn-lg{padding:15px 30px;font-size:var(--t-h3)}
+.btn-sm{padding:8px 16px;font-size:var(--t-small)}
+
+/* —— INPUT —— */
+.field{display:flex;flex-direction:column;gap:6px;min-width:240px;flex:1}
+.field label{font-size:var(--t-small);color:var(--ink-2)}
+.input{
+  font-family:var(--f-body);font-size:var(--t-body);color:var(--ink);
+  background:var(--paper-2);border:1.5px solid var(--kraft);
+  border-radius:var(--r-md);padding:12px 14px;transition:.18s;width:100%;
+}
+.input::placeholder{color:var(--ink-3)}
+.input:hover{border-color:var(--accent-soft)}
+.input:focus{outline:none;border-color:var(--accent);background:var(--card);box-shadow:var(--ring)}
+.input:disabled{background:var(--sunken);color:var(--ink-3);cursor:not-allowed}
+.input.error{border-color:#C8553B;background:#FCEDE8}
+.input.error:focus{box-shadow:0 0 0 4px rgba(200,85,59,.18)}
+
+/* —— CARD —— */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--s4)}
+.card{
+  background:var(--card);border:1.5px solid var(--line);border-radius:var(--r-lg);
+  padding:var(--s4);box-shadow:var(--sh-1);transition:.2s;cursor:default;
+}
+.card:hover{transform:translateY(-4px);box-shadow:var(--sh-2);border-color:var(--accent-soft)}
+.card.selected{border-color:var(--moss);box-shadow:0 0 0 3px rgba(126,145,99,.25),var(--sh-2)}
+.card .thumb{height:120px;border-radius:var(--r-md);background:linear-gradient(135deg,var(--m3),var(--m1));margin-bottom:var(--s3)}
+.card h4{font-family:var(--f-round);font-size:var(--t-h3);margin-bottom:4px}
+.card p{font-size:var(--t-small);color:var(--ink-2)}
+
+/* —— TAB / NAV —— */
+.tabs{display:flex;gap:var(--s4);border-bottom:2px solid var(--line);margin-bottom:var(--s4)}
+.tab{
+  font-family:var(--f-round);font-size:var(--t-body);color:var(--ink-2);
+  background:none;border:none;cursor:pointer;padding:10px 4px;position:relative;transition:.18s;
+}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--accent)}
+.tab.active::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:3px;border-radius:3px;background:var(--accent)}
+.tabpanel{display:none;animation:fade .3s ease}
+.tabpanel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{
+  font-size:var(--t-small);padding:8px 16px;border-radius:var(--r-pill);
+  background:var(--card);border:1.5px solid var(--kraft);color:var(--ink-2);cursor:pointer;transition:.18s;
+}
+.pill:hover{border-color:var(--accent-soft);transform:translateY(-1px)}
+.pill.active{background:var(--accent);color:#FFF7EC;border-color:var(--accent)}
+
+/* —— CHIP / TAG —— */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{
+  font-size:var(--t-small);padding:5px 13px;border-radius:var(--r-pill);
+  background:var(--coral-soft);color:#8a4a2c;font-weight:600;
+}
+.chip.moss{background:rgba(126,145,99,.18);color:var(--moss-deep)}
+.chip.ghost{background:transparent;border:1.5px dashed var(--dash);color:var(--ink-2)}
+
+/* —— TOGGLE —— */
+.toggle{display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.toggle .track{width:50px;height:28px;border-radius:var(--r-pill);background:var(--sunken);position:relative;transition:.2s;border:1.5px solid var(--line)}
+.toggle .knob{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:var(--sh-1);transition:.2s}
+.toggle.on .track{background:var(--moss)}
+.toggle.on .knob{left:24px}
+
+/* —— LIST —— */
+.list{background:var(--card);border-radius:var(--r-lg);border:1px solid var(--line);overflow:hidden;box-shadow:var(--sh-1)}
+.list-row{display:flex;align-items:center;gap:var(--s3);padding:14px var(--s4);border-bottom:1px solid var(--line);transition:.16s;cursor:pointer}
+.list-row:last-child{border-bottom:0}
+.list-row:hover{background:var(--paper-2)}
+.list-row.selected{background:rgba(126,145,99,.12);box-shadow:inset 3px 0 0 var(--moss)}
+.list-row .ava{width:40px;height:40px;border-radius:50%;background:var(--m1);flex:none;display:grid;place-items:center;color:#fff;font-family:var(--f-round)}
+.list-row .txt{flex:1;min-width:0}
+.list-row .txt b{font-size:var(--t-body)}
+.list-row .txt span{font-size:var(--t-small);color:var(--ink-3)}
+.list-row .meta{font-size:var(--t-small);color:var(--ink-3)}
+
+/* —— MODAL —— */
+.modal-mask{position:fixed;inset:0;background:rgba(59,53,43,.42);backdrop-filter:blur(3px);display:none;place-items:center;z-index:90;padding:var(--s5)}
+.modal-mask.open{display:grid;animation:fade .2s ease}
+.modal{background:var(--card);border-radius:var(--r-lg);max-width:420px;width:100%;box-shadow:var(--sh-lift);padding:var(--s5);transform:translateY(0);border:1px solid var(--line)}
+.modal h3{font-size:var(--t-h2);margin-bottom:8px}
+.modal .modal-foot{display:flex;gap:var(--s3);justify-content:flex-end;margin-top:var(--s5)}
+
+/* —— 空态（虚线框 + 胶带） —— */
+.empty{border:2px dashed var(--dash);border-radius:var(--r-lg);padding:var(--s6) var(--s5);text-align:center;color:var(--ink-2);background:rgba(255,251,242,.5)}
+.empty .mush-svg{width:72px;height:72px;margin-bottom:var(--s3)}
+
+/* ============================================================
+   MUSHROOM (秃秃) —— 内联 SVG，可换帽色
+   ============================================================ */
+.mush-svg{display:block}
+.mush-svg .cap{fill:var(--cap,#986D51)}
+.mush-svg .stem{fill:#FFF3E6;stroke:rgba(59,53,43,.10)}
+.mush-svg .spot{fill:#FFFBF2;opacity:.85}
+.mush-svg .eye{fill:#3B352B}
+.mush-svg .glint{fill:#fff}
+.mush-svg .blush{fill:#E6916B;opacity:.5}
+.mush-svg .smile{fill:none;stroke:#3B352B;stroke-width:2.6;stroke-linecap:round}
+
+/* ============================================================
+   SCREEN MOCKS
+   ============================================================ */
+.screen{background:var(--paper-2);border-radius:var(--r-lg);border:1px solid var(--line);box-shadow:var(--sh-2);overflow:hidden}
+.screen .topbar{display:flex;align-items:center;gap:12px;padding:var(--s4) var(--s5);background:rgba(255,251,242,.7);border-bottom:1px solid var(--line)}
+.screen .topbar .title{font-family:var(--f-round);font-size:var(--t-h2)}
+.screen .topbar .back{width:34px;height:34px;border-radius:50%;background:var(--card);box-shadow:var(--sh-1);display:grid;place-items:center;color:var(--ink-2)}
+.screen .body{padding:var(--s5)}
+
+/* 生活剧场 hero */
+.stage{position:relative;border-radius:var(--r-lg);overflow:hidden;min-height:260px;background:linear-gradient(180deg,#FCE9D6 0%,#F6D9C2 38%,#E9C9A8 100%);padding:var(--s5);display:flex;flex-direction:column;justify-content:flex-end}
+.stage .sky-glow{position:absolute;inset:0;background:radial-gradient(60% 50% at 70% 18%,rgba(255,247,220,.8),transparent 60%)}
+.stage .mush-hero{position:absolute;right:6%;bottom:8%;width:140px;height:140px;filter:drop-shadow(0 12px 20px rgba(120,95,60,.25));animation:bob 4s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.status-pill{display:inline-flex;align-items:center;gap:7px;background:rgba(255,251,242,.85);border-radius:var(--r-pill);padding:6px 14px;font-size:var(--t-small);box-shadow:var(--sh-1);width:fit-content;position:relative;z-index:2}
+.status-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--moss)}
+.stage .scene-cap{position:relative;z-index:2;font-family:var(--f-round);font-size:var(--t-h2);margin-top:10px;color:#5a4632}
+.stage .scene-sub{position:relative;z-index:2;color:#7a6450;font-size:var(--t-small)}
+
+.timeline{margin-top:var(--s5);display:flex;flex-direction:column;gap:0}
+.tl{display:flex;gap:var(--s4);padding:var(--s3) 0;position:relative}
+.tl .node{width:14px;flex:none;display:flex;flex-direction:column;align-items:center}
+.tl .node .circ{width:13px;height:13px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(152,109,81,.18)}
+.tl .node .line{flex:1;width:2px;background:var(--dash);margin-top:4px}
+.tl:last-child .node .line{display:none}
+.tl .content{flex:1;background:var(--card);border-radius:var(--r-md);padding:12px 14px;box-shadow:var(--sh-1);border:1px solid var(--line)}
+.tl .content .time{font-size:11px;color:var(--ink-3);font-family:ui-monospace,monospace}
+.tl .content b{font-family:var(--f-round);font-size:var(--t-h3)}
+
+/* 拍立得拼贴 */
+.collage{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s5);padding:var(--s5) var(--s4)}
+.polaroid{background:var(--card);padding:10px 10px 36px;border-radius:8px;box-shadow:var(--sh-2);position:relative;transition:.2s}
+.polaroid:hover{transform:rotate(0deg) scale(1.03)!important;z-index:5}
+.polaroid .photo{height:130px;border-radius:4px;background:linear-gradient(135deg,var(--m4),var(--m6))}
+.polaroid .cap{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-family:var(--f-round);font-size:var(--t-small);color:var(--ink-2)}
+.tape{position:absolute;top:-12px;left:50%;transform:translateX(-50%) rotate(-3deg);width:64px;height:22px;background:rgba(226,209,175,.85);box-shadow:var(--sh-1);border-radius:2px}
+.polaroid:nth-child(1){transform:rotate(-4deg)}
+.polaroid:nth-child(2){transform:rotate(3deg)}
+.polaroid:nth-child(3){transform:rotate(-2deg)}
+.polaroid.slot{background:transparent;border:2px dashed var(--dash);box-shadow:none;display:grid;place-items:center;color:var(--ink-3);min-height:180px}
+
+/* 记忆盒网格 */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:var(--s4)}
+.gphoto{position:relative;border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-1);aspect-ratio:4/5;background:linear-gradient(135deg,var(--m1),var(--m3))}
+.gphoto .live{position:absolute;top:8px;left:8px;background:rgba(255,251,242,.9);border-radius:var(--r-pill);padding:3px 10px;font-size:11px;color:var(--accent);display:flex;align-items:center;gap:5px}
+.gphoto .live .ld{width:6px;height:6px;border-radius:50%;background:var(--coral);animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.gphoto .gcap{position:absolute;left:0;right:0;bottom:0;padding:18px 12px 10px;background:linear-gradient(transparent,rgba(59,53,43,.55));color:#fff;font-family:var(--f-round);font-size:var(--t-small)}
+
+/* ============================================================
+   FOOTER / SPEC
+   ============================================================ */
+.spec{background:var(--card);border-radius:var(--r-lg);border:1px solid var(--line);box-shadow:var(--sh-card);padding:var(--s5)}
+.spec h3{font-family:var(--f-round);font-size:var(--t-h2);margin:var(--s4) 0 var(--s2)}
+.spec h3:first-child{margin-top:0}
+.spec ul{margin:0;padding-left:20px;color:var(--ink-2)}
+.spec li{margin:6px 0}
+.spec code{background:var(--sunken);padding:2px 7px;border-radius:6px;font-family:ui-monospace,monospace;font-size:12px;color:var(--accent)}
+footer{padding:var(--s7) 0 var(--s8);text-align:center;color:var(--ink-3);font-size:var(--t-small)}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width:720px){
+  .wrap{padding:0 var(--s4) var(--s7)}
+  .brandbar{flex-wrap:wrap;gap:var(--s3)}
+  .nav{width:100%;margin-left:0;justify-content:flex-start}
+  .nav a{padding:7px 12px}
+  .sec-head h2{font-size:var(--t-h2)}
+  .tabs{overflow-x:auto}
+  .stage .mush-hero{width:104px;height:104px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ BRAND BAR ============ -->
+<div class="brandbar">
+  <div class="brand">
+    <span class="mush" data-cap="#986D51"></span>
+    <div>Sowii<small>DIGITAL LIFE · 秃秃</small></div>
+  </div>
+  <nav class="nav">
+    <a href="#tokens">设计令牌</a>
+    <a href="#components">组件库</a>
+    <a href="#home">生活剧场</a>
+    <a href="#notes">共创笔记</a>
+    <a href="#gallery">记忆盒</a>
+    <a href="#spec">设计规范</a>
+  </nav>
+</div>
+
+<div class="wrap">
+
+  <!-- ============ HERO ============ -->
+  <section style="padding-top:var(--s7)">
+    <div class="panel" style="display:flex;align-items:center;gap:var(--s5);flex-wrap:wrap">
+      <span class="mush" data-cap="#986D51" style="width:110px;height:110px"></span>
+      <div style="flex:1;min-width:260px">
+        <div class="cap">VISUAL & COMPONENT DESIGN SYSTEM</div>
+        <h1 style="font-size:var(--t-display);line-height:1.15;margin:6px 0">把秃秃的日子，<br/>过成一本手账。</h1>
+        <p class="muted">治愈系 · 暖奶油纸 · 低密度留白 · 圆体标题 · 拍立得拼贴。以下为 Sowii 视觉语言与全组件状态规范，可直接移植到小程序 / Web。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TOKENS ============ -->
+  <section id="tokens">
+    <div class="sec-head">
+      <h2><span class="star">✦</span> 设计令牌 Design Tokens</h2>
+      <p>所有页面与组件只消费令牌，保证配色、圆角、阴影、间距全站统一。色板经实采 sowii 参考图校准。</p>
+    </div>
+
+    <div class="panel">
+      <h3 style="font-family:var(--f-round);font-size:var(--t-h3);margin-bottom:var(--s4)">配色 Color</h3>
+      <div class="swatches" id="swatches"></div>
+    </div>
+
+    <div class="panel">
+      <h3 style="font-family:var(--f-round);font-size:var(--t-h3);margin-bottom:var(--s4)">字体与字号 Typography</h3>
+      <div class="type-row"><div class="lab">Display</div><div class="samp t-display">秃秃今天去公园啦</div></div>
+      <div class="type-row"><div class="lab">H1</div><div class="samp t-h1">生活剧场</div></div>
+      <div class="type-row"><div class="lab">H2</div><div class="samp t-h2">它的一天</div></div>
+      <div class="type-row"><div class="lab">H3</div><div class="samp t-h3">清晨 · 伸懒腰</div></div>
+      <div class="type-row"><div class="lab">Body</div><div class="samp t-body">打开 App，看看秃秃正在忙什么——它起床、喝茶、看落日。</div></div>
+      <div class="type-row"><div class="lab">Small</div><div class="samp t-small">次留 80% · 七日留存 73%</div></div>
+      <div class="type-row"><div class="lab">Caption</div><div class="samp t-cap">DIGITAL LIFE · TUTAO</div></div>
+    </div>
+
+    <div class="token-3">
+      <div class="token-box">
+        <h4>圆角 Radius</h4>
+        <div class="radius-demo">
+          <div class="r" style="border-radius:var(--r-sm)"></div>
+          <div class="r" style="border-radius:var(--r-md)"></div>
+          <div class="r" style="border-radius:var(--r-lg)"></div>
+          <div class="r" style="border-radius:var(--r-pill)"></div>
+        </div>
+      </div>
+      <div class="token-box">
+        <h4>阴影 Shadow</h4>
+        <div class="shadow-demo">
+          <div class="s" style="box-shadow:var(--sh-1)"></div>
+          <div class="s" style="box-shadow:var(--sh-2)"></div>
+          <div class="s" style="box-shadow:var(--sh-lift)"></div>
+        </div>
+      </div>
+      <div class="token-box">
+        <h4>间距 Spacing</h4>
+        <div class="spacing-demo" id="spacing"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ COMPONENTS ============ -->
+  <section id="components">
+    <div class="sec-head">
+      <h2><span class="star">✦</span> 组件库 Components</h2>
+      <p>按钮 / 输入框 / 卡片 / 导航标签 / 弹窗 / 列表 / 标签 / 开关——均含默认、悬停、聚焦、禁用、选中态，风格一致。</p>
+    </div>
+
+    <!-- BUTTON -->
+    <div class="panel">
+      <div class="block" style="margin-bottom:0">
+        <div class="lab"><b style="font-family:var(--f-round)">按钮 Button</b><span class="tag">hover / active / focus / disabled / selected</span></div>
+        <div class="row" style="margin-bottom:var(--s4)">
+          <button class="btn btn-primary">主按钮</button>
+          <button class="btn btn-coral">暖橙按钮</button>
+          <button class="btn btn-secondary">次按钮</button>
+          <button class="btn btn-ghost">幽灵按钮</button>
+          <button class="btn btn-selected">已选中</button>
+          <button class="btn btn-primary" disabled>禁用</button>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary btn-lg">大号</button>
+          <button class="btn btn-primary">标准</button>
+          <button class="btn btn-primary btn-sm">小号</button>
+          <button class="btn btn-coral">＋ 写纸条</button>
+          <button class="btn btn-secondary">查看详情</button>
+        </div>
+        <p class="cap" style="margin-top:var(--s4)">提示：把光标移到按钮上可见悬停浮起；Tab 聚焦可见暖棕描边环；点击有轻微回弹。</p>
+      </div>
+    </div>
+
+    <!-- INPUT -->
+    <div class="panel">
+      <div class="block" style="margin-bottom:0">
+        <div class="lab"><b style="font-family:var(--f-round)">输入框 Input</b><span class="tag">default / focus / disabled / error</span></div>
+        <div class="row" style="align-items:flex-end">
+          <div class="field"><label>给秃秃写句话</label><input class="input" placeholder="今天天气真好，一起去散步吧～" /></div>
+          <div class="field"><label>聚焦态</label><input class="input focus-demo" placeholder="点这里看聚焦描边" /></div>
+        </div>
+        <div class="row" style="align-items:flex-end;margin-top:var(--s4)">
+          <div class="field"><label>禁用态</label><input class="input" placeholder="不可编辑" disabled value="它正在睡觉…" /></div>
+          <div class="field"><label>错误态</label><input class="input error" placeholder="昵称不能为空" value="   " /></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD -->
+    <div class="panel">
+      <div class="block" style="margin-bottom:0">
+        <div class="lab"><b style="font-family:var(--f-round)">卡片 Card</b><span class="tag">hover / selected</span></div>
+        <div class="cards">
+          <div class="card"><div class="thumb"></div><h4>森林探险</h4><p>红色秃秃解锁的新场景</p></div>
+          <div class="card"><div class="thumb" style="background:linear-gradient(135deg,var(--m6),var(--m4))"></div><h4>海边度假</h4><p>紫色秃秃的夏日</p></div>
+          <div class="card selected"><div class="thumb" style="background:linear-gradient(135deg,var(--m2),var(--m5))"></div><h4>草原漫步 ✦</h4><p>当前选中 · 苔绿描边</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB + NAV -->
+    <div class="panel">
+      <div class="block" style="margin-bottom:0">
+        <div class="lab"><b style="font-family:var(--f-round)">导航 / 标签 Nav & Tabs</b><span class="tag">active 下划线 / 选中胶囊</span></div>
+        <div class="tabs" id="tabs">
+          <button class="tab active" data-t="t1">生活剧场</button>
+          <button class="tab" data-t="t2">共创笔记</button>
+          <button class="tab" data-t="t3">记忆盒</button>
+        </div>
+        <div class="tabpanel active" id="t1">生活剧场：时间线与现实同步，打开 App 即见秃秃过去 24 小时。</div>
+        <div class="tabpanel" id="t2">共创笔记：把照片交给秃秃，它钻进你的画面生成专属涂鸦。</div>
+        <div class="tabpanel" id="t3">记忆盒：集齐不同造型，解锁专属故事与限定短片。</div>
+
+        <div class="pills" style="margin-top:var(--s5)">
+          <span class="pill active">全部</span>
+          <span class="pill">在家</span>
+          <span class="pill">出门</span>
+          <span class="pill">实况</span>
+          <span class="pill">收藏</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHIP / TOGGLE / LIST / MODAL -->
+    <div class="panel">
+      <div class="block" style="margin-bottom:var(--s5)">
+        <div class="lab"><b style="font-family:var(--f-round)">标签 Chip</b></div>
+        <div class="chips">
+          <span class="chip">治愈</span>
+          <span class="chip moss">收藏</span>
+          <span class="chip ghost">＋ 自定义</span>
+        </div>
+      </div>
+      <div class="block" style="margin-bottom:var(--s5)">
+        <div class="lab"><b style="font-family:var(--f-round)">开关 Toggle</b></div>
+        <div class="row">
+          <div class="toggle on" data-toggle><div class="track"><div class="knob"></div></div><span>在家提醒</span></div>
+          <div class="toggle" data-toggle><div class="track"><div class="knob"></div></div><span>实况推送</span></div>
+        </div>
+      </div>
+      <div class="block" style="margin-bottom:var(--s5)">
+        <div class="lab"><b style="font-family:var(--f-round)">列表 List</b><span class="tag">hover / selected</span></div>
+        <div class="list">
+          <div class="list-row selected"><div class="ava">秃</div><div class="txt"><b>秃秃 · 主场</b><span>在家 · 发呆放空</span></div><div class="meta">现在</div></div>
+          <div class="list-row"><div class="ava" style="background:var(--m2)">蓝</div><div class="txt"><b>蓝帽秃秃</b><span>海边度假中</span></div><div class="meta">2h</div></div>
+          <div class="list-row"><div class="ava" style="background:var(--m4)">紫</div><div class="txt"><b>紫帽秃秃</b><span>收集落叶</span></div><div class="meta">昨天</div></div>
+        </div>
+      </div>
+      <div class="block" style="margin-bottom:0">
+        <div class="lab"><b style="font-family:var(--f-round)">弹窗 Modal</b><span class="tag">open / close / backdrop</span></div>
+        <button class="btn btn-primary" id="openModal">打开弹窗</button>
+      </div>
+    </div>
+
+    <!-- 空态 -->
+    <div class="panel">
+      <div class="block" style="margin-bottom:0">
+        <div class="lab"><b style="font-family:var(--f-round)">空态 Empty</b></div>
+        <div class="empty">
+          <span class="mush" data-cap="#C9A187"></span>
+          <p>秃秃正在它的小世界里发呆～<br/>拍张照片分享给它，看看它会钻进哪段回忆。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: 生活剧场 ============ -->
+  <section id="home">
+    <div class="sec-head">
+      <h2><span class="star">✦</span> 页面示例 · 生活剧场</h2>
+      <p>首屏即秃秃的生活现场：暖色舞台 + 浮层角色 + 状态胶囊 + 当日时间轴。</p>
+    </div>
+    <div class="screen">
+      <div class="topbar">
+        <div class="back">‹</div>
+        <div class="title">生活剧场</div>
+        <div style="margin-left:auto" class="mush" data-cap="#986D51" style="width:30px;height:30px"></div>
+      </div>
+      <div class="body">
+        <div class="stage">
+          <div class="sky-glow"></div>
+          <span class="mush mush-hero" data-cap="#986D51"></span>
+          <div class="status-pill"><span class="dot"></span> 在家 · 发呆放空</div>
+          <div class="scene-cap">午后的秃秃，晒着太阳打盹</div>
+          <div class="scene-sub">它不说话，但一直在那儿陪你</div>
+        </div>
+
+        <div class="timeline">
+          <div class="tl"><div class="node"><div class="circ"></div><div class="line"></div></div>
+            <div class="content"><div class="time">08:12</div><b>清晨 · 伸懒腰</b><div class="muted" style="font-size:var(--t-small)">迎着阳光慢慢醒过来</div></div></div>
+          <div class="tl"><div class="node"><div class="circ"></div><div class="line"></div></div>
+            <div class="content"><div class="time">12:30</div><b>午间 · 做饭</b><div class="muted" style="font-size:var(--t-small)">在厨房鼓捣小点心</div></div></div>
+          <div class="tl"><div class="node"><div class="circ"></div><div class="line"></div></div>
+            <div class="content"><div class="time">18:05</div><b>傍晚 · 看落日</b><div class="muted" style="font-size:var(--t-small)">趴在窗边等晚霞</div></div></div>
+          <div class="tl"><div class="node"><div class="circ" style="background:var(--kraft)"></div></div>
+            <div class="content"><div class="time">22:40</div><b>深夜 · 安眠</b><div class="muted" style="font-size:var(--t-small)">蜷进小被窝</div></div></div>
+        </div>
+
+        <div class="row" style="margin-top:var(--s5)">
+          <button class="btn btn-coral">＋ 写纸条</button>
+          <button class="btn btn-secondary">召唤出镜拍照</button>
+          <button class="btn btn-ghost">查看全部 →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: 共创笔记 ============ -->
+  <section id="notes">
+    <div class="sec-head">
+      <h2><span class="star">✦</span> 页面示例 · 共创笔记</h2>
+      <p>拍立得 + 胶带拼贴，每张略旋转，营造手账感；末位为虚线空槽引导创作。</p>
+    </div>
+    <div class="screen">
+      <div class="topbar">
+        <div class="back">‹</div>
+        <div class="title">共创笔记</div>
+        <button class="btn btn-primary btn-sm" style="margin-left:auto">＋ 新建</button>
+      </div>
+      <div class="body">
+        <div class="collage">
+          <div class="polaroid"><div class="tape"></div><div class="photo" style="background:linear-gradient(135deg,var(--m3),var(--m1))"></div><div class="cap">雨后的公园</div></div>
+          <div class="polaroid"><div class="tape"></div><div class="photo" style="background:linear-gradient(135deg,var(--m6),var(--m4))"></div><div class="cap">秃秃来我家</div></div>
+          <div class="polaroid"><div class="tape"></div><div class="photo" style="background:linear-gradient(135deg,var(--m5),var(--m2))"></div><div class="cap">夕阳下的合影</div></div>
+          <div class="polaroid slot"><span class="mush" data-cap="#C9A187" style="width:54px;height:54px"></span><div style="margin-top:8px;font-size:var(--t-small)">上传照片，让秃秃走进去</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN: 记忆盒 ============ -->
+  <section id="gallery">
+    <div class="sec-head">
+      <h2><span class="star">✦</span> 页面示例 · 记忆盒</h2>
+      <p>实况徽章 + 渐变照片卡 + 圆体说明，低密度网格大留白。</p>
+    </div>
+    <div class="screen">
+      <div class="topbar">
+        <div class="back">‹</div>
+        <div class="title">记忆盒</div>
+        <div class="pills" style="margin-left:auto"><span class="pill active">全部</span><span class="pill">实况</span></div>
+      </div>
+      <div class="body">
+        <div class="gallery">
+          <div class="gphoto" style="background:linear-gradient(135deg,var(--m1),var(--m3))"><div class="live"><span class="ld"></span>实况</div><div class="gcap">清晨的伸懒腰</div></div>
+          <div class="gphoto" style="background:linear-gradient(135deg,var(--m4),var(--m6))"><div class="live"><span class="ld"></span>实况</div><div class="gcap">公园捡落叶</div></div>
+          <div class="gphoto" style="background:linear-gradient(135deg,var(--m5),var(--m2))"><div class="gcap">夕阳合影</div></div>
+          <div class="gphoto" style="background:linear-gradient(135deg,var(--m7),var(--m1))"><div class="gcap">海边度假</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SPEC ============ -->
+  <section id="spec">
+    <div class="sec-head">
+      <h2><span class="star">✦</span> 设计规范说明 Design Spec</h2>
+      <p>移植到小程序 / Web 时，请严格按以下令牌与状态规范落地。</p>
+    </div>
+    <div class="spec">
+      <h3>一、配色 Color</h3>
+      <ul>
+        <li>纸面底色 <code>#F7F3E9</code>（暖奶油，实测校准，非中性白）；卡片 <code>#FFFBF2</code>；凹陷 <code>#EFE6D2</code>；牛皮纸 <code>#E5D0B3</code>。</li>
+        <li>主色 暖棕 <code>#986D51</code>（蘑菇帽 / 主按钮）；次色 暖橙 <code>#E08A5A</code>；苔绿点缀 <code>#7E9163</code>。</li>
+        <li>墨色 标题 <code>#3B352B</code>、次级 <code>#6E6656</code>、辅助 <code>#9C9383</code>（暖调近黑，非纯黑）。</li>
+        <li>一日一菇七色心情：<code>#7FA8C9 #E6916B #9CB36B #B49AD6 #E8C46A #E7A6B0 #7FA98C</code>，均柔彩低饱和。</li>
+      </ul>
+
+      <h3>二、字号与字体 Typography</h3>
+      <ul>
+        <li>标题用圆体 <code>ZCOOL KuaiLe / Baloo 2</code>，正文用 <code>PingFang SC / 苹方</code>；移动端圆体回退「华文圆体」。</li>
+        <li>阶梯：Display <code>30–44px</code> · H1 <code>26px</code> · H2 <code>20px</code> · H3 <code>17px</code> · Body <code>15px</code> · Small <code>13px</code> · Caption <code>12px</code>。</li>
+      </ul>
+
+      <h3>三、间距与栅格 Spacing & Grid</h3>
+      <ul>
+        <li>8pt 基准间距阶梯：<code>4 / 8 / 12 / 16 / 24 / 32 / 48 / 64px</code>。</li>
+        <li>内容屏低密度大留白，单列主区 ≤ 640px；多卡用 <code>auto-fill minmax(220px)</code> 自适应栅格。</li>
+        <li>移动端单列、桌面多列；顶栏浮层化，不在内容页使用整条标题栏。</li>
+      </ul>
+
+      <h3>四、圆角 / 阴影 / 描边 Radius & Shadow</h3>
+      <ul>
+        <li>圆角：卡片 <code>26px</code>、瓦片 <code>18px</code>、小元素 <code>12px</code>、胶囊 <code>999px</code>。</li>
+        <li>阴影均为暖调柔影：<code>sh-1</code> 静态、<code>sh-2</code> 悬停、<code>sh-lift</code> 浮起；聚焦环 <code>0 0 0 4px rgba(152,109,81,.22)</code>。</li>
+        <li>描边用 <code>1.5px</code> 暖米色；分隔用 <code>1px</code> 实线或 <code>2px</code> 虚线（手账感）。</li>
+      </ul>
+
+      <h3>五、组件状态 Component States</h3>
+      <ul>
+        <li><b>按钮</b>：默认柔影 → 悬停上浮 + 深影 → 激活回弹 <code>scale(.97)</code> → 聚焦暖棕环 → 禁用 <code>opacity .45</code> → 选中苔绿填充。</li>
+        <li><b>输入框</b>：默认纸底凹陷 → 悬停描边变浅棕 → 聚焦白底 + 暖棕描边 + 聚焦环 → 禁用灰底 → 错误红描边。</li>
+        <li><b>卡片</b>：默认柔影 → 悬停上浮 + 深影 → 选中苔绿描边 + 内描边环。</li>
+        <li><b>导航/标签</b>：选中态暖棕下划线（tab）或暖棕填充（pill）；悬停轻微上浮。</li>
+        <li><b>列表</b>：悬停纸底高亮；选中左侧苔绿竖条 + 浅绿底。</li>
+        <li><b>开关</b>：关=灰底，开=苔绿底 + 滑块右移。</li>
+        <li><b>空态</b>：虚线框 + 角色在场 + 引导文案，杜绝空白恐慌。</li>
+      </ul>
+
+      <h3>六、品牌一致性 Brand</h3>
+      <ul>
+        <li>角色「秃秃」为单一圆润蘑菇，无外露四肢、点状眼 + 高光、腮红、微笑；帽色随系列变化。</li>
+        <li>语言：在场（presence-first）、治愈、手账拼贴、时间轴叙事；拒绝 Card 堆叠 / 进度条 / 设置行式信息密度。</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>Sowii 视觉与组件设计系统 · 纯前端单文件演示 · 可直接移植到小程序 / Web</footer>
+</div>
+
+<!-- ============ MODAL ============ -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <h3>写张小纸条给秃秃 ✦</h3>
+    <p class="muted">它看到后会在未来的某个时刻回应你，制造一个小惊喜。</p>
+    <div class="field" style="margin-top:var(--s4)"><label>想说的话</label><input class="input" placeholder="今天天气真好～" /></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="closeModal">取消</button>
+      <button class="btn btn-primary" id="closeModal2">发送纸条</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* —— 注入秃秃蘑菇 SVG（可换帽色） —— */
+const MUSH = (cap) => `
+<svg viewBox="0 0 120 120" class="mush-svg" style="width:100%;height:100%">
+  <path class="stem" d="M44 62 q0 32 16 32 q16 0 16 -32 z"/>
+  <path class="cap" style="--cap:${cap}" d="M16 64 q0 -44 44 -44 q44 0 44 44 q0 9 -44 9 q-44 0 -44 -9 z"/>
+  <circle class="spot" cx="44" cy="38" r="6"/>
+  <circle class="spot" cx="76" cy="44" r="5"/>
+  <circle class="spot" cx="60" cy="28" r="4"/>
+  <ellipse class="blush" cx="40" cy="80" rx="5" ry="3"/>
+  <ellipse class="blush" cx="80" cy="80" rx="5" ry="3"/>
+  <circle class="eye" cx="50" cy="72" r="4.6"/>
+  <circle class="eye" cx="70" cy="72" r="4.6"/>
+  <circle class="glint" cx="51.6" cy="70.4" r="1.5"/>
+  <circle class="glint" cx="71.6" cy="70.4" r="1.5"/>
+  <path class="smile" d="M54 82 q6 6 12 0"/>
+</svg>`;
+document.querySelectorAll('.mush').forEach(el=>{
+  el.innerHTML = MUSH(el.dataset.cap || '#986D51');
+  if(!el.style.width){el.style.width='40px';el.style.height='40px'}
+});
+
+/* —— 色板 —— */
+const sw = [
+  ['纸底 Paper','#F7F3E9'],['白卡 Card','#FFFBF2'],['凹陷 Sunken','#EFE6D2'],['牛皮纸 Kraft','#E5D0B3'],
+  ['暖棕 Accent','#986D51'],['暖橙 Coral','#E08A5A'],['苔绿 Moss','#7E9163'],
+  ['墨色 Ink','#3B352B'],['次级 Ink2','#6E6656'],['辅助 Ink3','#9C9383'],
+  ['心情·蓝','#7FA8C9'],['心情·珊瑚','#E6916B'],['心情·绿','#9CB36B'],['心情·紫','#B49AD6'],
+  ['心情·黄','#E8C46A'],['心情·粉','#E7A6B0'],['心情·苔','#7FA98C']
+];
+document.getElementById('swatches').innerHTML = sw.map(([n,c])=>`
+  <div class="swatch"><div class="chip" style="background:${c}"></div>
+  <div class="meta"><b>${n}</b><span>${c.toUpperCase()}</span></div></div>`).join('');
+
+/* —— 间距可视化 —— */
+const sp = [4,8,12,16,24,32,48,64];
+document.getElementById('spacing').innerHTML = sp.map(h=>`<div class="sp" style="width:${h}px;height:${h}px"></div>`).join('');
+
+/* —— Tab —— */
+document.querySelectorAll('#tabs .tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('#tabs .tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tabpanel').forEach(p=>p.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.t).classList.add('active');
+  });
+});
+
+/* —— 胶囊单选 —— */
+document.querySelectorAll('.pills').forEach(group=>{
+  group.querySelectorAll('.pill').forEach(p=>{
+    p.addEventListener('click',()=>{group.querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));p.classList.add('active');});
+  });
+});
+
+/* —— 开关 —— */
+document.querySelectorAll('[data-toggle]').forEach(t=>t.addEventListener('click',()=>t.classList.toggle('on')));
+
+/* —— 列表单选 —— */
+document.querySelectorAll('.list').forEach(l=>{
+  l.querySelectorAll('.list-row').forEach(r=>r.addEventListener('click',()=>{l.querySelectorAll('.list-row').forEach(x=>x.classList.remove('selected'));r.classList.add('selected');}));
+});
+
+/* —— 弹窗 —— */
+const mask = document.getElementById('modalMask');
+document.getElementById('openModal').addEventListener('click',()=>mask.classList.add('open'));
+document.getElementById('closeModal').addEventListener('click',()=>mask.classList.remove('open'));
+document.getElementById('closeModal2').addEventListener('click',()=>mask.classList.remove('open'));
+mask.addEventListener('click',e=>{if(e.target===mask)mask.classList.remove('open')});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')mask.classList.remove('open')});
+
+/* —— 输入框聚焦演示（点击即聚焦） —— */
+document.querySelector('.focus-demo')?.addEventListener('click',e=>e.target.focus());
+</script>
+</body>
+</html>

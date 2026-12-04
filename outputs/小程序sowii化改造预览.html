@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>苔米小程序 · sowii 化改造预览</title>
+<style>
+  :root{
+    --paper:#F5EFE0; --card:#FFFBF2; --sunken:#EDE3CE; --edge:#E2D6BC;
+    --ink:#3B352B; --ink2:#6E6656; --ink3:#9C9383;
+    --moss:#6B7B4F; --moss-deep:#4C5A38; --clay:#C97B4A; --warm:#E0925A;
+    --dark:#131710; --t1:#F2F4EC;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"PingFang SC","Microsoft YaHei",sans-serif;background:
+    radial-gradient(120% 80% at 50% -10%, #FBF5E8, #EFE6D2 60%, #E6DCC4);
+    color:var(--ink);padding:28px 20px 60px}
+  h1{font-size:26px;margin:0 0 4px}
+  .sub{color:var(--ink2);font-size:14px;margin:0 0 18px}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 26px}
+  .chip{background:var(--card);border:1px solid var(--edge);border-radius:999px;
+    padding:8px 14px;font-size:13px}
+  .chip b{color:var(--clay)}
+  .chip.ok b{color:var(--moss)}
+  section{margin:0 0 40px}
+  h2{font-size:20px;margin:0 0 4px}
+  h2 small{font-size:13px;color:var(--ink3);font-weight:400}
+  .lead{color:var(--ink2);font-size:14px;margin:0 0 18px;max-width:760px;line-height:1.6}
+
+  /* —— 手机外框 —— */
+  .phones{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start}
+  .phone-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .phone-label{font-size:14px;font-weight:600}
+  .phone-label.bad{color:#B5562E}
+  .phone-label.good{color:var(--moss-deep)}
+  .phone{width:300px;height:620px;border-radius:40px;background:#1b1b1b;padding:12px;
+    box-shadow:0 26px 60px rgba(59,53,43,.28);position:relative}
+  .screen{width:100%;height:100%;border-radius:30px;overflow:hidden;position:relative;
+    background:var(--paper)}
+  .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);
+    width:120px;height:22px;background:#1b1b1b;border-radius:0 0 16px 16px;z-index:30}
+
+  /* —— 当前：底部 4 tab —— */
+  .tabbar{position:absolute;left:0;right:0;bottom:0;height:58px;background:var(--dark);
+    display:flex;z-index:20}
+  .tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;color:#A3AD98;font-size:11px;cursor:pointer}
+  .tabbar .t .dot{width:6px;height:6px;border-radius:50%;background:transparent}
+  .tabbar .t.on{color:#9CBE79}
+  .tabbar .t.on .dot{background:#9CBE79}
+
+  .page{position:absolute;inset:0;padding:54px 18px 70px;overflow:auto}
+  .page.hidden{display:none}
+  .p-title{font-family:"Yuanti SC",sans-serif;font-size:22px;margin:0 0 14px}
+
+  /* live 今天 */
+  .live{position:absolute;inset:0;background:linear-gradient(160deg,#243018,#131710);
+    color:var(--t1);padding:54px 20px 70px}
+  .live .badge{display:inline-flex;gap:6px;align-items:center;background:#D6452F;
+    border-radius:999px;padding:5px 12px;font-size:11px;font-weight:700}
+  .live .badge i{width:7px;height:7px;border-radius:50%;background:#fff;display:inline-block}
+  .live h3{font-size:24px;margin:14px 0 6px;font-family:"Yuanti SC",sans-serif}
+  .live p{font-size:13px;color:#cfd6c4;line-height:1.7}
+  .live .cta{position:absolute;left:20px;right:20px;bottom:84px;background:#9CBE79;
+    color:#131710;text-align:center;padding:13px;border-radius:999px;font-size:14px;font-weight:600}
+
+  /* 纸页通用 */
+  .hero{display:flex;flex-direction:column;align-items:center;gap:8px;margin:6px 0 16px}
+  .ball{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#bcae84,#8f9a6a 70%);
+    position:relative;box-shadow:0 10px 22px rgba(59,53,43,.22)}
+  .ball .eye{position:absolute;top:34px;width:16px;height:20px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+    background:#3A2A18}
+  .ball .eye.l{left:26px}.ball .eye.r{right:26px}
+  .ball .eye:after{content:"";position:absolute;top:3px;left:3px;width:5px;height:5px;border-radius:50%;background:#fff}
+  .ball .leaf{position:absolute;top:-10px;width:18px;height:10px;background:#7E9A57;border-radius:0 14px 0 14px}
+  .ball .leaf.l{left:24px;transform:rotate(-30deg)}.ball .leaf.r{right:24px;transform:rotate(30deg)}
+  .chips-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:14px}
+  .cchip{background:var(--sunken);border:1px solid var(--edge);border-radius:999px;padding:6px 12px;font-size:12px}
+  .cchip.on{background:var(--moss);color:#fff;border-color:var(--moss)}
+  .divider{height:1px;background:rgba(59,53,43,.14);margin:16px 0 12px}
+  .divider-t{font-family:"Yuanti SC",sans-serif;font-size:14px;color:var(--ink2);margin:14px 0 10px}
+  .tags{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tag{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:12px;
+    display:flex;align-items:center;gap:8px;font-size:12px}
+  .tag .ic{width:30px;height:30px;border-radius:9px;background:rgba(107,123,79,.14);flex:none}
+  .dev{opacity:.7}
+  /* paper-row（被禁的 iOS 设置行） */
+  .row{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--edge);
+    border-radius:12px;padding:12px 14px;margin-bottom:9px;font-size:13px}
+  .row .ic{width:30px;height:30px;border-radius:9px;background:rgba(107,123,79,.14);flex:none}
+  .row .sub{font-size:11px;color:var(--ink3)}
+  .row .sw{width:40px;height:22px;border-radius:999px;background:var(--moss);margin-left:auto;position:relative}
+  .row .sw:after{content:"";position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  .tile{aspect-ratio:1;border-radius:12px;background:linear-gradient(160deg,#cdd3b4,#9aa578);
+    border:1px solid var(--edge);box-shadow:0 8px 16px rgba(59,53,43,.16)}
+  .inpage-tabs{display:flex;gap:6px;margin-bottom:12px}
+  .inpage-tabs .it{flex:1;text-align:center;padding:8px;font-size:12px;border-radius:10px;background:var(--sunken);color:var(--ink2)}
+  .inpage-tabs .it.on{background:var(--moss);color:#fff}
+
+  /* —— 提议：单页内切换 + 悬浮窗 —— */
+  .seg{position:absolute;top:46px;left:16px;right:16px;display:flex;gap:6px;z-index:15;
+    background:rgba(255,251,242,.9);border:1px solid var(--edge);border-radius:999px;padding:5px}
+  .seg .s{flex:1;text-align:center;padding:7px 0;font-size:12px;border-radius:999px;color:var(--ink2);cursor:pointer}
+  .seg .s.on{background:var(--moss);color:#fff}
+  .panel{position:absolute;inset:0;padding:104px 18px 90px;overflow:auto}
+  .panel.hidden{display:none}
+  .fab{position:absolute;right:18px;bottom:22px;width:58px;height:58px;border-radius:50%;
+    background:var(--clay);color:#fff;display:flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:600;box-shadow:0 12px 24px rgba(201,123,74,.45);z-index:25;cursor:pointer}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:24px 24px 0 0;
+    padding:18px 18px 26px;box-shadow:0 -16px 40px rgba(59,53,43,.3);transform:translateY(110%);
+    transition:transform .28s ease;z-index:40}
+  .sheet.open{transform:translateY(0)}
+  .sheet h4{margin:0 0 12px;font-family:"Yuanti SC",sans-serif}
+  .sheet .opt{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--paper);
+    margin-bottom:8px;font-size:13px;cursor:pointer}
+  .sheet .opt .ic{width:32px;height:32px;border-radius:9px;background:rgba(201,123,74,.16)}
+  .scrim{position:absolute;inset:0;background:rgba(19,23,16,.4);opacity:0;pointer-events:none;transition:.28s;z-index:35}
+  .scrim.open{opacity:1;pointer-events:auto}
+
+  /* —— 密度红黑榜 —— */
+  table{border-collapse:collapse;width:100%;max-width:880px;font-size:13px;background:var(--card);
+    border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+  th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--edge)}
+  th{background:var(--sunken);font-weight:600}
+  tr.bad td{background:#FBEDE4}
+  tr.bad td:first-child{color:#B5562E;font-weight:600}
+  .mini{font-size:11px;color:var(--ink3)}
+
+  /* —— before 画廊 —— */
+  .gallery{display:flex;gap:18px;flex-wrap:wrap}
+  .gcard{width:200px;background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:14px;
+    box-shadow:0 12px 26px rgba(59,53,43,.16)}
+  .gcard h4{margin:0 0 10px;font-family:"Yuanti SC",sans-serif;font-size:15px}
+  .gcard .mini-screen{height:230px;overflow:auto;background:var(--paper);border-radius:10px;padding:10px}
+
+  .art{display:flex;gap:24px;align-items:center;flex-wrap:wrap;background:var(--card);
+    border:1px solid var(--edge);border-radius:16px;padding:20px;max-width:880px}
+  .art .note{font-size:13px;color:var(--ink2);line-height:1.7;flex:1;min-width:240px}
+  .tagx{display:inline-block;background:var(--sunken);border:1px solid var(--edge);border-radius:8px;
+    padding:3px 9px;font-size:12px;margin:3px 4px 0 0}
+  .tagx.bad{background:#FBEDE4;color:#B5562E;border-color:#E9C4AE}
+  footer{color:var(--ink3);font-size:12px;margin-top:30px}
+</style>
+</head>
+<body>
+  <h1>苔米小程序 · sowii 化改造预览</h1>
+  <p class="sub">左=当前 4-tab 重页面范式　右=提议的「单页内组件切换 + 悬浮窗」范式（sowii 路线）</p>
+
+  <div class="chips">
+    <span class="chip ok">✅ 3 个报错已修（video poster / 字体 @font-face / route 噪声）</span>
+    <span class="chip"><b>9</b> 个页面仍用被禁的 paper-row（iOS 设置行）</span>
+    <span class="chip"><b>4-tab</b> 重页面 vs sowii 单页内切换</span>
+    <span class="chip"><b>真圆体未加载</b>，标题走系统字</span>
+  </div>
+
+  <!-- ============ 范式对比 ============ -->
+  <section>
+    <h2>一、导航范式对比 <small>点底部 tab / 分段控件 / FAB 亲自感受差异</small></h2>
+    <p class="lead">当前：底部 4 个 tab = 4 个独立重页面，看「我的/记忆盒」要整页跳转、各自一堆入口。
+      提议：主屏只留「今天」(live)，其余用页面内分段控件切换（不跳页）或 FAB 弹出悬浮窗——正是 sowii「组件开悬浮窗」的路线。</p>
+
+    <div class="phones">
+      <!-- 当前 -->
+      <div class="phone-wrap">
+        <div class="phone-label bad">当前：底部 4-tab 重页面</div>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen">
+            <!-- 今天 -->
+            <div class="live page" id="cur-today">
+              <span class="badge"><i></i>LIVE · 此刻</span>
+              <h3>苔米 Timo</h3>
+              <p>它住在自己的一片苔原里，有自己的天气、季节和邻居。你不是它的操纵者，只是被允许旁观的一个人。</p>
+              <div class="cta">进入</div>
+            </div>
+            <!-- 共创 -->
+            <div class="page hidden" id="cur-co">
+              <div class="p-title">共创</div>
+              <div class="hero"><div class="ball"><span class="leaf l"></span><span class="leaf r"></span><span class="eye l"></span><span class="eye r"></span></div></div>
+              <div class="tags" style="grid-template-columns:1fr 1fr">
+                <div class="tag"><span class="ic"></span>重选照片</div>
+                <div class="tag"><span class="ic"></span>开始共创</div>
+              </div>
+            </div>
+            <!-- 记忆盒 -->
+            <div class="page hidden" id="cur-mem">
+              <div class="p-title">记忆盒</div>
+              <div class="inpage-tabs"><div class="it on">留下</div><div class="it">收藏</div><div class="it">来访</div></div>
+              <div class="hero"><div class="ball" style="width:70px;height:70px"><span class="leaf l"></span><span class="leaf r"></span><span class="eye l"></span><span class="eye r"></span></div></div>
+              <div class="grid2"><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div></div>
+            </div>
+            <!-- 我的 -->
+            <div class="page hidden" id="cur-me">
+              <div class="p-title">我的苔米</div>
+              <div class="hero"><div class="ball"><span class="leaf l"></span><span class="leaf r"></span><span class="eye l"></span><span class="eye r"></span></div>
+                <div class="mini" style="margin-top:4px">相遇第 12 天 · 它今天很好</div></div>
+              <div class="chips-row"><span class="cchip on">苔米</span><span class="cchip">小苔</span><span class="cchip">阿苔</span></div>
+              <div class="divider-t">它的抽屉</div>
+              <div class="tags">
+                <div class="tag"><span class="ic"></span>记忆盒</div>
+                <div class="tag"><span class="ic"></span>共创记录</div>
+                <div class="tag"><span class="ic"></span>装扮皮肤</div>
+                <div class="tag"><span class="ic"></span>潮玩系列</div>
+                <div class="tag"><span class="ic"></span>好友串门</div>
+                <div class="tag"><span class="ic"></span>设置</div>
+              </div>
+              <div class="divider-t">开发者</div>
+              <div class="tags dev"><div class="tag"><span class="ic"></span>日志</div><div class="tag"><span class="ic"></span>重置</div></div>
+            </div>
+            <!-- tabbar -->
+            <div class="tabbar" id="cur-tabbar">
+              <div class="t on" data-p="today"><span class="dot"></span>今天</div>
+              <div class="t" data-p="co"><span class="dot"></span>共创</div>
+              <div class="t" data-p="mem"><span class="dot"></span>记忆盒</div>
+              <div class="t" data-p="me"><span class="dot"></span>我的</div>
+            </div>
+          </div>
+        </div>
+        <div class="mini">看「我的/记忆盒」= 整页跳转，每页各自 30–60 个标签</div>
+      </div>
+
+      <!-- 提议 -->
+      <div class="phone-wrap">
+        <div class="phone-label good">提议：单页内切换 + 悬浮窗</div>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen">
+            <div class="seg" id="prop-seg">
+              <div class="s on" data-p="today">今天</div>
+              <div class="s" data-p="mem">记忆</div>
+              <div class="s" data-p="co">共创</div>
+              <div class="s" data-p="me">我</div>
+            </div>
+            <!-- 今天面板 -->
+            <div class="panel" id="prop-today">
+              <span class="badge" style="background:#D6452F;color:#fff;border-radius:999px;padding:5px 12px;font-size:11px;font-weight:700">LIVE · 此刻</span>
+              <h3 style="font-family:'Yuanti SC',sans-serif;font-size:22px;margin:14px 0 6px">苔米 Timo</h3>
+              <p style="font-size:13px;color:var(--ink2);line-height:1.7">同一个画面里，点上方分段即可看记忆/共创/我——<b>不跳页</b>。召唤出镜用右下角悬浮按钮弹出。</p>
+              <div class="ball" style="margin:24px auto;width:120px;height:120px"><span class="leaf l"></span><span class="leaf r"></span><span class="eye l"></span><span class="eye r"></span></div>
+            </div>
+            <!-- 记忆面板（in-page，不跳页） -->
+            <div class="panel hidden" id="prop-mem">
+              <div class="divider-t">最近留住的</div>
+              <div class="grid2"><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div></div>
+              <div class="mini" style="margin-top:10px">次要信息折叠，一屏一个焦点</div>
+            </div>
+            <!-- 共创面板 -->
+            <div class="panel hidden" id="prop-co">
+              <div class="divider-t">召唤出镜 / 共创</div>
+              <div class="tags"><div class="tag"><span class="ic"></span>相机请它出镜</div><div class="tag"><span class="ic"></span>从相册选</div></div>
+            </div>
+            <!-- 我面板 -->
+            <div class="panel hidden" id="prop-me">
+              <div class="hero"><div class="ball"><span class="leaf l"></span><span class="leaf r"></span><span class="eye l"></span><span class="eye r"></span></div>
+                <div class="mini">相遇第 12 天</div></div>
+              <div class="mini">「抽屉/设置」收进悬浮窗，不占主版面</div>
+            </div>
+            <!-- FAB -->
+            <div class="fab" id="prop-fab">召唤</div>
+            <!-- 悬浮窗 -->
+            <div class="scrim" id="prop-scrim"></div>
+            <div class="sheet" id="prop-sheet">
+              <h4>召唤出镜 · 悬浮窗</h4>
+              <div class="opt"><span class="ic"></span>用相机把它请进画面</div>
+              <div class="opt"><span class="ic"></span>从相册选一张背景</div>
+              <div class="opt"><span class="ic"></span>去装扮与皮肤</div>
+            </div>
+          </div>
+        </div>
+        <div class="mini">无底部 tab；分段切换=组件 swap；FAB=悬浮窗</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ before 画廊 ============ -->
+  <section>
+    <h2>二、典型纸页「信息太多」<small>左侧三屏是真实结构缩略，密集入口一览无余</small></h2>
+    <div class="gallery">
+      <div class="gcard"><h4>我的（s06）</h4><div class="mini-screen">
+        <div class="hero"><div class="ball"><span class="leaf l"></span><span class="leaf r"></span><span class="eye l"></span><span class="eye r"></span></div></div>
+        <div class="chips-row"><span class="cchip on">苔米</span><span class="cchip">小苔</span><span class="cchip">阿苔</span></div>
+        <div class="divider-t">它的抽屉</div>
+        <div class="tags"><div class="tag"><span class="ic"></span>记忆盒</div><div class="tag"><span class="ic"></span>共创</div><div class="tag"><span class="ic"></span>装扮</div><div class="tag"><span class="ic"></span>潮玩</div><div class="tag"><span class="ic"></span>好友</div><div class="tag"><span class="ic"></span>设置</div></div>
+        <div class="divider-t">开发者</div><div class="tags dev"><div class="tag"><span class="ic"></span>日志</div><div class="tag"><span class="ic"></span>重置</div></div>
+      </div></div>
+      <div class="gcard"><h4>记忆盒（s04）</h4><div class="mini-screen">
+        <div class="inpage-tabs"><div class="it on">留下</div><div class="it">收藏</div><div class="it">来访</div></div>
+        <div class="hero"><div class="ball" style="width:60px;height:60px"><span class="leaf l"></span><span class="leaf r"></span><span class="eye l"></span><span class="eye r"></span></div></div>
+        <div class="grid2"><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div><div class="tile"></div></div>
+      </div></div>
+      <div class="gcard"><h4>通知设置（s08）🔴</h4><div class="mini-screen">
+        <div class="divider-t">通知</div>
+        <div class="row"><span class="ic"></span><div><div>换地点时告诉我</div><div class="sub">出门或回家</div></div><span class="sw"></span></div>
+        <div class="row"><span class="ic"></span><div><div>心情跨档时告诉我</div><div class="sub">高兴或低落</div></div><span class="sw"></span></div>
+        <div class="row"><span class="ic"></span><div><div>有朋友来访</div><div class="sub">串门开始</div></div><span class="sw"></span></div>
+        <div class="row"><span class="ic"></span><div><div>48h 没打开提醒</div></div><span class="sw"></span></div>
+      </div></div>
+    </div>
+  </section>
+
+  <!-- ============ 密度红黑榜 ============ -->
+  <section>
+    <h2>三、逐帧密度红黑榜 <small>实证统计（脚本扫 wxml）：cust=自定义组件数，prow=被禁 paper-row 数</small></h2>
+    <table id="dens">
+      <thead><tr><th>页面</th><th>行数</th><th>标签</th><th>cust</th><th>prow</th><th>判定</th></tr></thead>
+      <tbody><!-- filled by JS --></tbody>
+    </table>
+  </section>
+
+  <!-- ============ 画风差距 ============ -->
+  <section>
+    <h2>四、画风差距 <small>第二大差距，不是 token 能补</small></h2>
+    <div class="art">
+      <div style="text-align:center">
+        <div class="ball" style="width:120px;height:120px;margin:0 auto"><span class="leaf l"></span><span class="leaf r"></span><span class="eye l"></span><span class="eye r"></span></div>
+        <div class="mini" style="margin-top:8px">苔米现状：矢量 SVG 圆球</div>
+      </div>
+      <div class="note">
+        <p><b>1. 角色：矢量 vs 写实毛绒。</b> 我们是 SVG 圆球（眼睛+嫩叶），sowii 是照片级 3D 毛绒渲染、真实暖光场景。这是最直观的"像不像"差距，需重做美术资产（产品级工作）。</p>
+        <p><b>2. 字体：真圆体没加载。</b> 小程序端 `@font-face` 本地字体报错、被禁用，标题现走系统字，圆体卡通感没起来 → <span class="tagx bad">通用 App 感</span>。最便宜的补法：`wx.loadFontFace` + CDN 接 ZCOOL KuaiLe。</p>
+        <p><b>3. 已对齐（不差）：</b><span class="tagx">纸纹</span><span class="tagx">牛皮纸故事底</span><span class="tagx">拍立得+胶带</span><span class="tagx">星点标题</span><span class="tagx">圆角奶油图标</span> 这些材质/版式 token 已和 sowii 同语。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>配套分析：小程序逐帧审计与sowii差距分析.md ｜ 数据来自 scripts/_density.py（实扫 wxml）</footer>
+
+<script>
+  // 当前手机：底部 tab 切换整页
+  const curPages={today:'cur-today',co:'cur-co',mem:'cur-mem',me:'cur-me'};
+  document.querySelectorAll('#cur-tabbar .t').forEach(t=>{
+    t.onclick=()=>{
+      const p=t.dataset.p;
+      document.querySelectorAll('#cur-tabbar .t').forEach(x=>x.classList.remove('on'));
+      t.classList.add('on');
+      Object.entries(curPages).forEach(([k,id])=>{
+        document.getElementById(id).classList.toggle('hidden',k!==p);
+      });
+    };
+  });
+  // 提议手机：分段控件 in-page 切换（不跳页）
+  const propPanels={today:'prop-today',mem:'prop-mem',co:'prop-co',me:'prop-me'};
+  document.querySelectorAll('#prop-seg .s').forEach(s=>{
+    s.onclick=()=>{
+      const p=s.dataset.p;
+      document.querySelectorAll('#prop-seg .s').forEach(x=>x.classList.remove('on'));
+      s.classList.add('on');
+      Object.entries(propPanels).forEach(([k,id])=>{
+        document.getElementById(id).classList.toggle('hidden',k!==p);
+      });
+    };
+  });
+  // FAB 悬浮窗
+  const sheet=document.getElementById('prop-sheet'),scrim=document.getElementById('prop-scrim');
+  document.getElementById('prop-fab').onclick=()=>{sheet.classList.add('open');scrim.classList.add('open');};
+  scrim.onclick=()=>{sheet.classList.remove('open');scrim.classList.remove('open');};
+
+  // 密度红黑榜
+  const data=[
+    ['s00 封面',27,17,0,0,'🟢 干净'],['s01 今天',78,40,0,0,'🟢 干净(live)'],
+    ['s02 时间线',43,25,3,0,'🟢'],['s03 共创',43,28,10,0,'🟡'],
+    ['s04 记忆盒',64,39,10,1,'🔴 paper-row'],['s05 潮玩',28,16,7,1,'🔴 paper-row'],
+    ['s06 我的',46,23,4,0,'🟡 入口密'],['s07 引导',25,13,4,0,'🟢'],
+    ['s08 通知',32,17,13,4,'🔴 纯设置页'],['s09 访问',24,12,5,0,'🟢'],
+    ['s16 皮肤',36,18,4,0,'🟢'],['s17 认领',23,10,3,1,'🔴 paper-row'],
+    ['s18 加好友',42,23,12,4,'🔴 4 paper-row'],['s19 串门',32,17,11,3,'🔴 3 paper-row'],
+    ['s20 记录',52,33,8,0,'🟡'],['s21 相机',39,24,3,0,'🟢'],['s22 共创记录',53,29,9,0,'🟡'],
+    ['s10/s11/s12/s13/s14/s15 分包',null,null,null,null,'🔴 s10/s13/s14 含 paper-row']
+  ];
+  const tb=document.querySelector('#dens tbody');
+  data.forEach(r=>{
+    const tr=document.createElement('tr');
+    if(/🔴/.test(r[5])) tr.className='bad';
+    tr.innerHTML=`<td>${r[0]}</td><td>${r[1]??'—'}</td><td>${r[2]??'—'}</td><td>${r[3]??'—'}</td><td>${r[4]??'—'}</td><td>${r[5]}</td>`;
+    tb.appendChild(tr);
+  });
+</script>
+</body>
+</html>

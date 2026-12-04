@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>苔米小程序 · 本轮修复清单</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; padding:40px 20px 64px; background:#F5EFE0; color:#3B352B;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; line-height:1.7; }
+  .wrap { max-width:760px; margin:0 auto; }
+  h1 { font-size:28px; margin:0 0 6px; color:#26231C; }
+  .sub { font-size:14px; color:#9C9383; margin-bottom:32px; }
+  .card { background:#FFFBF2; border:1px solid #E2D6BC; border-radius:16px;
+    padding:22px 24px; margin-bottom:18px; }
+  .card.p0 { border-left:4px solid #C97B4A; }
+  .card.ok { border-left:4px solid #6B7B4F; }
+  .tag { display:inline-block; font-size:12px; font-weight:700; padding:3px 10px;
+    border-radius:999px; margin-bottom:10px; letter-spacing:.5px; }
+  .tag-p0 { background:#F3DCC6; color:#C97B4A; }
+  .tag-fix { background:#DEE3C7; color:#4C5A38; }
+  h2 { font-size:18px; margin:0 0 10px; color:#26231C; }
+  h3 { font-size:15px; margin:18px 0 6px; color:#4C5A38; }
+  p { margin:8px 0; font-size:14.5px; }
+  ul { margin:8px 0; padding-left:20px; font-size:14.5px; }
+  li { margin:5px 0; }
+  code { background:#EDE3CE; padding:1px 6px; border-radius:4px; font-size:13px;
+    font-family:ui-monospace,Consolas,monospace; }
+  pre { background:#26231C; color:#EDE3CE; padding:14px 16px; border-radius:10px;
+    overflow-x:auto; font-size:12.5px; line-height:1.6; margin:12px 0;
+    font-family:ui-monospace,Consolas,monospace; }
+  pre .del { color:#E08B4F; }
+  pre .add { color:#9CBE79; }
+  .file { font-size:12.5px; color:#9C9383; margin-top:10px; padding-top:10px;
+    border-top:1px dashed rgba(59,53,43,.22); }
+  .num { display:inline-flex; width:22px; height:22px; border-radius:50%;
+    background:#6B7B4F; color:#fff; font-size:12px; font-weight:700;
+    align-items:center; justify-content:center; margin-right:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>苔米小程序 · 本轮修复清单</h1>
+  <div class="sub">timo-mp/ · 2026-10-15 · 修复「点 tab 就崩、所有页面访问不了」+ 首页版式 + 全量 review</div>
+
+  <div class="card p0">
+    <span class="tag tag-p0">致命 P0</span>
+    <h2>① 点任何 tab 都崩溃 → 所有页面访问不了</h2>
+    <p><b>报错：</b><code>Cannot read properties of undefined (reading 'page') at ui.switchTab (index.js:15)</code></p>
+    <p><b>根因：</b>自定义 tabBar 的 <code>wx:for</code> 用了 <code>{{idx}}</code>，但<b>从未声明</b>
+       <code>wx:for-index="idx"</code>。而 <code>wx:for</code> 的默认下标名是 <code>index</code>，
+       所以 <code>{{idx}}</code> 恒为 <code>undefined</code> → <code>items[undefined].page</code> 直接抛错。</p>
+    <p><b>一行之差，整个小程序的导航全瘫。</b></p>
+<pre><span class="del">&lt;view wx:for="{{items}}" wx:key="idx" data-i="{{idx}}" ...&gt;</span>
+<span class="add">&lt;view wx:for="{{items}}" wx:for-index="idx" wx:key="idx" data-i="{{idx}}" ...&gt;</span></pre>
+    <div class="file">custom-tab-bar/index.wxml</div>
+  </div>
+
+  <div class="card">
+    <span class="tag tag-fix">版式</span>
+    <h2>② 首页 S01「感觉很有问题」—— 底部被 tabBar 压住</h2>
+    <p>自定义 tabBar 是 <code>position:fixed</code> 的浮层（dock 约 91rpx + 间距 20rpx ≈ <b>111rpx</b>），
+       它<b>盖在页面之上</b>，小程序不会像原生 tabBar 那样自动压缩页面高度。
+       首页底部的「今天还会来 N 帧」胶囊正好被压在 dock 底下。</p>
+    <p>已把 <code>.bottombar</code> 的底部留白改为 <code>calc(env(safe-area-inset-bottom) + 130rpx)</code>。</p>
+    <div class="file">pages/s01/index.wxss</div>
+  </div>
+
+  <div class="card">
+    <span class="tag tag-fix">版式</span>
+    <h2>③ 同样问题在另外三个 tab 页（同一 bug 类）</h2>
+    <p>共创 / 记忆盒 / 我的 三个 tab 页的底部留白都只有 40rpx，末尾内容会滚到 dock 底下看不见：</p>
+    <ul>
+      <li><code>s03</code> · <code>s04</code> 的 <code>.sheet</code> → 40rpx 改 130rpx</li>
+      <li><code>s06</code> 的 <code>.body</code> → 40rpx 改 130rpx</li>
+    </ul>
+    <div class="file">pages/s03 · s04 · s06 / index.wxss</div>
+  </div>
+
+  <div class="card">
+    <span class="tag tag-fix">版式</span>
+    <h2>④ 首页顶栏撞右上角胶囊（「字有点密」）</h2>
+    <p>右上角铃铛与微信胶囊重叠，且 <code>env(safe-area-inset-top)</code> 在开发者工具里算 0，
+       <code>.safe-top</code> 实际只留 36rpx。</p>
+    <p>新增 <code>applyInsets()</code>，用胶囊真实位置算留白并内联到顶栏：
+       <code>topPad = 胶囊.bottom + 8</code>、<code>rightPad = (屏宽 - 胶囊.left) + 8</code>。
+       顶栏整体落到胶囊下方，铃铛让到胶囊左侧。</p>
+    <div class="file">pages/s01/index.js + index.wxml（正常态 / 出门态共 2 处）</div>
+  </div>
+
+  <div class="card ok">
+    <span class="tag tag-fix">防复发</span>
+    <h2>⑤ 新增回归守卫（并已用负向探针验证）</h2>
+    <p>原 <code>_validate.js</code> 查不出这个 bug。已给它加 <code>scanWxml()</code>：含 <code>wx:for</code> 的模板
+       若出现未声明的短名下标（<code>idx/i/j/k/n</code>）且不是页面 <code>data</code> 顶层字段 → 报错。
+       覆盖全部页面 + tabBar + 全部组件。</p>
+    <p><b>负向探针：</b>故意删掉 <code>wx:for-index="idx"</code> → 守卫准确报出 custom-tab-bar；恢复后 0 错。
+       说明守卫真的生效，不是摆设。</p>
+    <div class="file">_validate.js · 当前结果：<b>0 错 0 警 ALL GOOD</b></div>
+  </div>
+
+  <div class="card ok">
+    <span class="tag tag-fix">review</span>
+    <h2>⑥ 全量 review 中确认<b>无需改动</b>的高危项</h2>
+    <ul>
+      <li>4 个 tab 页的高亮索引正确：s01=0 / s03=1 / s04=2 / s06=3（s05=-1 取消高亮）</li>
+      <li>两处 <code>wx.switchTab</code> 都指向 s01（确实是 tab 页）</li>
+      <li><b>没有任何 <code>navigateTo</code> 指向 tabBar 页</b> —— 微信对此硬性禁止且会静默失败，已逐条核对</li>
+      <li><code>config.S.claim='07'</code> → <code>/pages/s07/index</code> 存在</li>
+      <li>「我的」页 8 个入口 url 全部指向已注册页面</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>复测清单（开发者工具里依次点）</h2>
+    <ul>
+      <li><span class="num">1</span>编译后先点底部 dock 的<b>四个 tab</b>：今天 / 共创 / 记忆盒 / 我的 —— 都应正常切换且不再报错</li>
+      <li><span class="num">2</span>回到「今天」，确认底部「今天还会来 N 帧」胶囊<b>完整浮在 dock 上方</b>，不再被压住</li>
+      <li><span class="num">3</span>确认顶栏「相遇第 N 天」与右上角铃铛<b>没有被状态栏/胶囊切到</b></li>
+      <li><span class="num">4</span>共创 / 记忆盒 / 我的 三页滚到最底部，确认末尾内容<b>能完整滚上来</b>、不藏在 dock 下</li>
+      <li><span class="num">5</span>任意点进几个二级页（记录 / 故事 / 装扮 / 通知…）确认可进可返回</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>已知遗留（与本轮无关，未处理）</h2>
+    <ul>
+      <li><b>包体积 ≈7.3MB</b>，远超单包 2MB（4 张角色 PNG 各约 1MB 是大头）。
+          DevTools 靠 <code>bigPackageSizeSupport:true</code> 可本地编译；<b>正式发布须分包 + 压缩角色 PNG</b>。</li>
+      <li>数据层仍是内存 mock，刷新即还原（接真后端只需换 <code>utils/data.js</code>）。</li>
+    </ul>
+  </div>
+
+</div>
+</body>
+</html>
