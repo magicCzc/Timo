@@ -2,7 +2,8 @@ const fs = require('fs');
 const path = require('path');
 const cp = require('child_process');
 
-const ROOT = 'E:/workpath/苔米设计/timo-mp';
+// ROOT 取脚本自身所在目录：换机器/换目录 clone 后仍能跑（曾硬编码 E:/workpath/... 导致换机即失效）
+const ROOT = __dirname;
 const COMPONENTS = ['icon','top-bar','timo-character','polaroid','photo-tile','note-card','day-divider','paper-button','paper-row'];
 
 let errors = [];
