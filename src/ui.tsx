@@ -46,6 +46,7 @@ const P: Record<string, string[]> = {
   lock: ['M5.5 10.5h13v9h-13z', 'M8.5 10.5V8a3.5 3.5 0 1 1 7 0v2.5'],
   signal: ['M4 20v-4M9 20v-8M14 20v-12M19 20V6'],
   battery: ['M4 8h13v8H4z', 'M19 11v2'],
+  save: ['M12 4v10M8.5 11.5 12 15l3.5-3.5', 'M4 17v3h16v-3'],
 };
 const CIRCLES: Record<string, [number, number, number][]> = {
   camera: [], dice: [[9, 9, 1], [15, 15, 1], [12, 12, 1]], palette: [[8, 10, 1], [12, 7.6, 1], [16, 10.4, 1]],

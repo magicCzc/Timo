@@ -1,29 +1,28 @@
-// 苔米 Timo · 屏 20–22（台账风格 · 对标 sowii 的手账相册）
+// 苔米 Timo · 屏 21–22（台账风格 · 对标 sowii 的手账相册）
 //
-// 这三屏是「它对你世界的反应」这条链路的全部：
-//   20 互动记录 —— 你做了什么 / 它怎么回应，按日期成对排布
 //   21 召唤出镜 —— 相机取景器里把苔米放到你的画面里，按下快门，它回你一句话
-//   22 故事卡片 —— 开启故事后它第二天出门，回来带一件纪念品（跨天钩子）
+//   22 短途档案 —— 它自己决定出门（20–90 分钟），本屏只记录它去过的地方与带回的东西
 //
 // 出镜不做像素合成：只记录构图参数（位置 + 缩放），展示时实时叠加渲染。
 // 好处是零额外依赖、照片保持原图清晰度；代价是分享到外部时才需要真合成（后续再补）。
+// v0.2 砍屏：20 全部记录已下线（互动记录随「它不回应」红线一并冻结）。
 import React, { useState, useRef } from 'react';
 import {
-  View, Text, ScrollView, TouchableOpacity, StyleSheet, TextInput,
+  View, Text, ScrollView, TouchableOpacity, StyleSheet,
   Animated, PanResponder, Dimensions, Image,
 } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { C, PAPER, PAPER_TYPE, PAPER_R } from './tokens';
+import { C, PAPER, PAPER_TYPE } from './tokens';
 import { useNav } from './nav';
 import { Icon } from './ui';
 import {
-  activeCharacter, interactions, addInteraction, stickNote, pendingNotes, currentMood,
-  trips, activeTrip, startTrip, claimSouvenir, souvenirs,
+  activeCharacter, addInteraction, currentMood, syncNow,
+  awayNow, awayTrips, souvenirs,
 } from './data';
-import { STORIES, storyOf, countdownTo, departLine, returnLine } from './story';
+import { storyOf, countdownTo } from './story';
 import { TimoCharacter } from './art';
 import { stageLine, inviteCta } from './respond';
-import { dayISO, periodOf, type ClipKey, type Mood } from './model';
+import { periodOf, type ClipKey, type Mood } from './model';
 import { hashSeed } from './model';
 
 /** 故事/好友/纪念品封面：按 id 哈希到 5 段 live 之一，让每个故事各有自己的图。
@@ -31,112 +30,16 @@ import { hashSeed } from './model';
 const CLIPS: ClipKey[] = ['wake', 'drink', 'sun', 'leaf', 'sleep'];
 const clipFor = (id: string): ClipKey => CLIPS[hashSeed(id) % CLIPS.length];
 import {
-  PaperScreen, PaperTopBar, Polaroid, NoteCard, DayDivider, ReplyRow, MineRow, PaperEmpty, PaperButton, Stamp,
+  PaperScreen, PaperTopBar, Polaroid, NoteCard, DayDivider, PaperButton, Stamp,
   TimoSticker, Tape, DeskProps,
 } from './ledger';
 import { notifyNow } from './notifications';
-import { shareNow } from './share';
-import { FEATURES, S } from './config';
+import { shareNow, saveToAlbum } from './share';
+import { FEATURES } from './config';
 
 const { width: W } = Dimensions.get('window');
 
-/* ============ 20 互动记录 ============ */
-export function S20() {
-  const nav = useNav();
-  const [note, setNote] = useState('');
-  const [writing, setWriting] = useState(false);
-  const list = interactions();
-  const pending = pendingNotes();
-
-  // 按自然日分组
-  const days: { key: string; label: string; items: typeof list }[] = [];
-  list.forEach(i => {
-    const key = dayISO(i.at);
-    const last = days[days.length - 1];
-    const d = new Date(i.at);
-    const label = `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
-    if (last && last.key === key) last.items.push(i);
-    else days.push({ key, label, items: [i] });
-  });
-
-  const send = () => {
-    const t = note.trim();
-    if (!t) return;
-    stickNote(t);
-    setNote('');
-    setWriting(false);
-  };
-
-  return (
-    <PaperScreen>
-      <View style={s20.bar}>
-        <TouchableOpacity onPress={nav.back} style={s20.back}>
-          <Icon name="back" size={20} color={PAPER.ink} />
-        </TouchableOpacity>
-        <Text style={s20.barTitle}>全部记录</Text>
-        <TouchableOpacity onPress={() => nav.go(S.summon)} style={s20.barBtn}>
-          <Icon name="camera" size={19} color={PAPER.mossDeep} />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 24, gap: 4, flexGrow: 0 }} showsVerticalScrollIndicator={false}>
-        {list.length === 0 ? (
-          <PaperEmpty
-            title="还没有和苔米的往来"
-            sub="用相机召唤它出镜，或者给它贴张小纸条。它看到就会回你。"
-            icon="camera"
-          />
-        ) : (
-          days.map(day => (
-            <View key={day.key}>
-              <DayDivider label={day.label} />
-              {day.items.map(i => {
-                const m = currentMood(i.at);
-                return (
-                  <View key={i.id} style={s20.pair}>
-                    <MineRow text={i.mineText} at={i.at} uri={i.mineUri} stage={i.stage} mood={m} />
-                    <ReplyRow caption={i.replyText} at={i.at + 60000} mood={m} seed={i.id} />
-                    <View style={s20.pairLine} />
-                  </View>
-                );
-              })}
-            </View>
-          ))
-        )}
-
-        {pending.length ? (
-          <View style={{ marginTop: 18 }}>
-            <DayDivider label={`等着回的 ${pending.length} 张纸条`} />
-            <Text style={s20.hint}>它还在忙自己的事，等下一段生活发生时会回你</Text>
-            {pending.map(n => <NoteCard key={n.id} text={n.text} at={n.at} pinned />)}
-          </View>
-        ) : null}
-      </ScrollView>
-
-      {/* 贴纸条 */}
-      <View style={s20.composer}>
-        {writing ? (
-          <View style={s20.composerBox}>
-            <TextInput
-              value={note}
-              onChangeText={setNote}
-              placeholder="想跟它说点什么…"
-              placeholderTextColor={PAPER.ink3}
-              multiline
-              style={s20.input}
-            />
-            <View style={s20.composerRow}>
-              <PaperButton title="取消" tone="paper" onPress={() => { setWriting(false); setNote(''); }} />
-              <PaperButton title="贴上去" icon="check" onPress={send} />
-            </View>
-          </View>
-        ) : (
-          <PaperButton title="给苔米贴张纸条" icon="leaf" onPress={() => setWriting(true)} />
-        )}
-      </View>
-    </PaperScreen>
-  );
-}
+/* ============ 20 全部记录 · 已下线（v0.2 砍屏：互动记录随「它不回应」红线冻结） ============ */
 
 /* ============ 21 召唤出镜 ============ */
 export function S21() {
@@ -167,6 +70,7 @@ export function S21() {
 
   const [scale, setScale] = useState(1);
   const [shot, setShot] = useState<string | null>(null);
+  const [savedShot, setSavedShot] = useState(false);
   const [saving, setSaving] = useState(false);
   const [shared, setShared] = useState(false);
   const savedRef = useRef(false);
@@ -185,7 +89,7 @@ export function S21() {
   };
 
   /** 存进「全部记录」。stage 记下它在画面里的位置，记录页据此实时叠加渲染 */
-  const saveRecord = () => {
+  const saveRecord = async () => {
     if (!shot || savedRef.current) return;
     savedRef.current = true;
     const x = (pan.x as any)._value ?? 0;
@@ -199,16 +103,18 @@ export function S21() {
       stage: { x, y, scale },
     });
     notifyNow('苔米出镜了', stageLine(shot, clip));
+    await syncNow(); // v4：出镜照是用户最在意的一条，不等心跳，立刻上云
   };
 
-  const keep = () => {
-    saveRecord();
-    nav.go(S.records);
+  const keep = async () => {
+    await saveRecord();
+    // v0.2：记录页已下线，留存后回到出镜取景器（快门即确认）
+    nav.back();
   };
 
   const share = async () => {
     if (!shot) return;
-    saveRecord(); // 分享即留下：这一刻进了记录，也进了分享
+    await saveRecord(); // 分享即留下：这一刻进了记录，也进了分享
     if (!FEATURES.shareLink) return;
     setShared(true);
     await shareNow({ t: c.name, m: stageLine(shot, clip), c: '召唤出镜', s: periodOf(), k: 'memory' });
@@ -267,11 +173,17 @@ export function S21() {
           <>
             <Text style={s21.say}>{stageLine(shot, clip)}</Text>
             <View style={s21.btnRow}>
-              <TouchableOpacity onPress={() => { setShot(null); setShared(false); savedRef.current = false; }} style={s21.textBtn}>
+              <TouchableOpacity onPress={() => { setShot(null); setShared(false); setSavedShot(false); savedRef.current = false; }} style={s21.textBtn}>
                 <Text style={s21.textBtnTxt}>重拍</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={keep} style={s21.shutter}>
                 <Icon name="check" size={26} color={C.white} />
+              </TouchableOpacity>
+              {/* v0.3（3.1）：合照存进系统相册 —— 相机产出必须真的能带回家 */}
+              <TouchableOpacity
+                onPress={async () => { if (shot && await saveToAlbum(shot)) setSavedShot(true); }}
+                style={s21.textBtn}>
+                <Text style={s21.textBtnTxt}>{savedShot ? '已存相册' : '存相册'}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={share} style={s21.textBtn}>
                 <Text style={s21.textBtnTxt}>{shared ? '已分享' : '分享'}</Text>
@@ -299,14 +211,31 @@ export function S21() {
   );
 }
 
-/* ============ 22 故事卡片（跨天钩子） ============
+/* ============ 22 短途档案（v0.2 由「故事卡片 · 跨天钩子」改） ============
    对标 sowii 的「菇的故事」：整页牛皮纸 + 卡纸故事封面（海报式）+ 桌面文具平铺。
-   它不是"一列拍立得 + 按钮"，而是一张摊开的桌子——道具不参与交互，只负责气氛。 */
+   它不是"一列拍立得 + 按钮"，而是一张摊开的桌子——道具不参与交互，只负责气氛。
+   v0.2：出门改 20–90 分钟且由系统随机（圣经 §3.3），本屏不再有"开启"按钮，
+   只记录它去过的那些地方与带回来的东西。 */
 export function S22() {
   const nav = useNav();
-  const trip = activeTrip();
-  const waiting = trips().filter(t => t.state === 'back' && !t.claimed);
+  // v0.2：出门由排片引擎按 seed 决定（20–90 分钟）。awayNow = 此刻正在窗口内
+  const away = awayNow();
   const got = souvenirs();
+  const fmtClock = (ts: number) => {
+    const d = new Date(ts);
+    const m = d.getMinutes();
+    return `${d.getHours()}:${m < 10 ? '0' + m : m}`;
+  };
+  // 档案：已经回来过的那些短途（倒序）。纯引擎重算，无"领取"动作
+  const archive = awayTrips().map(t => {
+    const d = new Date(t.startedAt);
+    return {
+      id: t.id, storyId: t.storyId, souvenir: t.souvenir,
+      day: `${d.getMonth() + 1} 月 ${d.getDate()} 日`,
+      window: `${fmtClock(t.startedAt)}–${fmtClock(t.returnAt)}`,
+      minutes: Math.round((t.returnAt - t.startedAt) / 60000),
+    };
+  });
 
   /** 故事封面：大幅卡纸 + 斜胶带 + 一张"溢出"的苔米贴纸（sowii 的破框感）
    *  走 clip：让 3 个故事各自落到不同 live 段（不再是 dusk 同款） */
@@ -333,46 +262,37 @@ export function S22() {
         {/* 桌面道具：斜放的尺子与铅笔。不参与交互，只说明"这是一张桌子"。 */}
         <DeskProps rotate={-7} rulerWidth={196} style={{ alignSelf: 'flex-end' }} />
 
+        {/* v0.2：本屏从「故事卡开启器」改为「短途档案册」。
+            出门不再由苔友点开（圣经 §0.3），也不再有「收下纪念品」这个可领取动作。 */}
         <View style={s22.head}>
-          <Text style={s22.kicker}>它的一段奇遇</Text>
-          <Text style={s22.big}>故事</Text>
+          <Text style={s22.kicker}>它出去过的那些地方</Text>
+          <Text style={s22.big}>短途</Text>
           <Text style={PAPER_TYPE.hand}>
-            每张故事卡，都是苔米的一次出门。开启后它第二天出发，回来会带回一件纪念品。
+            它偶尔会出去一会儿，二十分钟到一小时半不等，什么时候出去说不准。回来时会带点东西。
           </Text>
         </View>
 
-        {trip ? (
+        {away ? (
           <View style={s22.block}>
-            <Cover seed={storyOf(trip.storyId).coverSeed} clip={clipFor(trip.storyId)} mood="flat" cap="它出门了" stickerMood="low" stickerLeft />
-            <Text style={s22.line}>{storyOf(trip.storyId).name} · {countdownTo(trip.returnAt)}回来</Text>
-            <Text style={PAPER_TYPE.hand}>{departLine(trip.id)}</Text>
-            <NoteCard text="它不在的这段时间，生活流会安静下来。回来那天会带回一件东西。" />
+            <Cover seed={storyOf(away.storyId).coverSeed} clip={clipFor(away.storyId)} mood="flat" cap="它出去了" stickerMood="low" stickerLeft />
+            <Text style={s22.line}>{away.storyName} · {countdownTo(away.endAt)}回来</Text>
+            <Text style={PAPER_TYPE.hand}>{fmtClock(away.startAt)}–{fmtClock(away.endAt)} · 出去了 {away.minutes} 分钟</Text>
+            <NoteCard text="这段时间它不在家，一会儿就回来。" />
           </View>
         ) : null}
 
-        {waiting.map(t => (
+        <DayDivider label={`去过的地方 ${archive.length}`} />
+        {archive.map(t => (
           <View key={t.id} style={s22.block}>
-            <Cover seed={storyOf(t.storyId).coverSeed} clip={clipFor(t.storyId)} mood="great" cap="它回来了" />
-            <Text style={s22.line}>{returnLine(t.id)}</Text>
-            <PaperButton title={`收下「${t.souvenir}」`} icon="gift" onPress={() => claimSouvenir(t.id)} />
+            <Cover seed={storyOf(t.storyId).coverSeed} clip={clipFor(t.storyId)} mood="good" cap={storyOf(t.storyId).name} />
+            <Text style={s22.line}>{t.day} · {t.window} · {t.minutes} 分钟</Text>
+            {t.souvenir ? <Text style={PAPER_TYPE.hand}>带回「{t.souvenir}」</Text> : null}
           </View>
         ))}
-
-        <DayDivider label="开启一段故事" />
-        {STORIES.map(st => (
-          <View key={st.id} style={s22.block}>
-            <Cover seed={st.coverSeed} clip={clipFor(st.id)} mood="good" cap={st.name} sub={st.subtitle} />
-            <PaperButton
-              title={trip ? '它还在路上' : `开启 · ${st.days} 天后回来`}
-              icon="map"
-              disabled={!!trip}
-              onPress={() => startTrip(st.id)}
-            />
-          </View>
-        ))}
+        {!archive.length && !away ? <Text style={PAPER_TYPE.hand}>它还一次都没出过门。</Text> : null}
 
         <View>
-          <DayDivider label={`纪念品 ${got.length}`} />
+          <DayDivider label={`带回来的 ${got.length}`} />
           <View style={s22.stamps}>
             {got.map((g, i) => {
               const d = new Date(g.at);
@@ -387,27 +307,6 @@ export function S22() {
     </PaperScreen>
   );
 }
-
-const s20 = StyleSheet.create({
-  bar: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: 18, paddingTop: 14, paddingBottom: 10,
-    borderBottomWidth: 1, borderBottomColor: PAPER.hairline,
-  },
-  back: { width: 34, height: 34, borderRadius: 17, backgroundColor: PAPER.sunken, alignItems: 'center', justifyContent: 'center' },
-  barTitle: { flex: 1, ...PAPER_TYPE.title, fontSize: 17 },
-  barBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: PAPER.mossWash, alignItems: 'center', justifyContent: 'center' },
-  pair: { paddingVertical: 4 },
-  pairLine: { height: 1, backgroundColor: PAPER.hairline, marginTop: 8 },
-  hint: { ...PAPER_TYPE.micro, marginBottom: 8 },
-  composer: { paddingHorizontal: 18, paddingBottom: 18, paddingTop: 10, borderTopWidth: 1, borderTopColor: PAPER.hairline },
-  composerBox: { gap: 10 },
-  input: {
-    ...PAPER_TYPE.body, minHeight: 62, backgroundColor: PAPER.note, borderRadius: 10, padding: 12,
-    borderWidth: 1, borderColor: PAPER.dashline, borderStyle: 'dashed', textAlignVertical: 'top',
-  },
-  composerRow: { flexDirection: 'row', gap: 10 },
-});
 
 const s22 = StyleSheet.create({
   block: { gap: 8 },

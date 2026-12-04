@@ -2,11 +2,14 @@
 
 **产品定位：AI 生成的观察型短片。**
 
-苔米住在一片自己的苔原里。它每天过出 8–12 帧生活，由 AI 生成、按当天的排片一帧一帧推给你。
+苔米住在一片自己的苔原里。它每天过出 8–12 帧生活，由排片引擎按当天的种子一帧一帧推给你。
 它不是你的宠物，不听你指挥，也不等你打开——你只是被允许旁观的那个人。
 每帧只留 24 小时，看过就过去了，留不下就真的没了。
 
-全部内容在本机计算与播放，**不联网、无后端、无账号系统**。
+v4 起接入**云开发后端**（与微信小程序版 timo-mp 同一批云函数）：登录身份、存档云同步、
+共创落库、真实好友、串门匹配、纸条回信、订阅消息、支付下单。未配置时全链路自动回落
+本地单机（`src/api.ts` 的 `CLOUD.httpBase` 留空即纯本地）。接入步骤见
+[timo-mp/BACKEND.md](../timo-mp/BACKEND.md) 第 4 节（App 端 HTTP 访问）。
 
 ---
 
@@ -41,23 +44,24 @@ CI 在 `.github/workflows/ci.yml`，push 时跑同样三条。
 ## 目录
 
 ```
-App.tsx               入口：错误边界 + 安全区 + 栈式导航 + Android 返回键
+App.tsx               入口：错误边界 + 安全区 + 栈式导航 + Android 返回键 + 云端握手
 src/model.ts          领域模型与纯函数（心情/时段/时间/确定性随机）  ← 依赖链最底层
 src/library.ts        AI 短片素材库：每条视频的时段、地点、文案变体
 src/schedule.ts       排片引擎：按日期种子算出苔米的一天
-src/data.ts           单一数据源 DB + 唯一的写入门面 commit()
+src/data.ts           单一数据源 DB + 唯一的写入门面 commit() + 云同步编排
+src/api.ts            云开发后端客户端（HTTP 访问，与 timo-mp/utils/api.js 同构）
 src/store.ts          极简订阅（useSyncExternalStore），数据变更自动广播
-src/config.ts         功能开关 FEATURES 与产品常量 PRODUCT
-src/observability.tsx 错误边界 + 崩溃采集 + 可插拔上报位
+src/config.ts         功能开关 FEATURES 与产品常量 PRODUCT（含 CLOUD/ASSETS 配置）
+src/observability.tsx 错误边界 + 崩溃采集 + 可插拔上报位（ErrorLogPanel 挂 S13）
 src/ui.tsx            SVG 图标集 + shared 组件（presence-first 原语）
 src/nav.tsx           悬浮玻璃 Dock + 场景顶栏
 src/art.tsx           AI 写实美术资产（心情立绘 4 张 + 时空场景 5 帧）
 src/live.tsx          视频播放（expo-video）
-src/storage.ts        AsyncStorage 封装（local-first）
-src/notifications.ts  本地通知（按排片定点提醒）
+src/storage.ts        AsyncStorage 封装（local-first，云端镜像见 api.ts）
+src/notifications.ts  本地通知（按排片定点提醒；配额账落盘）
 src/tokens.ts         PAPER 台账色板 / C 深色画面层色板（两套，别混用）
 src/ledger.tsx        台账组件库：拍立得、胶带、苔笺、日期分隔、对话体记录行
-src/respond.ts        回应引擎：它看到你的照片后说什么（确定性，非 LLM）
+src/respond.ts        回应引擎：它看到你的照片后说什么（确定性，非 LLM；云端 noteReply 同源）
 src/screens-a.tsx     屏 00–09
 src/screens-b.tsx     屏 10–19
 src/story.ts          故事卡片：旅程跨天状态机 + 确定性纪念品
@@ -149,11 +153,12 @@ commit();   // = bump（广播给所有订阅屏） + persist（落设备）
 
 | 开关 | 现状 | 打开的前提 |
 |---|---|---|
-| `specDocs` | 关 | 内部文档页（设计规范 / IP 手册），上架必须关 |
-| `systemSpecs` | 关 | iOS 规格说明页，等 ActivityKit / WidgetKit 接入 |
-| `homeWidget` | 关 | 需要 `expo-apple-targets` 生成 Xcode target |
+| `specDocs` | 开（内部构建） | 内部文档页（设计规范 / IP 手册 / 系统能力说明），**上架必须关** |
+| `systemSpecs` | 开（入口收在「内部」区） | S10–S12 是规格说明页；ActivityKit / WidgetKit 接入 Xcode target 后才成为功能入口 |
+| `homeWidget` | 开（入口收在「内部」区） | 需要 `expo-apple-targets` 生成 Xcode target |
 | `nfcClaim` | 关 | 需要 Core NFC + Apple 单独开通 entitlement |
-| `payments` | 关 | 需要 StoreKit / RevenueCat，否则违反 3.1.1 |
+| `payments` | 关 | 需要 StoreKit（小程序端 timo-mp 已先行开通 cloudPay；App 端待 EAS 原生构建） |
+| `cloud` | 开 | `CLOUD.httpBase` 配了才真正联网；留空 = 纯本地单机 |
 
 规则不是"藏起来"，是**不允许宣称不存在的功能**——苹果 Guideline 2.1 会因为
 "按钮点了没反应"或"截图里有但包里没有"直接拒。
@@ -161,8 +166,11 @@ commit();   // = bump（广播给所有订阅屏） + persist（落设备）
 ## 已经做实的（不是原型残留）
 
 - **本地持久化**：AsyncStorage，刷新/重开不丢；`SCHEMA_VERSION` 变更时按版本处理
+- **云端同步（v4）**：登录身份（openid）、整库快照上云/下拉（换机恢复）、
+  共创/好友/串门/纸条回信全链路，未配置时自动回落本地 —— 见 `src/api.ts` 与 `bootstrapCloud()`
 - **真实设备能力**：相册共创（expo-image-picker）、系统剪贴板（expo-clipboard）、本地通知（expo-notifications），非设备环境自动降级
-- **错误边界 + 崩溃采集**：`src/observability.tsx`，错误进本地环形缓冲（最近 50 条），`setReporter()` 是接 Sentry 的唯一入口
+- **错误边界 + 崩溃采集**：`src/observability.tsx`，错误进本地环形缓冲（最近 50 条），
+  `ErrorLogPanel` 已挂到 S13 内部页；`setReporter()` 是接 Sentry 的唯一入口
 - **Android 返回键**：自研导航已接管 `BackHandler`，子页返回、主页交给系统
 - **安全区**：已迁移到 `react-native-safe-area-context`（RN 0.86 的 `SafeAreaView` 已 @deprecated，且它在 Android 上不生效）
 - **iOS scene 生命周期**：`app.json` 已开 `expo-build-properties` + `ios.enableSceneSupport`。
@@ -176,19 +184,21 @@ commit();   // = bump（广播给所有订阅屏） + persist（落设备）
 
 | 项 | 说明 |
 |---|---|
-| EAS 配置 | `app.json` 的 `extra.eas.projectId` 换成 `eas init` 生成的真实 ID；`eas.json` 的 `appleTeamId` 换真实 Team ID |
-| 内购 | 潮玩解锁要真卖就必须走 StoreKit（Guideline 3.1.1），届时打开 `FEATURES.payments` |
+| EAS 配置 | `app.json` 的 `extra.eas.projectId` 已是真实 ID（`eas init` 已跑）；`eas.json` 的 `appleTeamId` 换真实 Team ID |
+| 内购 | 潮玩解锁要真卖就必须走 StoreKit（Guideline 3.1.1）。云下单链路（payCreate/payQuery）已就绪，届时接 StoreKit 并打开 `FEATURES.payments` |
 | 隐私政策 URL | 需在 App Store Connect 与 App 内同时可访问 |
-| 账号删除 | 当前无账号系统；一旦加账号就必须提供应用内删除（5.1.1(v)） |
+| 账号删除 | 云登录已接入（openid）；一旦提供账号就必须提供应用内删除（5.1.1(v)）——删除入口需补 UI |
 | 内容审核 | 好友串门与分享链接属 UGC 范畴，需要举报/屏蔽机制与年龄分级（1.2.1） |
 | 国内合规 | 若目标市场含中国大陆：AI 生成内容 + 拟人化互动需走算法备案 / 生成式 AI 服务备案，以及专项安全评估 |
-| 视频体积 | `assets/videos/` 共 25MB（5 条 / 各约 5s），码率偏高。降码率或转 H.265 可压到 5–8MB |
+| 视频体积 | `assets/videos/` 共约 36MB（5 条），码率偏高。降码率或转 H.265 可压到 5–8MB |
+| 圆体字体 | `assets/fonts/` 当前是占位副本（被 gitignore），真 ZCOOL KuaiLe 需 `git add -f` 后随包发布 |
+| 云存储上传 | App 端共创照片尚未直传云存储（需 COS SDK/临时密钥，见 BACKEND.md 待办），当前以本地 URI 记录 |
 
 ## 已知取舍
 
 - **导航是自研栈式实现**，不是 Expo Router。原因：Windows 开发机上要零原生依赖跑通，
-  且只需要 20 屏的固定栈。代价是没有 iOS 原生手势返回。要换的话是 `@react-navigation/native-stack`。
-- **没有引入 expo-updates**。视频资产打包在二进制里（25MB），OTA 推不动新资产，
+  且只需要 23 屏的固定栈。代价是没有 iOS 原生手势返回。要换的话是 `@react-navigation/native-stack`。
+- **没有引入 expo-updates**。视频资产打包在二进制里，OTA 推不动新资产，
   价值有限却多一条启动链路风险。等资产改成 CDN 按需下发时再一起做。
 - **没有引入 Sentry**。先做了"错误不丢 + 界面不白屏"这件最小的事，
   `setReporter()` 是把现成 SDK 接进来的唯一改动点。
@@ -196,7 +206,15 @@ commit();   // = bump（广播给所有订阅屏） + persist（落设备）
   补 eslint 会多一条依赖安装链路，收益主要在代码风格。
 - **`native/*.swift`**（灵动岛与小组件）尚未通过 config plugin 接入 Xcode target，
   目前不参与构建，属待办而非已完成。
-- 数据仍在本机。接云端时替换 `src/storage.ts` 的 `loadState/persist` 与 `src/data.ts` 的编排即可，UI 层不动。
+- **本地优先，云端镜像**。`commit()` 把 `runtime.pendingSync` 置位并落盘，真正上云由
+  启动握手 / 切后台 / S07 认领 / S21 出镜保存等关键点节流触发（`syncNow()`）。
+  待同步标记**持久化在 DB 里**而非内存——「本地已落盘、尚未上云」时进程被杀，账不丢。
+  网络永远不是本地功能的前置条件。
+- **App 端与小程序端代码分叉**（同一产品双交付）：数据模型已对齐到 schemaVersion 4
+  （series.unlockBy/unlockHint、runtime.serverId/syncedAt/pendingSync/subQuota），
+  但资产与构建体系各自演进；改功能要记得做两遍。
+- **分享链接指向未部署域名**：`share/share.html` 需托管到 `SHARE_BASE`
+  （见 timo-mp/BACKEND.md 第 8 节）；未托管前 App 端分享链接打不开，小程序端分享不受影响。
 
 ## 出 iOS 安装包
 

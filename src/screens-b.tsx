@@ -1,15 +1,13 @@
 // 苔米 Timo · 屏 10–19（全部已迁到台账色板）
-import React, { useState, useEffect, useRef } from 'react';
-import { View, ScrollView, TouchableOpacity, StyleSheet, Text, TextInput } from 'react-native';
+import React from 'react';
+import { View, ScrollView, TouchableOpacity, StyleSheet, Text } from 'react-native';
 import { C, PAPER, PAPER_TYPE, PAPER_R } from './tokens';
 import { useNav } from './nav';
 import { DB, activeCharacter, moodLabel, clockTime, commit, keeps, currentMood, todayView } from './data';
-import { hashSeed, mulberry32, pickFrom } from './model';
 import { TimoCharacter, skinTint } from './art';
 import { Icon } from './ui';
-import * as Clipboard from 'expo-clipboard';
-import { notifyNow } from './notifications';
-import { PRODUCT, S } from './config';
+import { ErrorLogPanel } from './observability';
+import { FEATURES, S } from './config';
 import {
   PaperScreen,
   PaperTopBar,
@@ -157,6 +155,10 @@ export function S13() {
           ))}
         </View>
         <Text style={PAPER_TYPE.micro}>切换后回到「今天」看效果</Text>
+
+        {/* 错误日志面板：README 承诺「出问题时用户能一键发过来」，挂在这里（内部页） */}
+        <Text style={PAPER_TYPE.title}>错误日志</Text>
+        <ErrorLogPanel />
       </Page>
     </PaperScreen>
   );
@@ -239,7 +241,7 @@ export function S16() {
           {DB.skins.map(s => (
             <TouchableOpacity
               key={s.id}
-              onPress={() => (s.unlocked ? pick(s.id) : nav.go(S.series))}
+              onPress={() => (s.unlocked ? pick(s.id) : undefined)}
               style={styles.skinCell}
               activeOpacity={0.85}
             >
@@ -271,177 +273,9 @@ export function S16() {
   );
 }
 
-/* ============ 17 我的数字生命 ============ */
-export function S17() {
-  const nav = useNav();
-  return (
-    <PaperScreen>
-      <PaperTopBar title="我的数字生命" onBack={nav.back} />
-      <Page>
-        {DB.characters.map(c => {
-          const on = c.id === DB.activeCharacterId;
-          return (
-            <PaperRow key={c.id}
-              title={c.name + (on ? ' · 当前' : '')}
-              sub={`${c.series} · 第 ${c.bondDays} 天 · ${moodLabel(c.mood)}`}
-              onPress={() => { DB.activeCharacterId = c.id; commit(); }}
-              right={on ? <Text style={styles.onTag}>当前</Text> : undefined} />
-          );
-        })}
-        <PaperButton title="再认领一只" icon="plus" tone="paper" onPress={() => nav.go(S.claim)} />
-        <Text style={PAPER_TYPE.micro}>
-          上限 {PRODUCT.maxCharacters} 只；可在「我的苔米」顶部或本页快速切换
-        </Text>
-      </Page>
-    </PaperScreen>
-  );
-}
-
-/* ============ 18 添加好友 ============ */
-export function S18() {
-  const nav = useNav();
-  const srcLabel = { scan: '扫一扫', code: '好友码', random: '随机串门' } as const;
-  const [copied, setCopied] = useState(false);
-  const [showCode, setShowCode] = useState(false);
-  const [code, setCode] = useState('');
-  const [msg, setMsg] = useState<string | null>(null);
-  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
-
-  const addByCode = () => {
-    const ok = /^([A-Za-z0-9]{4})-(\d{4})$/.test(code.trim());
-    if (!ok) { setMsg('好友码格式应为 XXXX-####'); return; }
-    const fid = 'u_new_' + Date.now();
-    DB.friends.push({ id: 'fr_' + Date.now(), userId: DB.user.id, friendUserId: fid, source: 'code', status: 'accepted', createdAt: Date.now() });
-    DB.friendProfiles[fid] = { name: '新朋友' + DB.friends.length, owner: '一位苔友', series: '苔原系列' };
-    commit();
-    setMsg('已添加，去「随机串门」或好友列表看看');
-    setShowCode(false); setCode('');
-  };
-
-  return (
-    <PaperScreen>
-      <PaperTopBar title="添加好友" onBack={nav.back} />
-      <Page>
-        <View style={styles.codeCard}>
-          <Text style={styles.codeTxt}>{DB.user.friendCode}</Text>
-          <Text style={PAPER_TYPE.micro}>把这个码给朋友，两台手机就能互相串门</Text>
-          <View style={styles.codeRow}>
-            <PaperButton title={copied ? '已复制' : '复制'} tone="paper"
-              onPress={async () => {
-                try { await Clipboard.setStringAsync(DB.user.friendCode); } catch { /* 忽略 */ }
-                setCopied(true);
-                if (copyTimer.current) clearTimeout(copyTimer.current);
-                copyTimer.current = setTimeout(() => setCopied(false), 1600);
-              }} />
-            <PaperButton title="随机串门" icon="dice" onPress={() => nav.go(S.randomVisit)} />
-          </View>
-        </View>
-
-        <DayDivider label="加好友的方式" />
-        <PaperRow icon="scan" title="扫一扫" sub="相机扫码尚未接入，点一下会告诉你"
-          onPress={() => setMsg('扫一扫要用到相机扫码，还没接进来')} />
-        <PaperRow icon="user" title="输入好友码" sub="格式 XXXX-####" onPress={() => setShowCode(s => !s)} />
-        <PaperRow icon="dice" title="随机串门" sub={`同系列或同城，每日 ${PRODUCT.maxDailyVisits} 次`} onPress={() => nav.go(S.randomVisit)} />
-
-        {showCode ? (
-          <View style={styles.codeInput}>
-            <TextInput value={code} onChangeText={setCode} placeholder="XXXX-####"
-              placeholderTextColor={PAPER.ink3} autoCapitalize="characters" style={styles.input} />
-            <View style={styles.codeRow}>
-              <PaperButton title="添加" icon="check" onPress={addByCode} />
-              <PaperButton title="取消" tone="paper" onPress={() => { setShowCode(false); setCode(''); }} />
-            </View>
-          </View>
-        ) : null}
-        {msg ? <NoteCard text={msg} /> : null}
-
-        <DayDivider label={`朋友 ${DB.friends.length}`} />
-        {DB.friends.map(f => {
-          const p = DB.friendProfiles[f.friendUserId];
-          return <PaperRow key={f.id} icon="leaf" title={p.name} sub={p.owner + ' · ' + srcLabel[f.source]} right={<Text style={PAPER_TYPE.micro}>{p.series}</Text>} />;
-        })}
-      </Page>
-    </PaperScreen>
-  );
-}
-
-/* ============ 19 随机串门 ============ */
-export function S19() {
-  const nav = useNav();
-  const [stage, setStage] = useState<'idle' | 'finding' | 'found'>('idle');
-  const [pickId, setPickId] = useState<string | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
-
-  // 每日配额：跨天归零（与通知配额同一套纪律，换天必须重置）
-  const todayStr = new Date().toDateString();
-  const used = DB.runtime.visitSentOn === todayStr ? (DB.runtime.visitCountToday ?? 0) : 0;
-  const left = Math.max(0, PRODUCT.maxDailyVisits - used);
-
-  const find = () => {
-    if (left <= 0) { setMsg('今天的串门次数用完了，明天再来'); return; }
-    const keys = Object.keys(DB.friendProfiles);
-    if (!keys.length) { setMsg('附近暂时没有别的苔米，先去添加好友吧'); return; }
-    setMsg(null);
-    setStage('finding');
-    setPickId(null);
-    setTimeout(() => {
-      // 与排片引擎同源：种子确定性挑选，不碰 Math.random
-      const rnd = mulberry32(hashSeed('visit|' + Date.now()));
-      setPickId(pickFrom(rnd, keys, keys[0]));
-      setStage('found');
-    }, 900);
-  };
-
-  const goVisit = () => {
-    if (!pickId) return;
-    const p = DB.friendProfiles[pickId];
-    const id = 'v_' + Date.now();
-    DB.visits.unshift({
-      id, characterId: DB.activeCharacterId, visitorId: pickId, visitorName: p.name, ownerName: p.owner,
-      at: Date.now(), moments: [
-        { caption: '一起在溪边喝了口水', thumbUrl: null, time: Date.now() },
-        { caption: '互相蹭了蹭', thumbUrl: null, time: Date.now() },
-      ],
-    });
-    DB.runtime.visitSentOn = todayStr;
-    DB.runtime.visitCountToday = used + 1;
-    commit();
-    notifyNow('串门结束', `你和 ${p.name} 一起度过了一段时光`);
-    nav.go('09', { visitId: id });
-  };
-
-  const pick = pickId ? DB.friendProfiles[pickId] : null;
-  return (
-    <PaperScreen>
-      <PaperTopBar title="随机串门" onBack={nav.back} />
-      <Page>
-        <Polaroid seed="visit-random" mood="good" h={200} caption={`今天还能串 ${left} 次门`} />
-        <Text style={PAPER_TYPE.micro}>每日上限 {PRODUCT.maxDailyVisits} 次 · 拒绝后 3 天内不再遇到</Text>
-        <PaperButton
-          title={stage === 'finding' ? '匹配中…' : left > 0 ? '随机遇到一只' : '明天再来'}
-          icon="dice" onPress={find} full disabled={left <= 0} />
-
-        {stage === 'found' && pick ? (
-          <View style={styles.found}>
-            <PhotoTile seed={'fr-' + pickId} mood="good" h={140} caption={`遇到了 ${pick.name}`} />
-            <Text style={PAPER_TYPE.caption}>{pick.owner} 的苔米 · {pick.series}</Text>
-            <View style={styles.codeRow}>
-              <PaperButton title="去串门" onPress={goVisit} />
-              <PaperButton title="换一只" tone="paper" onPress={find} />
-            </View>
-          </View>
-        ) : null}
-        {msg ? <NoteCard text={msg} /> : null}
-
-        <DayDivider label="匹配规则" />
-        <PaperRow icon="map" title="只在同系列或同城里挑" sub="城市级，非精确坐标" right={null} />
-        <PaperRow icon="sparkle" title="串门后各生成一段共同生活" sub="进各自记忆盒" right={null} />
-        <PaperRow icon="lock" title="只共享苔米的虚拟世界" sub="不共享你的位置" right={null} />
-      </Page>
-    </PaperScreen>
-  );
-}
+/* ============ 17 我的数字生命 · 已下线（v0.2 砍屏：单角色产品 §8.3） ============ */
+/* ============ 18 添加好友 · 已下线（v0.2 砍屏：社交冻结 §8.3） ============ */
+/* ============ 19 随机串门 · 已下线（v0.2 砍屏：串门改系统随机事件 §3.4） ============ */
 
 const styles = StyleSheet.create({
   dark: {
@@ -485,14 +319,4 @@ const styles = StyleSheet.create({
   skinOn: { ...PAPER_TYPE.micro, color: PAPER.mossDeep, fontWeight: '700' },
   skinHero: { alignItems: 'center', gap: 8, paddingVertical: 8 },
   skinHeroCap: { ...PAPER_TYPE.caption, color: PAPER.ink2, fontWeight: '600' },
-  onTag: { ...PAPER_TYPE.micro, color: PAPER.mossDeep, fontWeight: '700' },
-  codeCard: { alignItems: 'center', gap: 8, backgroundColor: PAPER.card, borderRadius: PAPER_R.card, padding: 16, borderWidth: 1, borderColor: PAPER.edge },
-  codeTxt: { fontSize: 26, fontWeight: '800', letterSpacing: 2, color: PAPER.ink },
-  codeRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  codeInput: { gap: 10 },
-  input: {
-    ...PAPER_TYPE.body, backgroundColor: PAPER.note, borderRadius: 10, padding: 12,
-    borderWidth: 1, borderColor: PAPER.dashline, borderStyle: 'dashed',
-  },
-  found: { gap: 8, alignItems: 'center' },
 });

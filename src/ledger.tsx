@@ -11,7 +11,7 @@ import { View, Text, Image, TouchableOpacity, StyleSheet, ViewStyle, StyleProp, 
 import { PAPER, PAPER_R, PAPER_SHADOW, PAPER_TYPE } from './tokens';
 import { Icon } from './ui';
 import { CLIP_POSTER } from './live';
-import type { ClipKey } from './data';
+import type { FrameClip } from './schedule';
 import { TimoCharacter, MomentArt, MOOD_CUT } from './art';
 import type { Mood } from './model';
 
@@ -108,7 +108,7 @@ export function Polaroid({
   uri, seed, mood = 'good', h = 168, w, caption, onPress, tape = true, clip, ratio = 1,
 }: {
   uri?: string | null; seed?: string; mood?: Mood; h?: number; w?: number; caption?: string; onPress?: () => void; tape?: boolean;
-  clip?: ClipKey; ratio?: number;
+  clip?: FrameClip; ratio?: number;
 }) {
   // 没传 w 时按 ratio 算；h 仍是图框"高"，w = h * ratio。
   const frameW = w ?? Math.round(h * ratio);
@@ -312,7 +312,7 @@ export function PhotoTile({
   uri, seed, mood = 'good', h = 120, caption, onPress, clip, ratio = 1,
 }: {
   uri?: string | null; seed?: string; mood?: Mood; h?: number; caption?: string; onPress?: () => void;
-  clip?: ClipKey; ratio?: number;
+  clip?: FrameClip; ratio?: number;
 }) {
   const body = (
     <View style={tile.wrap}>

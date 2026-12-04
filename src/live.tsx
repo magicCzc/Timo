@@ -6,26 +6,30 @@ import { View, Image, StyleSheet, DimensionValue } from 'react-native';
 import { VideoView, useVideoPlayer } from 'expo-video';
 import { C, R, TYPE } from './tokens';
 import { Icon, Txt } from './ui';
-import { ClipKey } from './data';
+import type { FrameClip } from './schedule';
 
 /* 视频资产已就位 */
 export const LIVE_READY = true;
 
-export const CLIP_POSTER: Record<ClipKey, number> = {
+// away 状态帧不是一段实拍视频：它出门的画面用候场海报（S01 空态同款素材）
+export const CLIP_POSTER: Record<FrameClip, number> = {
   wake: require('../assets/art/timo-scene-v-wake.jpg'),
   drink: require('../assets/art/timo-scene-v-drink.jpg'),
   sun: require('../assets/art/timo-scene-v-sun.jpg'),
   leaf: require('../assets/art/timo-scene-v-leaf.jpg'),
   sleep: require('../assets/art/timo-scene-v-sleep.jpg'),
+  away: require('../assets/art/timo-scene-v-away.jpg'),
 };
 
 // 仅已生成竖屏版本的片段接入视频；sleep 暂以竖屏剧照静态呈现（图生视频额度耗尽，
 // 待补 assets/videos/timo-live-sleep.mp4 后加入此表即可点亮）。
-const CLIP_VIDEO: Partial<Record<ClipKey, number>> = {
+const CLIP_VIDEO: Partial<Record<FrameClip, number>> = {
   wake: require('../assets/videos/timo-live-wake.mp4'),
   drink: require('../assets/videos/timo-live-drink.mp4'),
   sun: require('../assets/videos/timo-live-sun.mp4'),
   leaf: require('../assets/videos/timo-live-leaf.mp4'),
+  // 入睡段（21:00–21:30）竖屏：S01 末段自动播
+  sleep: require('../assets/videos/timo-live-sleep.mp4'),
 };
 
 /* LIVE 角标：呼吸红点，sowii 生活剧场同款语言 */
@@ -42,7 +46,7 @@ export function LiveDot({ label = 'LIVE' }: { label?: string }) {
 export function LiveClip({
   clip, ratio = 9 / 16, w = '100%', autoplay = false, fill = false, children,
 }: {
-  clip: ClipKey; ratio?: number; w?: DimensionValue; autoplay?: boolean; fill?: boolean;
+  clip: FrameClip; ratio?: number; w?: DimensionValue; autoplay?: boolean; fill?: boolean;
   children?: React.ReactNode;
 }) {
   const src = CLIP_VIDEO[clip];

@@ -4,7 +4,7 @@
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
-import { DB, todayView } from './data';
+import { DB, todayView, commit } from './data';
 import { PRODUCT } from './config';
 
 // App 内如何展示通知
@@ -88,6 +88,7 @@ export async function scheduleNextClipHint(): Promise<void> {
       } as Notifications.NotificationTriggerInput,
     });
     DB.runtime.notifiedClipIds = [...seen, next.id].slice(-30);
+    commit(); // 幂等账必须落盘：否则冷启动后可能对同一帧重复提醒
   } catch {
     /* 忽略调度失败 */
   }
@@ -106,6 +107,7 @@ export async function notifyNow(title: string, body: string): Promise<void> {
   try {
     await Notifications.scheduleNotificationAsync({ content: { title, body }, trigger: null });
     DB.runtime.pushCountToday = (DB.runtime.pushCountToday ?? 0) + 1;
+    commit(); // 配额账落盘：否则重启后当天可超发
   } catch {
     /* 忽略 */
   }

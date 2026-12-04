@@ -1,11 +1,12 @@
 // 苔米 Timo · 应用入口
 import React, { useState, useMemo, useEffect } from 'react';
-import { View, StyleSheet, BackHandler, Platform } from 'react-native';
+import { View, StyleSheet, BackHandler, Platform, AppState } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { C, SP, GLASS } from './src/tokens';
 import { NavContext, FloatingDock, isTab, type NavApi } from './src/nav';
-import { DB, initData, settleNotes, settleTrips, currentMood } from './src/data';
+import { DB, initData, settleTrips, currentMood, applyServerUser, adoptCloudSave, syncNow, dueNotes, applyNoteReplies, wasRestored, commit } from './src/data';
+import * as api from './src/api';
 import { replyFor } from './src/respond';
 import { periodOf } from './src/model';
 import { registerForNotifications, scheduleDailyReminder, scheduleNextClipHint, notifyNow } from './src/notifications';
@@ -14,19 +15,62 @@ import { useDataVersion } from './src/store';
 import { Txt } from './src/ui';
 import { TimoCharacter } from './src/art';
 import { useTimoFonts } from './src/fonts';
-import { S00, S01, S02, S03, S04, S05, S06, S07, S08, S09 } from './src/screens-a';
-import { S10, S11, S12, S13, S14, S15, S16, S17, S18, S19 } from './src/screens-b';
-import { S20, S21, S22 } from './src/screens-c';
+import { S00, S01, S02, S03, S04, S06, S07, S08, S09 } from './src/screens-a';
+import { S10, S11, S12, S13, S14, S15, S16 } from './src/screens-b';
+import { S21, S22 } from './src/screens-c';
 
+// v0.2 砍屏：05 潮玩 / 17 数字生命 / 18 添加好友 / 19 随机串门 / 20 记录 已下线
 const SCREENS: Record<string, React.FC> = {
   '00': S00, '01': S01, '02': S02, '03': S03, '04': S04,
-  '05': S05, '06': S06, '07': S07, '08': S08, '09': S09,
+  '06': S06, '07': S07, '08': S08, '09': S09,
   '10': S10, '11': S11, '12': S12, '13': S13, '14': S14,
-  '15': S15, '16': S16, '17': S17, '18': S18, '19': S19,
-  '20': S20, '21': S21, '22': S22,
+  '15': S15, '16': S16,
+  '21': S21, '22': S22,
 };
 
 interface Route { id: string; params?: any }
+
+/**
+ * v4：云端握手。登录拿身份；本地无存档但云端有时（换机/重装）下拉采用。
+ * 任一步失败都静默继续 —— 本地功能永远可用，云只是增强。
+ */
+async function bootstrapCloud(restored: boolean): Promise<void> {
+  if (!api.cloudReady()) return;
+  const r = await api.login(DB.user.nickname);
+  if (!r.ok || !r.user) return;
+  applyServerUser(r.user);
+  commit(); // 身份变了必须落一次账：否则首启的种子/身份没有 pendingSync，永远推不上云
+  if (restored) {
+    await syncNow();
+    return;
+  }
+  const lr = await api.syncLoad();
+  if (lr.ok && lr.db && adoptCloudSave(lr.db as Parameters<typeof adoptCloudSave>[0])) {
+    commit(); // 采用了云存档：本地状态已变化，需要回推一份对齐
+    await syncNow();
+  } else {
+    await syncNow(); // 云端也没有：把当前身份推上去占位
+  }
+}
+
+/**
+ * v4：纸条回信双路径。云端 noteReply 生成回信（可平滑替换为模型）；
+ * 离线时用本地 respond 引擎同源兜底。两条路产出同结构记录。
+ */
+async function settleNotesCloud(): Promise<number> {
+  const due = dueNotes();
+  if (!due.length) return 0;
+  const items = await Promise.all(due.map(async (d) => {
+    const fallback = replyFor(d.note.id, { period: periodOf(d.time), mood: currentMood(d.time), kind: 'note' });
+    try {
+      const r = await api.noteReply({ noteId: d.note.id, text: d.note.text, clip: d.clip, at: d.time, characterId: DB.activeCharacterId });
+      return { noteId: d.note.id, clip: d.clip, time: d.time, replyText: (r.ok && r.replyText) || fallback };
+    } catch {
+      return { noteId: d.note.id, clip: d.clip, time: d.time, replyText: fallback };
+    }
+  }));
+  return applyNoteReplies(items);
+}
 
 function BootScreen() {
   return (
@@ -50,22 +94,23 @@ export default function App() {
     (async () => {
       try {
         await installObservability();
-        await initData(); // 先加载本地持久化状态（首次使用则保持默认种子）
+        const restored = await initData(); // 先加载本地持久化状态（首次使用则保持默认种子）
         if (cancelled) return;
         setStack([{ id: DB.user.activated ? '01' : '15' }]);
         setReady(true);
         await registerForNotifications();
         await scheduleDailyReminder();
         await scheduleNextClipHint();
-        // 苔米"有空"时回纸条：它产生了新的一帧，才轮到回你
-        settleNotes((seedKey, clip, at) =>
-          replyFor(seedKey, { period: periodOf(at), mood: currentMood(at), kind: 'note' }),
-        );
+        // v4：云端握手（登录 + 换机下拉）。未配置 httpBase 时 api 全链路 offline，纯本地跑。
+        await bootstrapCloud(restored);
+        // 苔米"有空"时回纸条：它产生了新的一帧，才轮到回你（云端优先，本地回退）
+        await settleNotesCloud();
         // 故事旅程：到点了它就回来，还带东西。这是"明天再打开"的兑现
         const cameBack = settleTrips();
         if (cameBack.length) {
           notifyNow('苔米回来了', '它带回了一件东西，去看看');
         }
+        await syncNow();
       } catch (e) {
         recordError(e, 'runtime', 'bootstrap');
         if (!cancelled) {
@@ -76,6 +121,14 @@ export default function App() {
       }
     })();
     return () => { cancelled = true; };
+  }, []);
+
+  // v4：切后台时立刻上云一次（本地写操作只标记 dirty，不阻塞网络）
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active') syncNow().catch(() => {});
+    });
+    return () => sub.remove();
   }, []);
 
   // Android 物理返回键：子页返回，主页交给系统。

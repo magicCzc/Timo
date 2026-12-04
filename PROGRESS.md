@@ -90,7 +90,7 @@ app/                   (早期 web 原型 v0.1，已被 timo-app 取代)
 | S04 记忆盒 | `screens-a` | ✅ | 三 tab（留下/共创/好友来访）+ 拼贴墙（cell 48% 4:3 clip 体系） |
 | S05 潮玩系列 | `screens-b` | ✅ | 系列 → 解锁皮肤 |
 | S06 一天心情 | `screens-b` | ✅ | 4 态 + SVG 角色 |
-| S07 故事 | `screens-b` | ⚠ 占位 | 实际是 S22，本屏内容待复核 |
+| S07 认领你的苔米 | `screens-b` | ✅ | 纸页 onboarding：起名 + NFC 守卫 + 激活（→ s01） |
 | S08 通知 | `screens-b` | ✅ | 通知中心 |
 | S09 好友来访 | `screens-a` | ✅ | 顶部 Polaroid 4:3 + moments 横滑（按 visit.id 哈希到 5 段） |
 | S10 | `screens-b` | ✅ | — |
@@ -165,11 +165,30 @@ app/                   (早期 web 原型 v0.1，已被 timo-app 取代)
 
 | # | 项目 | 阻塞原因 | 解锁动作 |
 |---|---|---|---|
-| 1 | 圆体标题字真机生效 | 沙箱无网 + .ttf 是 OFL/版权资产，不自动提交 | 用户 EAS 落库 `assets/fonts/*.ttf`（已 git add -f），零代码改动即变圆体 |
-| 2 | sleep 竖屏 live 视频 | 图生视频额度耗尽（HTTP 429·14018） | 用户到 https://www.codebuddy.cn/profile/usage 买加量包，生成竖屏视频覆盖 `timo-live-sleep.mp4` |
+| 1 | 圆体标题字真机生效 | .ttf 是 OFL/版权资产，不自动提交（被 gitignore） | 用户 EAS 落库 `assets/fonts/*.ttf`（`git add -f`），零代码改动即变圆体。小程序端已改为 CDN 网络字体（`ASSETS.fontUrl` + `wx.loadFontFace`） |
+| 2 | sleep 竖屏 live 视频 | 图生视频额度耗尽（HTTP 429·14018） | 用户买加量包生成竖屏视频覆盖 `timo-live-sleep.mp4`，并在 `src/live.tsx` CLIP_VIDEO 注册 |
 | 3 | 5 个未解锁皮肤真美术（雨林/雾沼/初雪） | 同上（额度） | 同上加量包，重生成 3 张图 |
-| 4 | S07 与 S22 角色重复 | S07 实际是 S22 故事页（S07 文件名挂错屏） | 下次清理：把 S07 改名/重分配 |
-| 5 | iOS 包本地编译 | Windows 无 Xcode，必须 EAS Build | 配置 EAS Build（云端 macOS runner） |
+| 4 | iOS 包本地编译 | Windows 无 Xcode，必须 EAS Build | 配置 EAS Build（云端 macOS runner） |
+| 5 | App 端云 HTTP 签名鉴权 | 云开发 HTTP 访问需签名头，未补 | 见 timo-app/BACKEND.md 第 3 节；补签前 `FEATURES.cloud=false` 最安全 |
+| 6 | App 端共创照片直传云存储 | 需 COS SDK/临时密钥 | 见 timo-app/BACKEND.md 待办 2 |
+| 7 | App 端支付唤起（StoreKit） | 需 EAS 原生构建 | 接 `expo-in-app-purchases` 后置 `FEATURES.payments=true` |
+
+## 6b. v4 云后端接入（2026-10-16）
+
+- 新增 `src/api.ts`（云函数 HTTP 客户端，与 `timo-mp/utils/api.js` 同构）；
+  `src/data.ts` 升 `SCHEMA_VERSION=4`（series.unlockBy/unlockHint、runtime 云同步字段），
+  新增 `applyServerUser / adoptCloudSave / syncNow / dueNotes / applyNoteReplies /
+  addVisit / addCloudFriend / addSubQuota`；`App.tsx` 启动握手 + 切后台上云。
+- 假功能真实化：S03 共创走 `coCreate`（离线回落本地）；S18 好友码走 `friendAdd`
+  （查无此人明确失败，不落假数据）；S19 串门走 `socialMatch`（真实用户匹配）；
+  纸条回信改「云端 noteReply 优先、本地 respond 兜底」双路径。
+- 修复：通知配额/幂等账不落盘的 bug（`notifications.ts` 补 `commit()`）；
+  `ErrorLogPanel` 挂到 S13 内部页（README 承诺兑现）。
+- S10–S12 入口收进 S06「内部」区（`systemSpecs`/`homeWidget` 控制），
+  规格说明页可达但不宣称未接能力。
+- 小程序端同步：schema v4、`utils/api.js`、11 个云函数、支付（Android 微信支付 +
+  iOS 平台门禁）、订阅消息配额记账、资产压缩（char 4.34→0.64MB、scene 1.93→0.96MB）、
+  `wx.loadFontFace` 网络字体接线、发布就绪检查入 `_validate.js`。
 
 ---
 

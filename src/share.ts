@@ -48,3 +48,33 @@ export async function shareNow(st: ShareState): Promise<void> {
     await copyLink(st);
   }
 }
+
+/**
+ * 功能描述：把本地图片/视频保存到系统相册（v0.3 · 3.1）
+ *
+ * 参数说明：
+ * - uri: string 本地资源 URI（ImagePicker / CameraView 产出的 file:// 路径）
+ *
+ * 返回说明：
+ * - Promise<boolean>：true = 已存入相册
+ *
+ * 使用示例：
+ * >>> const ok = await saveToAlbum(shotUri);
+ * >>> if (ok) setSavedShot(true);
+ *
+ * 异常情况：
+ * - 权限被拒：返回 false（调用方以文案引导，不重复弹系统框）
+ * - web 环境：expo-media-library 不适用，静默返回 false
+ */
+export async function saveToAlbum(uri: string): Promise<boolean> {
+  if (!uri || uri.startsWith('http')) return false;
+  try {
+    const MediaLibrary = require('expo-media-library');
+    const { granted } = await MediaLibrary.requestPermissionsAsync();
+    if (!granted) return false;
+    const asset = await MediaLibrary.createAssetAsync(uri);
+    return !!asset;
+  } catch {
+    return false;
+  }
+}

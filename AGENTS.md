@@ -31,8 +31,8 @@ imperative StatusBar, no legacy Card/Stat/Meter/ListRow) — see `docs/DESIGN-SO
 ## Navigation & Routing
 
 - This project does **not** use Expo Router. It uses a hand-rolled stack navigator in `src/nav.tsx`
-  (screen ids are the `"00"`–`"19"` keys in `App.tsx`, plus the `S` map in `src/config.ts`).
-  Reason: the dev machine is Windows and needs zero native dependencies to boot; only 20 fixed
+  (screen ids are the `"00"`–`"22"` keys in `App.tsx`, plus the `S` map in `src/config.ts`).
+  Reason: the dev machine is Windows and needs zero native dependencies to boot; only 23 fixed
   screens are needed. Cost: no native iOS swipe-back gesture.
 - Do not introduce `expo-router` without an explicit decision. If it is ever introduced,
   migrating means replacing the `stack` state in `App.tsx` and the `useNav()` calls in the screens.
@@ -44,6 +44,9 @@ imperative StatusBar, no legacy Card/Stat/Meter/ListRow) — see `docs/DESIGN-SO
   Never import upward. `model.ts` and `library.ts` must stay free of React Native imports.
 - **All writes go through `commit()`** in `src/data.ts`. Never mutate `DB` and then hand-roll a
   re-render with `force` / `setState`. Subscription is broadcast via `src/store.ts`.
+  v4 起 `commit()` 同时标记 `dirty`，真正上云由 `syncNow()` 在启动握手 / 切后台 /
+  认领完成等关键点节流触发（`src/api.ts`，与 `timo-mp/utils/api.js` 同构）——
+  网络调用永远不是本地写操作的前置条件。
 - **No unshipped capability may appear in the UI.** Gate it behind `FEATURES` in `src/config.ts`
   and hide the entry point entirely when it is false. Apple rejects for buttons that do nothing.
 - **Run `npm run typecheck` and `npm run selftest` before declaring any task done.**

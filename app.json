@@ -14,6 +14,7 @@
       "infoPlist": {
         "NSCameraUsageDescription": "用于拍照共创，让苔米走进你的照片里。",
         "NSPhotoLibraryUsageDescription": "用于选择你要共创的照片。",
+        "NSPhotoLibraryAddUsageDescription": "用于把共创照片和苔米的合照保存到你的相册。",
         "ITSAppUsesNonExemptEncryption": false
       },
       "privacyManifests": {
@@ -63,6 +64,14 @@
     "plugins": [
       "expo-notifications",
       [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "用于把共创照片和苔米的合照保存到你的相册。",
+          "isAccessMediaLocationEnabled": false
+        }
+      ],
+      "./plugins/timo-widget.js",
+      [
         "expo-build-properties",
         {
           "ios": {
@@ -78,6 +87,11 @@
     "extra": {
       "eas": {
         "projectId": "61259846-1c55-405c-b9a4-caa88dbb4f12"
+      },
+      "compliance": {
+        "privacyPolicyUrl": "https://timo.app/privacy",
+        "termsUrl": "https://timo.app/terms",
+        "supportUrl": "https://timo.app/support"
       }
     },
     "owner": "magiczc"
